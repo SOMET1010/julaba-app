@@ -16,6 +16,7 @@ import {
 import { BO_ROLES } from '../../types/constants';
 import logoJulabaSvg from '../../../assets/images/logo-julaba.svg?raw';
 import { BO_DARK, BO_MEDIUM, BO_LIGHT, BO_TINT } from './bo-theme';
+import { DEFAULT_CONFIG } from '../../contexts/SupportConfigContext';
 
 const LOGO_SVG_INNER_HTML = logoJulabaSvg.replace(/<\?xml[^?]*\?>\s*/i, '').trim();
 
@@ -559,7 +560,10 @@ export function BOLogin() {
               Mot de passe oublié
             </h2>
             <p style={styles.modalText}>
-              Pour réinitialiser votre mot de passe, contactez l&apos;un de vos super administrateurs par vos canaux internes. Le nouveau code vous sera envoyé par SMS :
+              Pour réinitialiser votre mot de passe, contactez l&apos;un de vos super administrateurs ou le support Jùlaba. Le nouveau code vous sera envoyé par SMS :
+            </p>
+            <p style={styles.modalText}>
+              Assistance : <strong>{DEFAULT_CONFIG.phoneSupport}</strong> · <strong>{DEFAULT_CONFIG.emailSupport}</strong>
             </p>
             {recoveryLoading ? (
               <p style={styles.modalText}>Chargement...</p>

@@ -544,14 +544,28 @@ export function RoleDashboard({
           se montre que si le build l'autorise (config/modulesPilote.ts,
           décision du 07/10/2026). `showKeiwa` reste le choix de l'écran
           appelant ; le drapeau le coupe en amont, pour tous les profils. */}
-      {showKeiwa && moduleVisible('keiwa') && (
-        <WalletCard 
-          roleColor={primaryColor} 
-          onNavigate={() => {
-            speak('Ouverture de ton Wallet Jùlaba');
-            navigate(`/${role}/keiwa`);
-          }}
-        />
+      {(showKeiwa || role === 'marchand') && (
+        moduleVisible('keiwa') ? (
+          <WalletCard
+            roleColor={primaryColor}
+            onNavigate={() => {
+              speak('Ouverture de ton Wallet Jùlaba');
+              navigate(`/${role}/keiwa`);
+            }}
+          />
+        ) : (
+          <Card className="mb-4 rounded-3xl border-2 border-dashed bg-gray-50 p-5" aria-label="Mon argent indisponible">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-200 text-gray-500">
+                <DollarSign className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-800">Mon argent</h3>
+                <p className="text-xs text-gray-500">Fonctionnalité indisponible pendant la phase pilote.</p>
+              </div>
+            </div>
+          </Card>
+        )
       )}
 
       {/* ACTIONS PRINCIPALES (2 colonnes) */}

@@ -154,10 +154,11 @@ export function construireAlertesStock(stock: SourceAlerteStock[]): AlerteStockS
     });
   }
 
-  // Surstock — UNE alerte dès qu'un produit dépasse 3× le seuil par défaut
-  // (la règle historique de la page Alertes : quantité > 15).
+  // Surstock — UNE alerte dès qu'un produit dépasse 3× SON seuil d'alerte.
+  // Les seuils personnalisés doivent produire le même résultat que le seuil
+  // par défaut, sans ramener tous les produits à 15 unités.
   const nbSurstock = stock.filter(
-    (s) => (Number(s.quantite) || 0) > SEUIL_DEFAUT_ALERTE * 3,
+    (s) => (Number(s.quantite) || 0) > seuilDe(s) * 3,
   ).length;
   if (nbSurstock > 0) {
     items.push({

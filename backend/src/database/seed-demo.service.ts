@@ -164,21 +164,27 @@ export class SeedDemoService {
     // findOne, quelques ms) ; tout le reste du seed, lui, ne rejoue pas.
     try {
       await this.assurerComptesTerrain(this.dataSource.getRepository(User));
+      await this.synchroniserComptesDemoExistants(this.dataSource.getRepository(User));
     } catch {
       // Tables pas encore prêtes : le seed normal (plus bas) prendra le relais.
     }
 
-    // Démarrage rapide : si le jeu de démo est DÉJÀ chargé (acteur en attente
-    // « Awa Nénè », créé en fin de scénario), on ne rejoue RIEN. Rejouer le seed
-    // à chaque redémarrage (bcrypt + dizaines de requêtes vers Paris) chargeait
-    // inutilement l'instance après « live » et pouvait entretenir une boucle de
-    // redémarrage. Une fois la base peuplée, le redémarrage devient quasi gratuit.
+    // Démarrage rapide uniquement si TOUS les comptes publiés et l'acteur en
+    // attente « Awa Nènè » sont présents. Vérifier un seul téléphone permettait
+    // de laisser une base partiellement seedée sans Admin ou Direction Générale.
     try {
-      const done = await this.dataSource.query(
-        `SELECT 1 FROM users WHERE phone = $1 LIMIT 1`,
-        ['+2250799999999'],
+      const motDePasseBO = motDePasseBackOffice();
+      const phones = [
+        ...COMPTES
+          .filter((c) => c.motDePasseActeur || !estCompteBackOffice(String(c.role)) || motDePasseBO)
+          .map((c) => c.phone),
+        '+2250799999999',
+      ];
+      const rows = await this.dataSource.query(
+        `SELECT phone FROM users WHERE phone = ANY($1::text[])`,
+        [phones],
       );
-      if (done && done.length > 0) {
+      if (rows.length === phones.length) {
         this.logger.log('Seed déjà présent en base — démarrage rapide (aucun rechargement).');
         return;
       }
@@ -274,6 +280,54 @@ export class SeedDemoService {
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : String(e);
       this.logger.warn(`Seed scénario ignoré : ${message}`);
+    }
+  }
+
+  private async synchroniserComptesDemoExistants(users: Repository<User>): Promise<void> {
+    const motDePasseBO = motDePasseBackOffice();
+    for (const c of COMPTES) {
+      if (estCompteBackOffice(String(c.role)) && !motDePasseBO && !c.motDePasseActeur) continue;
+      const user = await users.findOne({ where: { phone: c.phone } });
+      if (!user) continue;
+      const motDePasse = c.motDePasseActeur || !estCompteBackOffice(String(c.role))
+        ? c.password
+        : motDePasseBO!;
+      await users.update(user.id, {
+        passwordHash: await bcrypt.hash(motDePasse, 10),
+        role: c.role,
+        status: UserStatus.ACTIF,
+        validated: true,
+        failedPinAttempts: 0,
+        lockedUntil: null,
+        mustChangePassword: false,
+        ...(c.email ? { email: c.email } : {}),
+        ...(c.zoneId ? { zoneId: c.zoneId } : {}),
+      } as Partial<User>);
+
+      if (c.role === UserRole.INSTITUTION) {
+        const modules = {
+          dashboard: 'lecture',
+          acteurs: 'lecture',
+          transactions: 'lecture',
+          audit: 'lecture',
+        };
+        const existing = await this.dataSource.query(
+          `SELECT id FROM institutions WHERE responsable_id = $1 LIMIT 1`,
+          [user.id],
+        );
+        if (existing.length > 0) {
+          await this.dataSource.query(
+            `UPDATE institutions SET modules = $1::jsonb, actif = true WHERE responsable_id = $2`,
+            [JSON.stringify(modules), user.id],
+          );
+        } else {
+          await this.dataSource.query(
+            `INSERT INTO institutions (nom, responsable_id, modules, actif)
+             VALUES ($1, $2, $3::jsonb, true)`,
+            [`Institution de ${c.firstName} ${c.lastName}`, user.id, JSON.stringify(modules)],
+          );
+        }
+      }
     }
   }
 

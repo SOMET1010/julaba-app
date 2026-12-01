@@ -324,7 +324,7 @@ export function BODashboard() {
       wrapper: 'bg-orange-50 border-orange-200',
       dot: 'bg-orange-500',
       text: 'text-orange-700',
-      label: 'Synchronisation',
+      label: rt.error ? 'Données partielles' : 'Connexion en cours',
     };
   })();
 

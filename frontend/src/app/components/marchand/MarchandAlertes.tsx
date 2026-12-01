@@ -282,7 +282,7 @@ export function MarchandAlertes() {
           urgence: a.urgence,
           icon: ShoppingCart,
           title: `${a.nbProduits} produit(s) en surstock`,
-          subtitle: 'Certains stocks sont 3x au-dessus du seuil normal',
+           subtitle: 'Certains stocks dépassent trois fois leur seuil d’alerte',
           detail: 'Envisagez des promotions pour écouler ces stocks',
           // Le marché virtuel paie (keiwa, mobile money) : hors pilote, il est
           // masqué hors drapeau. L'alerte reste — elle dit vrai — mais sans
