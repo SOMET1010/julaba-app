@@ -675,10 +675,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Déconnexion
   const logout = async () => {
+    let refreshToken: string | null = null;
+    try { refreshToken = localStorage.getItem('julaba_refresh_token'); } catch { /* stockage indisponible */ }
     try {
       await fetch(`${API_URL}/auth/logout`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
+        body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
       });
     } catch { /* silencieux — on continue la déconnexion locale */ }
 
@@ -701,6 +705,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('julaba_access_token');
     localStorage.removeItem('julaba_refresh_token');
     localStorage.removeItem('julaba_auth_user');
+    sessionStorage.removeItem('julaba_user');
   };
 
   const logoutRef = useRef(logout);

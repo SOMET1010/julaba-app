@@ -225,6 +225,32 @@ export const MOTS_UNITE = new Set([
   'de',
 ]);
 
+/**
+ * LES NOMS D'OPÉRATION, PAS DES CHOSES QUI SE COMPTENT.
+ *
+ * Terrain : « Quand je veux enregistrer un vente, il ne comprend pas. »
+ * `extraire` lisait l'article de « une vente » comme un nombre, et la phrase
+ * de demande devenait une vente À UN FRANC. La même faute existait pour
+ * « enregistrer une dépense » — plus grave encore, puisque la dépense, elle,
+ * s'écrit vraiment.
+ *
+ * Un nombre collé devant un de ces mots ne compte AUCUN article : il ne dit
+ * ni quantité ni prix. On le retire donc AVANT toute règle de précédence, pour
+ * qu'il ne puisse pas devenir un montant par la règle de dernier recours.
+ *
+ * LISTE VOLONTAIREMENT ÉTROITE. « une caisse » ou « un panier » restent des
+ * unités de vente (ils sont dans MOTS_UNITE) ; seuls les noms qui désignent
+ * l'OPÉRATION elle-même sont ici.
+ */
+export const MOTS_OPERATION = new Set([
+  'vente', 'ventes',
+  'dépense', 'dépenses', 'depense', 'depenses',
+  'recette', 'recettes', 'solde', 'soldes',
+  'crédit', 'crédits', 'credit', 'credits',
+  'dette', 'dettes', 'remboursement', 'remboursements',
+  'ouverture', 'fermeture', 'inventaire',
+]);
+
 // ──────────────────────────────────────────────
 // Normalisation
 // ──────────────────────────────────────────────
@@ -336,7 +362,11 @@ export function extraire(transcription: string): ExtractionResult {
   );
 
   // 3. Tokens numériques
-  const numTokens = extractNumberTokens(mots);
+  //    « une VENTE », « un vente », « deux dépenses » : le nombre annonce une
+  //    OPÉRATION, pas un article ni un prix. Il est retiré ici, une seule
+  //    fois, pour toutes les règles qui suivent (voir MOTS_OPERATION).
+  const numTokens = extractNumberTokens(mots)
+    .filter((tok) => !(mots[tok.end + 1] && MOTS_OPERATION.has(mots[tok.end + 1])));
   if (numTokens.length === 0) return { intention, produit, quantite: null, montant: null, uniteParlee, lecturePrix: null };
 
   // ────────────────────────────────────────────────────────────────────

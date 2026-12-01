@@ -544,7 +544,8 @@ export function BOLogin() {
             fontWeight: 600,
             color: 'var(--encre-4)',
             letterSpacing: '0.3px',
-            whiteSpace: 'nowrap',
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
           }}
         >
           Jùlaba BackOffice · Projet DGE × ANSUT · édité par Icone Solution

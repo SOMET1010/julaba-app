@@ -14,6 +14,7 @@ import { lireResumeVentes, type ResumeVentes } from './ventesBO';
 // pouvait être suivi d'un 401 générique sur le premier appel authentifié
 // (ex. /auth/change-password), à tort affiché comme "mot de passe incorrect".
 const BO_TOKEN_KEY = 'julaba:bo:access-token';
+const BO_REFRESH_TOKEN_KEY = 'julaba:bo:refresh-token';
 
 export function setBoAccessToken(token: string | null): void {
   try {
@@ -29,6 +30,31 @@ export function getBoAccessToken(): string | null {
     return sessionStorage.getItem(BO_TOKEN_KEY);
   } catch {
     return null;
+  }
+}
+
+function setBoRefreshToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(BO_REFRESH_TOKEN_KEY, token);
+    else sessionStorage.removeItem(BO_REFRESH_TOKEN_KEY);
+  } catch { /* stockage indisponible */ }
+}
+
+export async function boLogout(): Promise<void> {
+  const refreshToken = (() => {
+    try { return sessionStorage.getItem(BO_REFRESH_TOKEN_KEY); } catch { return null; }
+  })();
+  try {
+    await fetch(`${API_URL}/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
+    });
+  } finally {
+    setBoAccessToken(null);
+    setBoRefreshToken(null);
+    try { sessionStorage.removeItem('julaba_user'); } catch { /* stockage indisponible */ }
   }
 }
 
@@ -165,6 +191,7 @@ export async function boLogin(
 
   const data = await res.json();
   setBoAccessToken(data.accessToken ?? null);
+  setBoRefreshToken(data.refreshToken ?? null);
   return { accessToken: data.accessToken, user: data.user };
 }
 
@@ -1608,4 +1635,3 @@ export async function updateUserPreferences(prefs: {
   });
   return handleResponse(res);
 }
-

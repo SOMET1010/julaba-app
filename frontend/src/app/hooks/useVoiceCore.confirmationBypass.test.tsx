@@ -16,6 +16,11 @@
  *   pour toutes les autres surfaces : l'option est PAR INSTANCE) ;
  * - `lireLocal` n'est jamais appelé quand `intentLocal` a déjà compris.
  *
+ * Et, depuis le 17/11/2026, la DEMANDE de vente :
+ * - « enregistrer une vente » n'est plus une vente à 1 franc (l'article
+ *   « une » était lu comme un montant) : sur la caisse elle pose la question
+ *   « Que veux-tu vendre ? » et ne produit aucune action « vendre ».
+ *
  * Lancer : npm run test:voice-confirmation-bypass
  */
 import { JSDOM } from "jsdom";
@@ -56,6 +61,7 @@ const React = await import("react");
 const { act, render } = await import("@testing-library/react");
 const audioManager = await import("../services/audioManager.js");
 const { useVoiceCore } = await import("./useVoiceCore.js");
+const { intentLocal, intentLocalCaisse } = await import("../voice-offline/localIntent.js");
 
 let failures = 0;
 function ok(condition: boolean, label: string): void {
@@ -233,6 +239,45 @@ async function run() {
 
     await act(async () => { await h.core?.sendText("vends 2 tomates à 1000 francs"); });
     ok(vus.length === 0, "G lireLocal n'est pas consulté quand intentLocal a compris (aucun recouvrement)");
+  }
+
+  // H — « ENREGISTRER UNE VENTE » N'EST PAS UNE VENTE À 1 FRANC — 17/11/2026.
+  //
+  // Terrain : « Quand je veux enregistrer un vente, il ne comprend pas. »
+  // L'extraction prenait l'article « une » pour un montant, et la demande
+  // partait comme `{type:'vendre', montant:1}` : la caisse inscrivait une ligne
+  // « veux enregistrer » à 1 F, ou répondait « Je n'ai pas bien compris ».
+  // Sur la CAISSE (et elle seule), la phrase est une DEMANDE de vente : elle
+  // doit poser la question que l'écran pose déjà à l'arrivée, sans jamais
+  // produire d'action « vendre » — donc sans écrire d'argent.
+  {
+    const vus: string[] = [];
+    const actions: any[] = [];
+    const h = makeHarness({
+      confirmationBypassIntents: ["vendre"],
+      lireLocal: (texte) => { vus.push(texte); return intentLocalCaisse(texte); },
+      onAction: (data) => { actions.push(data); },
+    });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    render(React.createElement(h.Harness), { container });
+
+    let resultat: boolean | undefined;
+    await act(async () => { resultat = await h.core?.sendText("enregistrer une vente"); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+
+    ok(vus.length === 1 && vus[0] === "enregistrer une vente",
+      "H la caisse est consultée une fois, avec la phrase exacte (intentLocal ne l'a pas comprise)");
+    ok(resultat === true, "H la demande est un SUCCÈS (plus de « pas compris »)");
+    ok(actions.length === 1 && actions[0]?.action?.type === "demander_vente",
+      "H la seule action reçue est la demande de vente, pas une vente");
+    ok(!actions.some((a) => a?.action?.type === "vendre"),
+      "H AUCUNE action « vendre » n'est produite (aucun argent inventé)");
+    ok(!h.stateHistory.includes("confirming"),
+      "H aucune confirmation financière n'est demandée (il n'y a rien à confirmer)");
+    ok(h.core?.response?.response === "Que veux-tu vendre ?",
+      "H la réponse est la question que l'écran pose déjà : « Que veux-tu vendre ? »");
+    ok(h.core?.error === "", "H aucune erreur affichée sur cette phrase");
   }
 
   audioManager.__resetPlayers();

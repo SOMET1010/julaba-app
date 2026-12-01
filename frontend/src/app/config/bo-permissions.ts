@@ -398,7 +398,6 @@ const GESTIONNAIRE_ZONE_SCOPE: ReadonlySet<string> = new Set<string>([
   'zones.read',
   'moderation.read', 'moderation.write',
   'mutations.read', 'mutations.write',
-  'audit.read',
   'academy.read',
   'dashboard.read',
   'dashboard.kpi.total_acteurs', 'dashboard.kpi.actifs', 'dashboard.kpi.attente', 'dashboard.kpi.zones',
@@ -410,7 +409,6 @@ const OPERATEUR_TERRAIN_SCOPE: ReadonlySet<string> = new Set<string>([
   'supervision.read', 'supervision.write', 'supervision.freeze',
   'moderation.read', 'moderation.write',
   'mutations.read', 'mutations.write',
-  'audit.read',
   'academy.read',
   'dashboard.read', 'dashboard.kpi.total_acteurs', 'dashboard.live',
 ]);
@@ -433,7 +431,6 @@ const GESTIONNAIRE_ZONE_DEFAULT: ReadonlySet<string> = new Set<string>([
   'zones.read',
   'moderation.read',
   'mutations.read',
-  'audit.read',
   'academy.read',
   'dashboard.read', 'dashboard.kpi.total_acteurs', 'dashboard.kpi.actifs', 'dashboard.live',
 ]);
@@ -442,7 +439,6 @@ const OPERATEUR_TERRAIN_DEFAULT: ReadonlySet<string> = new Set<string>([
   'enrolement.read', 'enrolement.validate',
   'supervision.read',
   'moderation.read',
-  'audit.read',
   'dashboard.read', 'dashboard.kpi.total_acteurs',
 ]);
 

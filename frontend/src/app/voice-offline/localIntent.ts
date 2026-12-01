@@ -61,6 +61,60 @@ export function interditDeVendre(texte: string): boolean {
 }
 
 /**
+ * « JE VEUX ENREGISTRER UNE VENTE » — UNE DEMANDE, PAS UNE VENTE À 1 FRANC.
+ *
+ * Terrain : « Quand je veux enregistrer un vente, il ne comprend pas. »
+ * L'extraction prenait l'article « une » pour un montant — la demande devenait
+ * « Vente de produit pour 1 francs », et sur la caisse une ligne
+ * « veux enregistrer » à 1 F. Le premier correctif (extraction.ts,
+ * MOTS_OPERATION) empêche le montant inventé ; celui-ci fait le reste : la
+ * phrase est une INVITATION à dire quoi vendre, pas une vente.
+ *
+ * CE QU'ELLE N'EST PAS : un assouplissement de la vente. Il faut un mot de
+ * COMMANDE (« enregistrer », « faire », « saisir », « commencer », « nouvelle »)
+ * ET le nom « vente » — ou, pour « je veux vendre », un verbe de vente SANS
+ * aucun produit, quantité ni montant. C'est volontairement étroit :
+ *   · « enregistrer deux tomates à 500 » a un produit → vraie vente ;
+ *   · « vends 500 » a un montant → article libre, pas une demande ;
+ *   · « combien j'ai vendu » porte un mot de question → pas une demande.
+ * La décision d'écrire ou non reste en aval, inchangée : cette fonction ne
+ * touche à aucun argent.
+ */
+const MOTS_QUESTION_VENTE = new Set([
+  'combien', 'quel', 'quelle', 'quels', 'quelles',
+  'chiffre', 'chiffres', 'recette', 'recettes', 'bilan', 'total',
+  'aujourd', 'hui',
+]);
+const MOTS_COMMANDE_VENTE = new Set([
+  'enregistrer', 'enregistre', 'enregistrez',
+  'saisir', 'saisis', 'saisissez',
+  'commencer', 'commence', 'commencez',
+  'faire', 'fais', 'faites',
+  'creer', 'cree', 'creez',
+  'vendre', 'vends',
+  'nouvelle', 'nouveau',
+]);
+
+export function estDemandeDeVente(
+  texte: string,
+  extrait?: { produit?: string | null; quantite?: number | null; montant?: number | null },
+): boolean {
+  const mots = texte.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  if (mots.length === 0) return false;
+  if (mots.some((m) => MOTS_QUESTION_VENTE.has(m))) return false;
+  if (!mots.some((m) => MOTS_COMMANDE_VENTE.has(m))) return false;
+  if (mots.includes('vente') || mots.includes('ventes')) return true;
+  // « je veux vendre » : le verbe seul, et RIEN d'autre à vendre. Dès qu'un
+  // produit, une quantité ou un montant est dit, la vente reprend la main.
+  const verbeSeul = mots.includes('vendre') || mots.includes('vends');
+  return verbeSeul
+    && !!extrait
+    && extrait.produit == null
+    && extrait.quantite == null
+    && extrait.montant == null;
+}
+
+/**
  * Une intention d'encaissement, au MÊME format que les autres. `response` est
  * vide et `needsConfirmation` faux, et ce n'est pas un oubli : le moteur vocal
  * ne doit ni parler ni demander « oui/non » ici. C'est la machine
@@ -166,6 +220,29 @@ function analyser(texte: string, locale: LocaleCode, venteSansVerbeAutorisee: bo
       offline: true,
     };
   }
+  // « JE VEUX ENREGISTRER UNE VENTE » OUVRE LA VENTE — 17/11/2026.
+  //
+  // Sur la CAISSE seulement (`venteSansVerbeAutorisee`) : c'est là qu'une
+  // demande de vente veut dire « je commence une vente ». Ailleurs — stock,
+  // assistante, rejeu — la même phrase ne doit pas se mettre à répondre à la
+  // place de l'écran. La règle et sa portée sont dans `estDemandeDeVente` ;
+  // ici on ne fait que rendre la question que l'écran pose déjà à l'arrivée
+  // (`TATA_QUE_VENDRE`), et AUCUN argent n'est écrit.
+  if (venteSansVerbeAutorisee && !encaissement && !p.produit && p.quantite == null
+      && estDemandeDeVente(texte, p)) {
+    return {
+      transcript: texte,
+      normalizedText: texte,
+      intent: 'demander_vente',
+      action: { type: 'demander_vente' },
+      response: t('TATA_QUE_VENDRE', {}, locale),
+      needsConfirmation: false,
+      audioBase64: null,
+      navigate: null,
+      offline: true,
+    };
+  }
+
   const venteParEncaisse = encaissement === 'encaisser' && p.intention === null && !!p.produit;
 
   // « CINQ TOMATES » EST UNE VENTE — mais seulement là où on ne fait que

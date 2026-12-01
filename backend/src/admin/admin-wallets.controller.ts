@@ -181,6 +181,7 @@ export class AdminWalletsController {
   }
 
   @Get('audit/logs')
+  @Roles('super_admin', 'admin_general', 'admin_national')
   getAuditLogs(
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
   ) {

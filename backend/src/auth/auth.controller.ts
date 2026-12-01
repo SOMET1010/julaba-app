@@ -135,7 +135,6 @@ export class AuthController {
       // Erreurs d'authentification -> réponse dans le corps avec success: false
       // On conserve le HttpCode OK car l'API communique les erreurs via le corps
       const message = error.message || 'Erreur d\'authentification';
-      console.warn('[Auth] Login error:', message);
       // Retourner une réponse d'erreur structurée dans le corps
       return { success: false, message };
     }

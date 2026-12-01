@@ -9,7 +9,9 @@ import { User } from '../users/entities/user.entity';
 import { AuditLog } from './audit-log.entity';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
 
-@Roles('ADMIN')
+// Les journaux sont des données sensibles : les rôles territoriaux peuvent
+// consulter leurs modules métier, mais pas la piste d'audit globale.
+@Roles('super_admin', 'admin_general', 'admin_national')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('audit')
 export class AuditRestController {

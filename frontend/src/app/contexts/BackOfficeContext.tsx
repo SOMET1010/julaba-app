@@ -346,6 +346,9 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
   }, [loadUser]);
 
   const logout = useCallback(() => {
+    // Révoquer le refresh token côté serveur avant de purger l'état local.
+    // L'appel est volontairement non bloquant pour ne pas retenir l'interface.
+    void import('../services/backoffice-api').then(({ boLogout }) => boLogout());
     setBoAccessToken(null);
     setUser(null);
     setStats(null);
@@ -362,6 +365,7 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
     setSignalementsLoaded(false);
     setTransactionsLoaded(false);
     setCooperativesLoaded(false);
+    try { sessionStorage.removeItem('julaba_user'); } catch { /* stockage indisponible */ }
   }, []);
 
   // Force logout déclenché depuis EntryGate (rôle inconnu, état zombie post-auth)

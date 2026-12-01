@@ -436,6 +436,13 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
         venteLueParLeMoteur.current = dit; // l'effet de relecture s'effacera
         return local as Partial<VoiceProcessResponse>;
       }
+      // « JE VEUX ENREGISTRER UNE VENTE » : la caisse répond par SA question
+      // d'ouverture (« Que veux-tu vendre ? »), au lieu de laisser le moteur
+      // conclure « je n'ai pas bien compris » sur une demande qu'il a lue.
+      // Aucune ligne, aucun argent : c'est une invitation à dicter la vente.
+      if (local?.action?.type === 'demander_vente') {
+        return local as Partial<VoiceProcessResponse>;
+      }
       // CAT-01 — son catalogue peut nommer ce que le lexique ignore (« deux
       // maniocs »). Même relecture que l'effet, même point d'entrée : le
       // moteur ne dit pas « pas compris » sur une vente que l'écran sait lire.
@@ -548,6 +555,11 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
           const lu = extraire(data.transcript || '');
           vendreUnifie(produitPourVente(vente.produit, produitPreselectionne), quantite, montant, lu.uniteParlee, lu.lecturePrix);
         }
+      } else if (action?.type === 'demander_vente') {
+        // Tata vient de poser « Que veux-tu vendre ? » (le moteur l'a dite) :
+        // rien à écrire, aucun panier à toucher. Sans cette branche, la
+        // demande retomberait dans le rafraîchissement final, sans dommage
+        // mais sans raison.
       } else if (action?.type === 'utiliser_raccourci') {
         const r = matchRaccourci ? matchRaccourci(action.declencheur || data.transcript || '') : null;
         if (r?.action?.type === 'vendre') {
