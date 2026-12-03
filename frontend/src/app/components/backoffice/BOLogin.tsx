@@ -535,6 +535,28 @@ export function BOLogin() {
           <span style={styles.secureRowText}>Connexion sécurisée · cookies HttpOnly</span>
         </div>
 
+        <button
+          type="button"
+          onClick={() => navigate('/', { replace: true })}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: BO_MEDIUM,
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: 'pointer',
+            padding: '10px 12px',
+            minHeight: 48,
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: 'inherit',
+          }}
+        >
+          Retour à la connexion Marchand / Producteur
+        </button>
+
         <div
           style={{
             marginTop: 24,

@@ -348,7 +348,11 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
   const logout = useCallback(() => {
     // Révoquer le refresh token côté serveur avant de purger l'état local.
     // L'appel est volontairement non bloquant pour ne pas retenir l'interface.
-    void import('../services/backoffice-api').then(({ boLogout }) => boLogout());
+    void import('../services/backoffice-api')
+      .then(({ boLogout }) => boLogout())
+      .catch((error: unknown) => {
+        console.warn('[BackOfficeContext] server logout failed:', error instanceof Error ? error.message : error);
+      });
     setBoAccessToken(null);
     setUser(null);
     setStats(null);

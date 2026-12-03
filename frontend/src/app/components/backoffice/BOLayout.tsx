@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useApp } from '../../contexts/AppContext';
+import { useUser } from '../../contexts/UserContext';
 import { Outlet, useNavigate, useLocation } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -713,6 +714,7 @@ export function BOLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { speak } = useApp();
+  const { logout: logoutPublicUser } = useUser();
   const { logout, user, setSearchQuery, searchQuery, hasPermission, setBOUser, refreshUser, boCounts, markCategoryRead } = useBackOffice();
   const { tickets = [], nouveauxCount = 0, creerTicketDemo = () => {}, marquerLuParBO = () => {} } = useTickets() || {};
   const boUser = user ? {
@@ -855,10 +857,10 @@ export function BOLayout() {
     void speak('Au revoir. Déconnexion du Back-Office.');
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
     logoutTimerRef.current = setTimeout(() => {
-      // signOut Supabase efface automatiquement la session (clés sb-*)
-      
-      localStorage.removeItem('julaba_bo_user');
-      navigate('/backoffice/login');
+      // Purger les deux contextes : le BO et une éventuelle session métier
+      // héritée. Sinon / continue de repasser par le dernier espace authentifié.
+      void logout();
+      logoutPublicUser();
     }, 1000);
   };
 

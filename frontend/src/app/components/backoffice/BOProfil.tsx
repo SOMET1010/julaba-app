@@ -133,8 +133,8 @@ function ModalWrapper({ open, onClose, title, icon: Icon, color, children }: {
 // ══════════════════════════════════════════════════════════════════════════════
 export function BOProfil() {
   const _boCtx = useBackOffice();
-  const { voiceMuted } = useApp();
-  const { boUser, setBOUser } = _boCtx;
+  const { voiceMuted, logout: logoutApp } = useApp();
+  const { boUser, setBOUser, logout: logoutBO } = _boCtx;
   const navigate = useNavigate();
 
   type ActiveTab = 'profil' | 'securite' | 'preferences';
@@ -309,15 +309,25 @@ export function BOProfil() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     speak('Déconnexion en cours');
-    setBOUser(null);
-    localStorage.removeItem('julaba_bo_user');
-    localStorage.removeItem('julaba_access_token');
-    localStorage.removeItem('julaba_refresh_token');
-    toast.success('Déconnexion réussie');
+    let logoutError: unknown;
+    try {
+      await logoutApp({ revokeServerSession: false });
+    } catch (error) {
+      logoutError = error;
+      console.warn('[BOProfil] actor logout failed:', error instanceof Error ? error.message : error);
+    } finally {
+      logoutBO();
+    }
+
+    if (logoutError) {
+      toast.error('Déconnexion incomplète. Réessaie ou ferme ta session.');
+    } else {
+      toast.success('Déconnexion réussie');
+    }
     if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
-    logoutTimerRef.current = setTimeout(() => navigate('/backoffice/login'), 500);
+    logoutTimerRef.current = setTimeout(() => navigate('/', { replace: true }), 500);
   };
 
   const handleSaveProfile = async () => {

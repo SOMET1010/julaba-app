@@ -253,7 +253,7 @@ interface AppContextType {
   
   // Actions
   refreshUserData: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: (options?: { revokeServerSession?: boolean }) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -674,17 +674,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   // Déconnexion
-  const logout = async () => {
-    let refreshToken: string | null = null;
-    try { refreshToken = localStorage.getItem('julaba_refresh_token'); } catch { /* stockage indisponible */ }
-    try {
-      await fetch(`${API_URL}/auth/logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
-      });
-    } catch { /* silencieux — on continue la déconnexion locale */ }
+  const logout = async (options: { revokeServerSession?: boolean } = {}) => {
+    if (options.revokeServerSession !== false) {
+      let refreshToken: string | null = null;
+      try { refreshToken = localStorage.getItem('julaba_refresh_token'); } catch { /* stockage indisponible */ }
+      try {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: refreshToken ? JSON.stringify({ refreshToken }) : undefined,
+        });
+      } catch { /* silencieux — on continue la déconnexion locale */ }
+    }
 
     if (silentRefreshRef.current) {
       clearInterval(silentRefreshRef.current);

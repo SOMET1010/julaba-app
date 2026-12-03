@@ -6,6 +6,50 @@ avant toute fin de session.
 > Décision de Patrick (07/10/2026, point 7) : **ce fichier fait foi**. `docs/PASSATION.md`
 > et `docs/JOURNAL.md` sont archivés (bandeau en tête, plus mis à jour) et renvoient ici.
 
+## 03/12 — correction du retour public après une session BO
+
+**Livrable** : après déconnexion BO, revenir à l’entrée marchande/producteur,
+sans session BO ou acteur résiduelle.
+
+| DoD vérifiable | Statut | Preuve |
+|---|---|---|
+| Identifier la cause de la redirection `/` → dashboard BO | ✅ | `EntryGate` redirige tout rôle BO encore présent; `BOProfil` n’appelait aucun des deux logout officiels |
+| Déconnecter les deux contextes d’authentification | ✅ code | `BOProfil` vide AppContext en local (sans appel serveur doublon), puis lance le logout BO officiel |
+| Conserver un lien explicite vers l’entrée publique sur login BO | ✅ code | lien existant conservé, cible tactile portée à 48 px |
+| Protéger la régression dans `verify` | ⚠️ en attente d’exécution | garde ajoutée à `test:entree-unique`, déjà rattachée à `frontend/scripts/maillons-verify.json` |
+| Vérifier le retour par navigateur et la compilation | ⚠️ bloqué | `npm run test:entree-unique` tenté mais non lancé : Bubblewrap ne démarre pas faute de `slirp4netns`; diagnostics VS Code : aucune erreur dans les fichiers TypeScript et garde modifiés |
+
+**Prochaine étape** : lancer `cd frontend && npm run test:entree-unique` puis
+`npm run typecheck`; rejouer connexion BO → déconnexion → `/` dans un navigateur.
+La recette exhaustive des autres rôles reste bloquée par les accès de base
+PostgreSQL de preview, logs serveur et OTP sandbox déjà signalés ci-dessous.
+
+## 03/12 — audit PostgreSQL et recette partielle de la preview
+
+**Livrable** : tests d'intégration PostgreSQL et inspection en lecture seule de
+`https://julaba-app.dev-dtdi.ansut.ci/`. Connexions réussies Direction Générale,
+gestionnaire de zone et opérateur terrain; une tentative Admin Général a échoué.
+La recette complète reste bloquée sans base isolée confirmée, accès DB/logs et
+environnement OTP de test.
+
+| DoD vérifiable | Statut | Preuve |
+|---|---|---|
+| PostgreSQL dédié jetable confirmé avant exécution | ✅ | `julaba_test`, 127.0.0.1:55432 ; suppression/recréation autorisée |
+| Tests d'invariants backend exécutés | ✅ | 79 suites, 402 tests réussis, 0 échec, 0 en attente |
+| Vérifications SQL, statuts, droits, liens et écritures couvertes par scénarios | ✅ partiel | assertions directes des suites Jest, détails dans [.ai/AUDITS/AUDIT-RECETTE-ROLES-2026-12-03.md](.ai/AUDITS/AUDIT-RECETTE-ROLES-2026-12-03.md) |
+| Connexion/consultation BO | ✅ partiel | Direction Générale, gestionnaire de zone et opérateur terrain connectés; Admin Général : HTTP 401 |
+| Connexion des rôles marchands/producteurs/coopératrice/identificateurs | ⚠️ | non tentée : chemin grand public implique validation numéro/SMS ; aucun sandbox OTP confirmé |
+| Parcours écriture et validation des rôles dans l'UI | ⚠️ | suspendu : base de preview non confirmée isolée; aucune action métier effectuée |
+| Anomalies constatées en lecture UI | ⚠️ | acteur annoncé en attente affiché actif; erreur URL des flags; 403 ressources; agrégats opérateur à 0 malgré 8 fiches |
+| Latence par action, SMS réel et scan global d'intégrité | ⚠️ | non mesurés/non exécutés ; voir limites et recommandations du rapport |
+
+**Reste / prochaine étape** : confirmer que le backend de la preview cible une
+base PostgreSQL de recette jetable, fournir l'accès lecture à cette base et aux
+logs serveur, ainsi qu'un OTP sandbox. Faire confirmer/corriger l'état du compte
+annoncé « en attente » avant le parcours DG. Ne rien écrire sur cette preview
+avant confirmation. `julaba_test` seul a été réinitialisé ; aucun compte ni
+acteur n'a été créé sur la preview.
+
 ## Session 18/11 — audit du rapport de tests du 17/11 : les 5 anomalies closes
 
 **Livrable** : les anomalies du rapport de tests (`rapport-tests-julaba`, APK 0f821761 du
