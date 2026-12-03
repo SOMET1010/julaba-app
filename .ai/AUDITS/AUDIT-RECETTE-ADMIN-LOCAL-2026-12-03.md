@@ -151,6 +151,48 @@ inconnus. La plantation et la récolte ne sont donc pas déclarées persistées.
 | Moyenne | Une récolte mise en file hors ligne était annoncée « C'est enregistré ! » comme une écriture serveur réussie | Fausse confirmation à une personne qui ne lit pas | Le message de succès serveur n'est plus utilisé pour le résultat hors ligne; toast et voix disent que la récolte est gardée localement et pas encore confirmée | Corrigé dans le code; test navigateur en attente |
 | Limitation | L'API locale est indisponible; aucun SQL ni log backend consultable | L'intégrité de la donnée et le statut réel de la récolte ne peuvent être audités | Rétablir l'API, contrôler en lecture seule compte/plantation/récolte avant toute nouvelle écriture, puis auditer la synchronisation | Bloquant |
 
+## Incident de chargement dynamique — 03/12/2026
+
+Le navigateur signalait `Failed to fetch dynamically imported module` pour
+`/src/app/pages/NotFound.tsx`. Contrôle HTTP sur `localhost:5175` : les URLs
+`/src/main.tsx`, `/@vite/client`, `NotFound.tsx` et `MesRecoltesPage.tsx`
+renvoyaient toutes la page d'accueil HTML en `text/html`, et le WebSocket HMR
+échouait. Le serveur sur 5175 n'était donc pas le serveur Vite du dépôt; cette
+réponse HTML provoquait l'erreur MIME des imports.
+
+La configuration Vite du dépôt utilise le port 3000, mais celui-ci hébergeait
+une autre application (KAZIYA), ce qui empêchait Vite de démarrer. Sans changer
+la configuration applicative, Vite a été lancé sur 5176. Vérification :
+`NotFound.tsx` et `MesRecoltesPage.tsx` sont servis en JavaScript, et la
+navigation vers une route inconnue affiche « Page introuvable ». L'API répond
+sur `localhost:3001/api/v1/health`; un 401 sur `auth/me` sans session locale
+est attendu.
+
+**État** : l'erreur d'import est résolue en utilisant
+`http://localhost:5176/` (tâche VS Code « JULABA - Vite local 5176 »). Aucun
+changement métier ni écriture de données n'a été effectué. La recette
+fonctionnelle des corrections récolte/graphique, la validation PostgreSQL et
+les autres rôles restent à faire.
+
+Les logs fournis par l'utilisateur montrent en plus que l'ancien SW de JULABA
+interceptait les ressources et pouvait répondre avec `index.html` après un
+échec réseau, y compris pour des modules. Le mode développement ne l'enregistre
+plus et désenregistre l'ancien worker `sw.js` de JULABA lorsqu'il en trouve un.
+En production, le repli `index.html` est désormais réservé aux navigations;
+les autres ressources utilisent leur cache exact ou échouent comme ressource,
+sans réponse HTML qui ressemble à un module.
+
+**Validation de la correction SW** : typecheck réussi; `test:sw-dev-fallback`,
+`test:precache-doctrine` et `test:maillons-orphelins` réussis. Dans le
+navigateur sur `5176`, `navigator.serviceWorker.controller` est absent, aucune
+registration n'est active, l'import `NotFound.tsx` renvoie `200
+text/javascript` et la page 404 s'affiche. L'ancien port `5175` n'a pas été
+modifié ni repris car il sert une autre application. Aucun changement de
+données. `npm --prefix frontend run build` réussit (32,29 s); il conserve les
+avertissements existants sur les imports statiques/dynamiques mixtes et un
+chunk principal de 898,76 Ko dépassant l'avertissement de 600 Ko. Le rejeu
+complet des parcours reste à faire.
+
 ## Conclusion
 
-Le parcours connexion → consultation BO → déconnexion → entrée publique fonctionne dans l'instance locale. Le crash Institutions et la présentation trompeuse après un 401 sont corrigés et vérifiés. Un compte marchand détaillant synthétique a franchi la connexion et le changement forcé du code; un produit de test a été créé/réapprovisionné, une vente espèces de 300 F et une dépense de 1 000 F sont visibles dans l'UI et se recoupent à −700 F net. Pour un producteur synthétique, connexion et plantation ont été testées; le POST récolte a échoué réseau et la récolte affichée ensuite n'a pas été vérifiée en base. Le code de l'interface distingue maintenant clairement cette mise en file locale d'un succès serveur. Le graphique marchand a aussi été recadré sur ventes et dépenses quotidiennes plutôt que sur le solde de caisse. Ces deux changements n'ont pas encore été vérifiés en navigateur/build : Vite échoue à charger ses modules lazy. Les 403 sans URL, le coût et le mouvement de réapprovisionnement, ainsi que les avertissements console restent à diagnostiquer; l'API locale refuse les connexions, donc aucun contrôle PostgreSQL n'a pu être fait. Agents, grossiste, semi-grossiste, coopératrice, coopérative et parcours producteurs restants ne sont pas testés.
+Le parcours connexion → consultation BO → déconnexion → entrée publique fonctionne dans l'instance locale. Le crash Institutions et la présentation trompeuse après un 401 sont corrigés et vérifiés. Un compte marchand détaillant synthétique a franchi la connexion et le changement forcé du code; un produit de test a été créé/réapprovisionné, une vente espèces de 300 F et une dépense de 1 000 F sont visibles dans l'UI et se recoupent à −700 F net. Pour un producteur synthétique, connexion et plantation ont été testées; le POST récolte a échoué réseau et la récolte affichée ensuite n'a pas été vérifiée en base. Le code de l'interface distingue maintenant clairement cette mise en file locale d'un succès serveur. Le graphique marchand a aussi été recadré sur ventes et dépenses quotidiennes plutôt que sur le solde de caisse. L'erreur d'import dynamique signalée est due au serveur inadapté sur 5175; sur le Vite JULABA lancé en 5176, les imports de page sont servis en JavaScript et le catch-all 404 fonctionne. La recette fonctionnelle récolte/graphique et le build restent à vérifier. Les 403 sans URL, le coût et le mouvement de réapprovisionnement, ainsi que les avertissements console restent à diagnostiquer. Agents, grossiste, semi-grossiste, coopératrice, coopérative et parcours producteurs restants ne sont pas testés; aucun contrôle PostgreSQL complet n'a été fait.

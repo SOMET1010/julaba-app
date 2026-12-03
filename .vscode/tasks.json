@@ -26,24 +26,7 @@
 			"group": "test"
 		},
 		{
-			"label": "Frontend Vite JULABA local 3000",
-			"type": "shell",
-			"command": "npm",
-			"args": [
-				"--prefix",
-				"frontend",
-				"run",
-				"dev",
-				"--",
-				"--host",
-				"0.0.0.0"
-			],
-			"isBackground": true,
-			"problemMatcher": [],
-			"group": "build"
-		},
-		{
-			"label": "Frontend Vite JULABA local 5176",
+			"label": "JULABA - Vite local 5176",
 			"type": "shell",
 			"command": "npm",
 			"args": [
@@ -59,6 +42,58 @@
 				"--strictPort"
 			],
 			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "JULABA - Vérifier service worker en développement",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"frontend",
+				"run",
+				"test:sw-dev-fallback"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "JULABA - Typecheck après correction SW",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"frontend",
+				"run",
+				"typecheck"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "test"
+		},
+		{
+			"label": "JULABA - Gardes SW et maillons verify",
+			"type": "shell",
+			"command": "npm --prefix frontend run test:precache-doctrine && npm --prefix frontend run test:maillons-orphelins",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "JULABA - Build frontend après correction SW",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"frontend",
+				"run",
+				"build"
+			],
+			"isBackground": false,
 			"problemMatcher": [],
 			"group": "build"
 		}

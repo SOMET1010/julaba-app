@@ -86,7 +86,9 @@ self.addEventListener('fetch', (event) => {
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
-        });
+        }).catch(() =>
+          caches.match(event.request).then((fallback) => fallback || Response.error())
+        );
       })
     );
     return;
@@ -104,8 +106,11 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() =>
-        // Hors-ligne : on sert la ressource en cache, sinon l'index (SPA).
-        caches.match(event.request).then((cached) => cached || caches.match('/index.html'))
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode !== 'navigate') return Response.error();
+          return caches.match('/index.html').then((index) => index || Response.error());
+        })
       )
   );
 });

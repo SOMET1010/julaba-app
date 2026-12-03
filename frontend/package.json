@@ -11,6 +11,7 @@
     "check:bundle-budget": "node scripts/check-bundle-budget.mjs",
     "check:precache-budget": "node scripts/check-precache-budget.mjs",
     "test:precache-doctrine": "node scripts/test-precache-doctrine.mjs",
+    "test:sw-dev-fallback": "node scripts/test-sw-dev-fallback.mjs",
     "test:langue-non-prete": "tsx src/app/hooks/langueNonPrete.test.mts",
     "typecheck": "tsc -b",
     "verify": "node scripts/verify-tout.mjs",

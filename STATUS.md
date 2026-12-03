@@ -22,10 +22,19 @@ Deux défauts reproduits par le code de l'interface ont été corrigés :
 Fichiers concernés : `frontend/src/app/components/producteur/RecolteForm.tsx`,
 `frontend/src/app/components/producteur/MesRecoltesPage.tsx` et
 `frontend/src/app/components/marchand/ResumeCaisse.tsx`. Le contrôle Problems
-ne signale aucune erreur TypeScript sur ces fichiers. La recette navigateur et
-le build restent à refaire : le serveur Vite actuel échoue à charger les
-modules lazy et son WebSocket HMR est indisponible; l'API sur `localhost:3010`
-refuse les connexions. Les 403 non attribués, le coût/mouvement de
+ne signale aucune erreur TypeScript sur ces fichiers. Le texte collé le 03/12
+confirme que `localhost:5175` n'est pas le Vite JULABA : `@vite/client` et les
+modules `/src` y étaient remplacés par `index.html`, et le HMR échouait. Le
+port `3000` sert KAZIYA, donc le Vite du dépôt est lancé sur `5176`. Sur ce
+port, `NotFound.tsx` est servi en JavaScript, l'écran 404 s'affiche et aucun
+service worker ne contrôle la page. Pour éviter la répétition, le mode dev
+retire un ancien SW JULABA, et le SW de production ne sert maintenant
+`index.html` qu'aux navigations, jamais aux modules ou autres ressources
+échoués. Tâche VS Code : « JULABA - Vite local 5176 ». Test ciblé SW, doctrine
+de pré-cache, détection de maillons orphelins, typecheck et build réussis. Le
+build conserve les avertissements préexistants de chunks >600 Ko et imports
+mixtes; aucun échec. L'API répond sur `localhost:3001` (health OK); la première
+vérification de session sans identifiants renvoie 401, attendu. Les 403 non attribués, le coût/mouvement de
 réapprovisionnement et les avertissements console n'ont pas été corrigés,
 faute de reproduction et de vérification serveur/SQL. Aucun nouvel essai
 d'écriture, aucune modification/suppression de donnée, aucun compte créé.
@@ -44,15 +53,14 @@ contextes `ProducteurContext`, `WalletContext` et `AppContext`.
 **Résultat** : déclaration non confirmée. L’affichage de 10 kg après l’échec
 réseau peut provenir d’un état local/optimiste; il ne prouve ni réception API,
 ni persistance PostgreSQL. Aucun nouvel essai d’écriture n’a été fait. La base
-n’a pas pu être interrogée en SQL et l’API locale reste inaccessible; ne pas
-rejouer la récolte avant rétablissement du service et contrôle en lecture seule
-de l’état existant.
+n’a pas pu être interrogée en SQL lors de ce parcours; ne pas rejouer la récolte
+avant contrôle en lecture seule de l’état existant.
 
 | DoD | Statut | Preuve |
 |---|---|---|
 | Connexion producteur et plantation | ✅ partiel | connexion locale réussie; plantation active rendue |
 | Déclaration de récolte persistée | ⚠️ non vérifiable | POST réseau refusé, tandis que l’écran montre 10 kg; aucun contrôle PostgreSQL |
-| Attente hors ligne annoncée sans fausse confirmation | ✅ code corrigé, recette en attente | toast/voix différenciés et repère de synchronisation ajoutés; Vite ne charge pas les modules lazy pour rejouer l'écran |
+| Attente hors ligne annoncée sans fausse confirmation | ✅ code corrigé, recette fonctionnelle en attente | toast/voix différenciés et repère de synchronisation ajoutés; Vite JULABA servi sur 5176, recette métier à rejouer |
 | Parcours producteur et intégrité SQL complets | ❌ incomplets | API hors ligne; aucune vérification de relations, statut, timestamps ou doublons |
 | Cohérence du graphique de synthèse marchand | ✅ code corrigé, recette en attente | séries ventes/dépenses journalières séparées; plus de message « Tu vends bien ! » fondé seulement sur une vente |
 

@@ -101,6 +101,7 @@
     "test:refus-hors-ligne-commande",
     "test:niveau-voix",
     "test:precache-doctrine",
+    "test:sw-dev-fallback",
     "test:langue-non-prete",
     "test:registre-voix",
     "test:routage-audio-decision",

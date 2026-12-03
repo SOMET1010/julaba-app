@@ -139,31 +139,61 @@ try { (window as unknown as { __JULABA_VERSION__?: string }).__JULABA_VERSION__ 
 // s'ouvrir HORS-LIGNE ensuite. La souscription aux notifications push reste, elle,
 // gérée après connexion (elle réutilise ce même service worker).
 if ('serviceWorker' in navigator) {
-  // MISE À JOUR AUTOMATIQUE : quand un nouveau service worker prend la main
-  // (nouveau déploiement détecté), on recharge une seule fois pour afficher la
-  // dernière version — fini le « je ne sais jamais quelle version j'utilise ».
-  // On ne recharge PAS à la toute première visite (aucun contrôleur précédent).
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloading = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading || !hadController) return;
-    reloading = true;
-    window.location.reload();
-  });
+  if (import.meta.env.DEV) {
+    // Un ancien SW de production peut remplacer les modules Vite manquants par
+    // index.html. En développement, le navigateur doit parler directement à Vite.
+    window.addEventListener('load', () => {
+      const reloadKey = 'julaba_dev_sw_removed';
+      navigator.serviceWorker.getRegistration('/').then(async (reg) => {
+        if (!reg) {
+          sessionStorage.removeItem(reloadKey);
+          return;
+        }
+        const worker = reg.active ?? reg.waiting ?? reg.installing;
+        if (!worker || new URL(worker.scriptURL).pathname !== '/sw.js') return;
 
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js', { updateViaCache: 'none' })
-      .then((reg) => {
-        // Vérifie tout de suite s'il existe une version plus récente…
-        reg.update?.().catch(() => { /* ignore */ });
-        // …et à chaque retour au premier plan (réveil du téléphone).
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') reg.update?.().catch(() => { /* ignore */ });
-        });
-      })
-      .catch((e) => {
-        console.warn('[SW] enregistrement échoué:', e?.message);
+        const removed = await reg.unregister();
+        if (
+          removed
+          && navigator.serviceWorker.controller
+          && sessionStorage.getItem(reloadKey) !== '1'
+        ) {
+          sessionStorage.setItem(reloadKey, '1');
+          window.location.reload();
+          return;
+        }
+        sessionStorage.removeItem(reloadKey);
+      }).catch((e) => {
+        console.warn('[SW] nettoyage développement échoué:', e?.message);
       });
-  });
+    });
+  } else {
+    // MISE À JOUR AUTOMATIQUE : quand un nouveau service worker prend la main
+    // (nouveau déploiement détecté), on recharge une seule fois pour afficher la
+    // dernière version — fini le « je ne sais jamais quelle version j'utilise ».
+    // On ne recharge PAS à la toute première visite (aucun contrôleur précédent).
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading || !hadController) return;
+      reloading = true;
+      window.location.reload();
+    });
+
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          // Vérifie tout de suite s'il existe une version plus récente…
+          reg.update?.().catch(() => { /* ignore */ });
+          // …et à chaque retour au premier plan (réveil du téléphone).
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') reg.update?.().catch(() => { /* ignore */ });
+          });
+        })
+        .catch((e) => {
+          console.warn('[SW] enregistrement échoué:', e?.message);
+        });
+    });
+  }
 }
