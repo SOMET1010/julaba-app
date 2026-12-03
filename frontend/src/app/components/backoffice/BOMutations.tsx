@@ -13,9 +13,10 @@ import {
 import { SubPageLayout } from '../layout/SubPageLayout';
 import { UniversalKPI, KPIGrid } from '../ui/UniversalKPI';
 import { useBackOffice } from '../../contexts/BackOfficeContext';
-import { API_URL } from '../../utils/api';
+import { boDeciderMutation, boLireAnnulable } from '../../services/backoffice-api';
 import { toast } from 'sonner';
 import { BO_PRIMARY } from './bo-theme';
+import { UniversalErrorStateBO } from './universal/UniversalErrorStateBO';
 
 interface MutationItem {
   id: string;
@@ -33,6 +34,7 @@ interface MutationItem {
 }
 
 type TabStatut = 'toutes' | 'en_attente' | 'approuvee' | 'rejetee';
+type MutationLoadError = 'session_expired' | 'forbidden' | 'network' | 'server';
 
 function normalizeMutation(row: MutationItem): MutationItem {
   return {
@@ -45,7 +47,7 @@ function normalizeMutation(row: MutationItem): MutationItem {
 }
 
 export function BOMutations() {
-  const { hasPermission, boUser, markCategoryRead } = useBackOffice();
+  const { hasPermission, boUser, markCategoryRead, logout } = useBackOffice();
   const canWrite = hasPermission('mutations.write') || boUser?.role === 'super_admin';
   const isMountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -58,7 +60,9 @@ export function BOMutations() {
   }, []);
 
   const [mutations, setMutations] = useState<MutationItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<MutationLoadError | null>(null);
   const [activeTab, setActiveTab] = useState<TabStatut>('en_attente');
   const [selected, setSelected] = useState<MutationItem | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -67,32 +71,40 @@ export function BOMutations() {
     if (abortRef.current) abortRef.current.abort();
     abortRef.current = new AbortController();
     setLoading(true);
+    setLoadError(null);
     try {
-      const res = await fetch(`${API_URL}/mutations`, {
-        credentials: 'include',
-        signal: abortRef.current.signal,
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (isMountedRef.current && Array.isArray(data.data)) {
-        setMutations(data.data.map((m: MutationItem) => normalizeMutation(m)));
-      }
+      const data = await boLireAnnulable<{ data?: MutationItem[] }>('/mutations', abortRef.current.signal);
+      if (!Array.isArray(data.data)) throw new Error('Format de réponse invalide');
+      if (!isMountedRef.current) return;
+      setMutations(data.data.map(normalizeMutation));
+      setHasLoaded(true);
+      markCategoryRead('mutation_decision');
     } catch (e: unknown) {
       const err = e as { name?: string; message?: string };
       if (err?.name === 'AbortError') return;
       console.warn('[BOMutations] load failed:', err?.message);
+      if (isMountedRef.current) {
+        setLoadError(
+          err?.message === '401'
+            ? 'session_expired'
+            : err?.message === '403'
+              ? 'forbidden'
+              : e instanceof TypeError
+                ? 'network'
+                : 'server',
+        );
+      }
     } finally {
       if (isMountedRef.current) setLoading(false);
     }
-  }, []);
+  }, [markCategoryRead]);
 
   useEffect(() => {
-    markCategoryRead('mutation_decision');
     void loadMutations();
     return () => {
       if (abortRef.current) abortRef.current.abort();
     };
-  }, [loadMutations, markCategoryRead]);
+  }, [loadMutations]);
 
   const filtered = mutations.filter(m =>
     activeTab === 'toutes' ? true : m.statut === activeTab,
@@ -115,7 +127,43 @@ export function BOMutations() {
   return (
     <SubPageLayout role="administrateur" title="Demandes de mutation">
       <motion.div className="pb-10 max-w-3xl mx-auto space-y-4">
-
+        {loadError ? (
+          <UniversalErrorStateBO
+            type={
+              loadError === 'forbidden'
+                ? 'forbidden'
+                : loadError === 'network'
+                  ? 'network'
+                  : loadError === 'session_expired'
+                    ? 'generic'
+                    : 'server'
+            }
+            role={boUser?.role}
+            title={loadError === 'session_expired' ? 'Reconnecte-toi pour voir les demandes' : undefined}
+            description={loadError === 'session_expired' ? 'Ta connexion a expiré. Les demandes ne sont pas affichées.' : undefined}
+            onRetry={
+              loadError === 'session_expired'
+                ? () => {
+                    logout();
+                    window.location.assign('/backoffice/login');
+                  }
+                : loadError === 'forbidden'
+                  ? undefined
+                  : () => void loadMutations()
+            }
+            retryLabel={loadError === 'session_expired' ? 'Se reconnecter' : 'Réessayer'}
+          />
+        ) : !hasLoaded && loading ? (
+          <div className="flex justify-center py-10" role="status" aria-label="Chargement des demandes">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+            >
+              <RefreshCw className="w-6 h-6" style={{ color: BO_PRIMARY }} />
+            </motion.div>
+          </div>
+        ) : (
+          <>
         <KPIGrid cols={3}>
           <UniversalKPI
             label="En attente"
@@ -275,6 +323,8 @@ export function BOMutations() {
             ))}
           </motion.div>
         )}
+          </>
+        )}
       </motion.div>
 
       <AnimatePresence>
@@ -339,26 +389,20 @@ function DecisionModal({ mutation, boUserRole, onClose, onSuccess }: DecisionMod
     abortRef.current = new AbortController();
     setIsSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/mutations/${mutation.id}/decision`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, motif: motif.trim() || undefined }),
-        signal: abortRef.current.signal,
-      });
+      await boDeciderMutation(
+        mutation.id,
+        decision,
+        motif.trim() || undefined,
+        abortRef.current.signal,
+      );
       if (!isMountedRef.current) return;
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        toast.error((err as { message?: string })?.message || 'Erreur lors de la décision');
-        return;
-      }
       toast.success('Décision enregistrée');
       onSuccess();
     } catch (e: unknown) {
       const err = e as { name?: string; message?: string };
       if (err?.name === 'AbortError') return;
       console.warn('[DecisionModal] submit failed:', err?.message);
-      if (isMountedRef.current) toast.error('Erreur réseau. Réessaie.');
+      if (isMountedRef.current) toast.error(err?.message || 'Erreur lors de la décision');
     } finally {
       if (isMountedRef.current) setIsSubmitting(false);
     }

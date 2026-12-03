@@ -282,7 +282,7 @@ export function RecolteForm() {
       ? Math.round((Number(prixUnitaire) / uniteObj.facteur) * 100) / 100
       : 0;
     try {
-      await createRecolte({
+      const resultat = await createRecolte({
         cycle_id: cycleIdFromUrl || undefined,
         produit: cultureName,
         quantite: quantiteEnKg,
@@ -297,9 +297,15 @@ export function RecolteForm() {
       });
       setIsSubmitting(false);
       setVisible(false);
-      // Confirmation PARLÉE : sans ça, une non-lectrice ne sait même pas que sa
-      // récolte est enregistrée (l'écran se ferme simplement).
-      speak(`C'est enregistré ! ${quantiteEnKg} kilos de ${cultureName}.`);
+      if (resultat?.hors_ligne || resultat?.horsLigne) {
+        const message = `La récolte de ${quantiteEnKg} kilos de ${cultureName} est gardée sur ce téléphone. Elle n'est pas encore envoyée. Elle partira quand le réseau reviendra.`;
+        toast.warning(message);
+        speak(message);
+      } else {
+        const message = `C'est enregistré ! ${quantiteEnKg} kilos de ${cultureName}.`;
+        toast.success(message);
+        speak(message);
+      }
       scheduleTimeout(() => navigate('/producteur/production'), 320);
     } catch (err: unknown) {
       setIsSubmitting(false);

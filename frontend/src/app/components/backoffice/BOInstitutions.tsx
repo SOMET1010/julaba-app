@@ -77,6 +77,15 @@ const TYPE_CONFIG: Record<TypeInstitution, { label: string; color: string; bg: s
   autre: { label: 'Autre', color: 'var(--encre-4)', bg: 'bg-gray-50' },
 };
 
+function isTypeInstitution(value: unknown): value is TypeInstitution {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(TYPE_CONFIG, value);
+}
+
+function isNiveauAcces(value: unknown): value is NiveauAcces {
+  return value === 'lecture' || value === 'ecriture' || value === 'complet'
+    || value === 'admin_general' || value === 'aucun';
+}
+
 const MODULES_CONFIG: Array<{ key: keyof ModuleAcces; label: string; desc: string; icon: any }> = [
   { key: 'dashboard',  label: 'Dashboard',   desc: 'KPIs et vue d\'ensemble nationale', icon: BarChart3 },
   { key: 'analytics',  label: 'Analytics',   desc: 'Graphiques et statistiques avancées', icon: Activity },
@@ -169,8 +178,19 @@ function InstitutionCard({
   onDelete: (inst: InstitutionBO) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const typeCfg = TYPE_CONFIG[inst.type ?? 'autre'];
-  const actifs = Object.values(inst.modules ?? {}).filter(v => v !== 'aucun').length;
+  const type = inst.type;
+  const typeConnu = isTypeInstitution(type);
+  const typeCfg = typeConnu ? TYPE_CONFIG[type] : TYPE_CONFIG.autre;
+  const typeLabel = typeConnu || type == null ? typeCfg.label : 'Type à vérifier';
+  const modules = inst.modules ?? {};
+  const actifs = Object.values(modules).filter(
+    (v): v is NiveauAcces => isNiveauAcces(v) && v !== 'aucun',
+  ).length;
+  const statutConnu = inst.statut === 'actif' || inst.statut === 'suspendu';
+  const dateCreation = inst.dateCreation ? new Date(inst.dateCreation) : null;
+  const dateCreationLabel = dateCreation && Number.isFinite(dateCreation.getTime())
+    ? dateCreation.toLocaleDateString('fr-FR')
+    : 'À vérifier';
 
   return (
     <motion.div
@@ -201,15 +221,17 @@ function InstitutionCard({
                   className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mt-1 ${typeCfg.bg}`}
                   style={{ color: typeCfg.color }}
                 >
-                  {typeCfg.label}
+                  {typeLabel}
                 </span>
               </div>
               <div className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold border-2 ${
                 inst.statut === 'actif'
                   ? 'bg-green-50 text-green-700 border-green-200'
-                  : 'bg-red-50 text-red-600 border-red-200'
+                  : inst.statut === 'suspendu'
+                    ? 'bg-red-50 text-red-600 border-red-200'
+                    : 'bg-gray-50 text-gray-600 border-gray-200'
               }`}>
-                {inst.statut === 'actif' ? 'Actif' : 'Suspendu'}
+                {inst.statut === 'actif' ? 'Actif' : inst.statut === 'suspendu' ? 'Suspendu' : 'À vérifier'}
               </div>
             </div>
 
@@ -239,16 +261,18 @@ function InstitutionCard({
         {/* Mini pills modules */}
         <div className="flex flex-wrap gap-1.5 mt-3">
           {MODULES_CONFIG.map(m => {
-            const niv = (inst.modules ?? {})[m.key] ?? 'aucun';
+            const valeur = modules[m.key];
+            const niveauConnu = isNiveauAcces(valeur);
+            const niv = niveauConnu ? valeur : 'aucun';
             const cfg = NIVEAU_CONFIG[niv];
-            if (niv === 'aucun') return null;
+            if (niveauConnu && niv === 'aucun') return null;
             return (
               <span
                 key={m.key}
                 className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${cfg.bg} ${cfg.border}`}
                 style={{ color: cfg.color }}
               >
-                {m.label}
+                {niveauConnu ? m.label : `${m.label} · À vérifier`}
               </span>
             );
           })}
@@ -275,7 +299,7 @@ function InstitutionCard({
                   { icon: User, label: inst.referentNom, sub: 'Référent' },
                   { icon: Phone, label: inst.referentTelephone, sub: 'Téléphone' },
                   { icon: Mail, label: inst.email, sub: 'Email' },
-                  { icon: Calendar, label: new Date(inst.dateCreation ?? '').toLocaleDateString('fr-FR'), sub: 'Créée le' },
+                  { icon: Calendar, label: dateCreationLabel, sub: 'Créée le' },
                   { icon: User, label: inst.creePar, sub: 'Créée par' },
                 ].map(item => (
                   <div key={item.sub} className="flex items-center gap-3 bg-gray-50 rounded-2xl px-3 py-2.5">
@@ -292,7 +316,9 @@ function InstitutionCard({
               <div className="space-y-2">
                 <p className="text-xs font-black text-gray-600 uppercase tracking-wider">Accès modules</p>
                 {MODULES_CONFIG.map(m => {
-                  const niv = (inst.modules ?? {})[m.key] ?? 'aucun';
+                  const valeur = modules[m.key];
+                  const niveauConnu = isNiveauAcces(valeur);
+                  const niv = niveauConnu ? valeur : 'aucun';
                   const cfg = NIVEAU_CONFIG[niv];
                   return (
                     <div key={m.key} className={`flex items-center justify-between rounded-2xl px-3 py-2.5 border-2 ${cfg.bg} ${cfg.border}`}>
@@ -300,7 +326,9 @@ function InstitutionCard({
                         {(m as any).icon && React.createElement((m as any).icon, {className: "w-4 h-4", style: {color: cfg.color}})}
                         <span className="text-sm font-bold" style={{ color: cfg.color }}>{m.label}</span>
                       </div>
-                      <span className="text-xs font-bold" style={{ color: cfg.color }}>{cfg.label}</span>
+                      <span className="text-xs font-bold" style={{ color: cfg.color }}>
+                        {niveauConnu ? cfg.label : 'À vérifier'}
+                      </span>
                     </div>
                   );
                 })}
@@ -318,18 +346,24 @@ function InstitutionCard({
                   Modifier accès
                 </motion.button>
 
-                <motion.button
-                  onClick={() => onToggleStatut(inst.id, inst.statut === 'actif' ? 'suspendu' : 'actif')}
-                  className={`px-4 py-3 rounded-2xl border-2 font-bold text-sm flex items-center gap-2 ${
-                    inst.statut === 'actif'
-                      ? 'bg-orange-50 border-orange-200 text-orange-600'
-                      : 'bg-green-50 border-green-200 text-green-600'
-                  }`}
-                  whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-                >
-                  {inst.statut === 'actif' ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
-                  {inst.statut === 'actif' ? 'Suspendre' : 'Réactiver'}
-                </motion.button>
+                {statutConnu ? (
+                  <motion.button
+                    onClick={() => onToggleStatut(inst.id, inst.statut === 'actif' ? 'suspendu' : 'actif')}
+                    className={`px-4 py-3 rounded-2xl border-2 font-bold text-sm flex items-center gap-2 ${
+                      inst.statut === 'actif'
+                        ? 'bg-orange-50 border-orange-200 text-orange-600'
+                        : 'bg-green-50 border-green-200 text-green-600'
+                    }`}
+                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                  >
+                    {inst.statut === 'actif' ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+                    {inst.statut === 'actif' ? 'Suspendre' : 'Réactiver'}
+                  </motion.button>
+                ) : (
+                  <span className="px-4 py-3 rounded-2xl border-2 border-gray-200 bg-gray-50 text-gray-600 font-bold text-sm">
+                    Statut à vérifier
+                  </span>
+                )}
 
                 <motion.button
                   onClick={() => onDelete(inst)}

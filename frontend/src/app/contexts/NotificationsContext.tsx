@@ -139,14 +139,17 @@ interface NotificationsContextType {
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
 
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useApp();
+  const { user, loading: authLoading } = useApp();
   const [notifications, setNotifications] = useState<JulabaNotification[]>([]);
   const [trashNotifications, setTrashNotifications] = useState<JulabaNotification[]>([]);
   const [loading, setLoading] = useState(false);
   const loadingRef = useRef(false);
 
   const loadNotifications = async () => {
-    if (!user?.id || loadingRef.current) return;
+    // Ne jamais utiliser l'utilisateur encore présent dans le cache avant que
+    // AppContext ait vérifié sa session. Sinon un ancien token déclenche un
+    // 401 dès le démarrage, avant que le refresh ou le logout puisse s'exécuter.
+    if (authLoading || !user?.id || loadingRef.current) return;
     loadingRef.current = true;
     setLoading(true);
     try {
@@ -162,7 +165,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   };
 
   const refreshTrashNotifications = async () => {
-    if (!user?.id) return;
+    if (authLoading || !user?.id) return;
     try {
       const { notifications: data } = await notificationsApi.fetchTrashNotifications();
       setTrashNotifications((data as unknown as ApiNotifRow[]).map(rowToNotif));
@@ -173,18 +176,18 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     loadNotifications();
-  }, [user?.id]);
+  }, [user?.id, authLoading]);
 
   // Auto-refresh toutes les 30s
   useEffect(() => {
-    if (!user?.id) return;
+    if (authLoading || !user?.id) return;
     const interval = setInterval(loadNotifications, 30000);
     return () => clearInterval(interval);
-  }, [user?.id]);
+  }, [user?.id, authLoading]);
 
   // WebSocket temps réel
   useEffect(() => {
-    if (!user?.id) return;
+    if (authLoading || !user?.id) return;
     const wsBase = API_URL.replace(/\/api\/v1$/, '');
     const ws = new WebSocketTransport(wsBase);
     eventBus.useTransport(ws);
@@ -220,7 +223,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       unsub?.();
       ws.disconnect();
     };
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, authLoading]);
 
   const markAsRead = async (id: string) => {
     // Optimistic update immédiat

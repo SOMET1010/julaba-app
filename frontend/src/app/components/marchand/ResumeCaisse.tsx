@@ -112,31 +112,21 @@ export function ResumeCaisse() {
     }
 
     // Grouper par jour
-    const groupedByDay: Record<string, { ventes: number; cahier: number; solde: number }> = {};
+    const groupedByDay: Record<string, { ventes: number; depenses: number }> = {};
     filteredTransactions.forEach((t) => {
       const day = format(new Date(t.date), 'dd/MM', { locale: fr });
       if (!groupedByDay[day]) {
-        groupedByDay[day] = { ventes: 0, cahier: 0, solde: 0 };
+        groupedByDay[day] = { ventes: 0, depenses: 0 };
       }
       if (t.type === 'vente') {
         groupedByDay[day].ventes += t.price * t.quantity;
       } else if (t.type === 'depense') {
-        groupedByDay[day].cahier += t.price * t.quantity;
+        groupedByDay[day].depenses += t.price * t.quantity;
       }
     });
 
-    // Convertir en array pour le graphique
-    let cumulativeSolde = currentSession?.fondInitial || 0;
-    return Object.entries(groupedByDay).map(([day, data]) => {
-      cumulativeSolde += data.ventes - data.cahier;
-      return {
-        day,
-        ventes: data.ventes,
-        cahier: data.cahier,
-        solde: cumulativeSolde,
-      };
-    });
-  }, [transactions, selectedPeriod, customStart, customEnd, currentSession]);
+    return Object.entries(groupedByDay).map(([day, data]) => ({ day, ...data }));
+  }, [transactions, selectedPeriod, customStart, customEnd]);
 
   // Préparer les données pour le camembert des cahier
   const cahierData = useMemo(() => {
@@ -425,28 +415,26 @@ export function ResumeCaisse() {
           {/* ── GRAPHE ANIMÉ ── */}
           {evolutionData.length > 0 && (
             <div style={{ background:'white', borderRadius:18, padding:14, border:'1.5px solid var(--trait)' }}>
-              <div style={{ fontSize:13, fontWeight:900, color:'var(--encre)', marginBottom:4 }}>Évolution de tes ventes</div>
-              <div style={{ fontSize:12, fontWeight:700, color:'var(--color-green-600)', marginBottom:10, display:'flex', alignItems:'center', gap:4 }}>
-                <TrendingUp size={13} color="var(--color-green-600)" />
-                {financialData.totalVentes > 0 ? "Tu vends bien !" : "Pas encore de ventes"}
+              <div style={{ fontSize:13, fontWeight:900, color:'var(--encre)', marginBottom:4 }}>Ventes et dépenses par jour</div>
+              <div style={{ fontSize:12, fontWeight:700, color:'var(--encre-4)', marginBottom:10 }}>
+                Montants en FCFA, sans calcul du bénéfice
               </div>
-              <div style={{ height:120 }}>
-                <ResponsiveContainer width="100%" height={120}>
+              <div style={{ height:150 }}>
+                <ResponsiveContainer width="100%" height={150}>
                   <LineChart data={evolutionData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--commerce-paper)" />
                     <XAxis dataKey="day" stroke="var(--herite-gris-87)" style={{ fontSize:'10px' }} tick={{ fill:'var(--herite-gris-40)' }} />
-                    {/* GRADUATIONS RÉGULIÈRES — 25/09/2026. Sans contrainte,
-                        Recharts choisissait seul et sautait une graduation :
-                        l'agent de test a relevé « 0, 2000, 4000, 8000 », sans
-                        6000. Sur une échelle de MONTANTS, un pas irrégulier
-                        fait mal lire la courbe — deux hauteurs égales ne
-                        valent alors pas le même argent. `allowDecimals` à
-                        false : un demi-franc n'existe pas. */}
+                    {/* Les deux séries sont des montants journaliers positifs,
+                        distincts du bénéfice net ou du solde de caisse. */}
                     <YAxis stroke="var(--herite-gris-87)" style={{ fontSize:'10px' }} tick={{ fill:'var(--herite-gris-40)' }} width={40} tickCount={5} allowDecimals={false} domain={[0, 'auto']} />
                     <Tooltip contentStyle={{ backgroundColor:'white', border:'1.5px solid var(--trait)', borderRadius:12, fontSize:11 }}
                       formatter={(v: number) => `${(v||0).toLocaleString('fr-FR')} FCFA`} />
-                    <Line type="monotone" dataKey="solde" stroke="var(--commerce-action)" strokeWidth={2.5}
-                      dot={{ fill:'var(--commerce-action)', r:3 }} activeDot={{ r:5 }}
+                    <Legend verticalAlign="bottom" height={24} wrapperStyle={{ fontSize:11 }} />
+                    <Line type="monotone" dataKey="ventes" name="Ventes" stroke="var(--color-green-600)" strokeWidth={2.5}
+                      dot={{ fill:'var(--color-green-600)', r:3 }} activeDot={{ r:5 }}
+                      animationDuration={1500} animationEasing="ease-out" />
+                    <Line type="monotone" dataKey="depenses" name="Dépenses" stroke="var(--destructive)" strokeWidth={2.5}
+                      dot={{ fill:'var(--destructive)', r:3 }} activeDot={{ r:5 }}
                       animationDuration={1500} animationEasing="ease-out" />
                   </LineChart>
                 </ResponsiveContainer>

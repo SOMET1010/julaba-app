@@ -1,0 +1,66 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Tests locaux marchands et producteurs PostgreSQL",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"backend",
+				"run",
+				"test:invariants",
+				"--",
+				"--runTestsByPath",
+				"test/invariants/caisse-fond-declare.spec.ts",
+				"test/invariants/i2-idempotence-vente.spec.ts",
+				"test/invariants/dep-01-libelle-depense.spec.ts",
+				"test/invariants/dep-02-categorie-depense.spec.ts",
+				"test/invariants/prod-02-03-etats-quantites.spec.ts",
+				"test/invariants/prod-05-revenus-encaisses.spec.ts",
+				"test/invariants/prod-06-conditions-vente.spec.ts",
+				"test/invariants/prod-09-publication-plafond-recolte.spec.ts"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Frontend Vite JULABA local 3000",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"frontend",
+				"run",
+				"dev",
+				"--",
+				"--host",
+				"0.0.0.0"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Frontend Vite JULABA local 5176",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"frontend",
+				"run",
+				"dev",
+				"--",
+				"--host",
+				"0.0.0.0",
+				"--port",
+				"5176",
+				"--strictPort"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

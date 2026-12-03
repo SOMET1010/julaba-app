@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { SubPageLayout } from '../layout/SubPageLayout';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Package, TrendingUp, Plus, Check, Clock,
+  Package, TrendingUp, Plus, Check, Clock, WifiOff,
   ChevronRight, Sprout, ShoppingCart, X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -260,9 +260,24 @@ export function MesRecoltesPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.06, type: 'spring', stiffness: 220 }}
-                    onClick={() => { setRecolte(recolte); void speak(`${recolte.produit}, ${nombreEnMotsFr(Number(recolte.quantite))} kilogrammes`); }}
+                    onClick={() => {
+                      setRecolte(recolte);
+                      const quantiteDite = `${recolte.produit}, ${nombreEnMotsFr(Number(recolte.quantite))} kilogrammes`;
+                      void speak(recolte.horsLigne
+                        ? `${quantiteDite}. Cette récolte est gardée sur ce téléphone. Elle n'est pas encore confirmée par le réseau.`
+                        : quantiteDite);
+                    }}
                     className="bg-white rounded-3xl border-2 border-gray-100 overflow-hidden cursor-pointer"
                   >
+                    {recolte.horsLigne && (
+                      <div
+                        role="status"
+                        className="mx-4 mt-4 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900"
+                      >
+                        <WifiOff className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        <span>À envoyer — pas encore confirmée</span>
+                      </div>
+                    )}
                     {recolte.photoUrl && (
                       <div className="relative h-36 overflow-hidden">
                         <img src={recolte.photoUrl} alt={recolte.produit} className="w-full h-full object-cover" />

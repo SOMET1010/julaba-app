@@ -112,6 +112,32 @@ export function boLire<T>(path: string): Promise<T> {
   return apiGet(path) as Promise<T>;
 }
 
+export async function boLireAnnulable<T>(path: string, signal: AbortSignal): Promise<T> {
+  const res = await fetch(API_URL + path, {
+    headers: authHeaders(),
+    credentials: 'include',
+    signal,
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json() as Promise<T>;
+}
+
+export async function boDeciderMutation(
+  id: string,
+  decision: 'approuvee' | 'rejetee',
+  motif?: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`${API_URL}/mutations/${encodeURIComponent(id)}/decision`, {
+    method: 'PATCH',
+    headers: authHeaders(),
+    credentials: 'include',
+    body: JSON.stringify({ decision, motif: motif || undefined }),
+    signal,
+  });
+  if (!res.ok) await handleResponse(res);
+}
+
 async function apiPost(path: string, body?: any) {
   const res = await fetch(API_URL + path, { method: 'POST', headers: authHeaders(), body: body ? JSON.stringify(body) : undefined, credentials: 'include' });
   if (!res.ok) throw new Error(String(res.status));

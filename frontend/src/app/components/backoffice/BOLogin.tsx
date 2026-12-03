@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router';
 import { Eye, EyeOff, ArrowRight, Lock, AlertCircle, X, User } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useApp } from '../../contexts/AppContext';
+import { useBackOffice } from '../../contexts/BackOfficeContext';
+import { toast } from 'sonner';
 import { startAuthentication } from '@simplewebauthn/browser';
 import {
   boLogin,
@@ -62,7 +64,8 @@ const LAST_PHONE_KEY = 'julaba:bo:last-phone';
 
 export function BOLogin() {
   const navigate = useNavigate();
-  const { speak: appSpeak } = useApp();
+  const { speak: appSpeak, logout: logoutApp } = useApp();
+  const { logout: logoutBO } = useBackOffice();
   const speak = (text: string) => (typeof appSpeak === 'function' ? appSpeak(text) : Promise.resolve());
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -290,6 +293,23 @@ export function BOLogin() {
       /* stockage indisponible */
     }
     identifierInputRef.current?.focus();
+  };
+
+  const handleReturnToPublicLogin = async () => {
+    let logoutError: unknown;
+    try {
+      await logoutApp({ revokeServerSession: false });
+    } catch (error) {
+      logoutError = error;
+      console.warn('[BOLogin] actor logout failed:', error instanceof Error ? error.message : error);
+    } finally {
+      logoutBO();
+    }
+
+    if (logoutError) {
+      toast.error('Déconnexion incomplète. Vérifie ta session avant de continuer.');
+    }
+    navigate('/', { replace: true });
   };
 
   return (
@@ -537,7 +557,7 @@ export function BOLogin() {
 
         <button
           type="button"
-          onClick={() => navigate('/', { replace: true })}
+          onClick={() => void handleReturnToPublicLogin()}
           style={{
             background: 'transparent',
             border: 'none',

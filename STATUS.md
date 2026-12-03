@@ -6,6 +6,144 @@ avant toute fin de session.
 > Décision de Patrick (07/10/2026, point 7) : **ce fichier fait foi**. `docs/PASSATION.md`
 > et `docs/JOURNAL.md` sont archivés (bandeau en tête, plus mis à jour) et renvoient ici.
 
+## 03/12 — corrections ciblées des anomalies confirmées
+
+Deux défauts reproduits par le code de l'interface ont été corrigés :
+
+- Une récolte mise en file hors ligne était annoncée comme enregistrée côté
+  serveur. Le formulaire distingue maintenant la mise en attente locale du
+  succès serveur, avec toast et annonce vocale; la liste porte un repère
+  « À envoyer — pas encore confirmée » et le rappelle à l'écoute.
+- Le graphique « Évolution de tes ventes » traçait le solde de caisse et son
+  message « Tu vends bien ! » ne vérifiait que l'existence de ventes. Il trace
+  maintenant séparément les montants quotidiens de ventes et de dépenses, sans
+  message de performance contradictoire.
+
+Fichiers concernés : `frontend/src/app/components/producteur/RecolteForm.tsx`,
+`frontend/src/app/components/producteur/MesRecoltesPage.tsx` et
+`frontend/src/app/components/marchand/ResumeCaisse.tsx`. Le contrôle Problems
+ne signale aucune erreur TypeScript sur ces fichiers. La recette navigateur et
+le build restent à refaire : le serveur Vite actuel échoue à charger les
+modules lazy et son WebSocket HMR est indisponible; l'API sur `localhost:3010`
+refuse les connexions. Les 403 non attribués, le coût/mouvement de
+réapprovisionnement et les avertissements console n'ont pas été corrigés,
+faute de reproduction et de vérification serveur/SQL. Aucun nouvel essai
+d'écriture, aucune modification/suppression de donnée, aucun compte créé.
+
+## 03/12 — reprise du parcours Producteur
+
+Connexion d’un compte producteur synthétique, création d’une plantation test
+(tomate, 0,1 ha) et tentative de déclaration d’une récolte de 10 kg à
+500 F/kg. La plantation s’affiche comme active. Le `POST /api/v1/recoltes` a
+échoué avec `ERR_CONNECTION_REFUSED`; ensuite, l’écran « Mes Récoltes » affiche
+pourtant 10 kg récoltés et disponibles, sans alerte visible. Des GET sur
+`/cycles`, `/recoltes`, `/publications`, `/wallets/me`, `/caisse/transactions`,
+`/commandes` et `/producteur/stats` échouent aussi, avec avertissements des
+contextes `ProducteurContext`, `WalletContext` et `AppContext`.
+
+**Résultat** : déclaration non confirmée. L’affichage de 10 kg après l’échec
+réseau peut provenir d’un état local/optimiste; il ne prouve ni réception API,
+ni persistance PostgreSQL. Aucun nouvel essai d’écriture n’a été fait. La base
+n’a pas pu être interrogée en SQL et l’API locale reste inaccessible; ne pas
+rejouer la récolte avant rétablissement du service et contrôle en lecture seule
+de l’état existant.
+
+| DoD | Statut | Preuve |
+|---|---|---|
+| Connexion producteur et plantation | ✅ partiel | connexion locale réussie; plantation active rendue |
+| Déclaration de récolte persistée | ⚠️ non vérifiable | POST réseau refusé, tandis que l’écran montre 10 kg; aucun contrôle PostgreSQL |
+| Attente hors ligne annoncée sans fausse confirmation | ✅ code corrigé, recette en attente | toast/voix différenciés et repère de synchronisation ajoutés; Vite ne charge pas les modules lazy pour rejouer l'écran |
+| Parcours producteur et intégrité SQL complets | ❌ incomplets | API hors ligne; aucune vérification de relations, statut, timestamps ou doublons |
+| Cohérence du graphique de synthèse marchand | ✅ code corrigé, recette en attente | séries ventes/dépenses journalières séparées; plus de message « Tu vends bien ! » fondé seulement sur une vente |
+
+## 03/12 — audit BO local dans le navigateur
+
+**Livrable** : test de connexion/navigation BO et de retour public sur
+`http://localhost:5175/`, avec NestJS sur le port 3010 et PostgreSQL Docker
+jetable `julaba_test` (55433). Le rapport détaillé est dans
+[.ai/AUDITS/AUDIT-RECETTE-ADMIN-LOCAL-2026-12-03.md](.ai/AUDITS/AUDIT-RECETTE-ADMIN-LOCAL-2026-12-03.md).
+Pas de preview utilisée ni de donnée métier écrite dans l'UI.
+Branche `dev`, dernier commit de base `80c58116`; changements non commités et
+non poussés (le contrôle complet reste rouge). Services locaux laissés actifs
+pour reprise : front `5175` accessible; l'API `3010` a refusé les connexions
+pendant le parcours Producteur; PostgreSQL `55433` non contrôlé en direct lors
+de cette reprise.
+
+| DoD vérifiable | Statut | Preuve |
+|---|---|---|
+| Invariants BO/admin sur PostgreSQL isolé | ✅ | 21 suites, 103 tests réussis |
+| Connexion BO synthétique et consultation des sections | ✅ partiel | navigation en lecture seule; sections listées dans le rapport |
+| Retour à l'entrée publique après déconnexion | ✅ | navigateur revenu à `/` après fin de la requête de déconnexion; entrée Marchand/Producteur affichée |
+| Retour explicite depuis `/backoffice/login`, session résiduelle comprise | ✅ corrigé | reproduction : l'accueil revenait au dashboard BO avec le contexte en cache; le bouton purge maintenant AppContext et BackOfficeContext; écran « Ton numéro » toujours affiché après 1,2 s |
+| Crash Institutions sur données non reconnues | ✅ corrigé | repli sûr pour type/niveau/statut/date, confirmé après HMR; `npm --prefix frontend run typecheck` réussi |
+| Vérification des statuts métier dans PostgreSQL | ✅ partiel | 2 mutations approuvées, 1 rejetée; filtre « En attente » vide. La page affiche 10 institutions par pagination, la table en contient 17 |
+| Parcours UI marchand détaillant synthétique (stock, vente, dépense, résumé) | ✅ partiel | Produit de test créé/réapprovisionné à 15 kg; vente espèces 300 F, stock ramené à 14 kg; dépense Transports 1 000 F; historique et résumé UI cohérents à −700 F. Vérification SQL absente |
+| Parcours UI exhaustif pour tous les rôles / sous-profils | ⚠️ non exécuté | Marchand détaillant partiel et producteur partiel (connexion, plantation, tentative de récolte); agents, grossiste, semi-grossiste, coopératrice et coopérative restent à tester |
+| Vérification SQL du compte et du stock créés | ⚠️ non exécuté | Le terminal/rg ne démarrent pas dans le sandbox (slirp4netns absent); les valeurs d'interface ne prouvent pas intégrité relationnelle ni timestamps |
+
+**Anomalies / suites** : la cause du faux état vide après 401 a été corrigée
+dans la page Mutations : client BO authentifié pour lecture et décision, erreur
+visible à la place des zéros, reconnexion proposée après expiration, catégorie
+non marquée lue avant une réponse valide. Typecheck et `test:base-api-temps-reel`
+passent après correction. `npm run verify` a donné 160/171 verts et 11 rouges
+dans sa première exécution; le maillon API alors rouge est maintenant vert en
+exécution ciblée. Neuf autres rouges restent hors du changement, détaillés dans
+le rapport. Avertissements de console : boutons imbriqués, clés React dupliquées
+et dimensions Recharts; à corriger / qualifier. Logs de démarrage : push
+désactivé sans clés VAPID et avertissements de `pg` pour requêtes concurrentes.
+L'agent frontend a confirmé le correctif sans changement supplémentaire. Une
+tentative de relance du typecheck et de la garde ciblée dans cette reprise n'a
+pas démarré : le sandbox ne trouve pas `slirp4netns`; les succès précédents
+restent les dernières exécutions effectives.
+Le retour depuis `/backoffice/login` a aussi révélé qu'un contexte BO/acteur
+persistant faisait revenir l'accueil au dashboard; `BOLogin` purge désormais
+les deux contextes avant le retour public. Vérifié au navigateur, sans écriture
+métier; l'analyse audio reste limitée par l'environnement navigateur.
+
+**Reprise navigateur** : après connexion et changement obligatoire du code, un
+produit synthétique `TEST AUDIT igname` a été ajouté, puis réapprovisionné à
+15 kg. Vente espèces de 1 kg à 300 F réussie (stock affiché 14 kg; historique
+1 vente, source `kassa`); dépense Transports de 1 000 F visible à 16:50. Le
+résumé UI affiche vente 300 F, dépense 1 000 F et net/caisse −700 F. Profil
+Détaillant, paramètres et historique de connexions consultés sans modifier
+de préférence; la session est affichée « Actuelle ». Le journal applicatif
+confirme les annonces vocales des montants. Console : deux
+`Failed to load resource: 403` pendant les écritures sans URL identifiable;
+impact inconnu. Latences check-phone ~370 ms et login ~316 ms (HTTP 200).
+L'écran résumé montre aussi un graphique de ventes avec graduations négatives
+(−702 à −698) et « Tu vends bien ! » malgré le net négatif; à confirmer côté
+code/données. Détail stock : coût achat affiché à 0 et seuls les mouvements de
+vente sont visibles, réapprovisionnement à vérifier en SQL.
+
+**Limites / prochaine étape** : les écrans de vente/dépense/historique ont été
+rejoués, mais pas de SQL direct : terminal/rg ne démarrent pas dans le sandbox
+(slirp4netns absent). Vérifier sur le PostgreSQL jetable les lignes du compte,
+produit, mouvement, vente et dépense, avec relations, timestamps et absence de
+doublons. Grossiste, semi-grossiste, producteurs, coopératives et agents restent
+à tester; pas d'accès aux logs backend ni de mesure des latences des écritures.
+Aucun parcours n'est déclaré exhaustif.
+
+## 03/12 — tests locaux marchand/producteur sur PostgreSQL Docker
+
+**Livrable** : démarrage du front local et exécution des invariants ciblés sur
+une base PostgreSQL de test jetable. Aucun compte réel, aucune donnée de preview
+et aucune base existante n'ont été utilisés pour les écritures.
+
+| DoD vérifiable | Statut | Preuve |
+|---|---|---|
+| PostgreSQL Docker isolé et prêt | ✅ | PostgreSQL 16, conteneur `julaba-test-postgres-20261203-1417`, port hôte 55433 ; `pg_isready` répond « accepting connections » ; sans volume persistant |
+| Invariants marchand et producteur exécutés | ✅ | 8 suites, 36 tests, 0 échec ; Jest a recréé `julaba_test` sur le conteneur dédié |
+| Écritures et intégrité contrôlées en base | ✅ partiel | assertions SQL des suites couvrent fond de caisse/journal, idempotence, dépenses, statuts et quantités de récoltes, revenus payés/en attente et publications liées à une récolte |
+| Front `npm run dev` accessible | ✅ | Vite prêt sur `http://localhost:5173/`, page d'accueil Jùlaba affichée |
+| Parcours UI connecté au PostgreSQL Docker | ⚠️ non testé | les ports 3000, 3001 et 3002 sont déjà occupés ; l'API Jùlaba sur 3001 répond au healthcheck mais sa base cible n'est pas vérifiée. L'instance isolée tentée sur 3002 a échoué (`EADDRINUSE`) et l'essai Vite 5174 a été arrêté après erreur CORS ; aucune écriture UI n'a été envoyée à une API non vérifiée |
+| Journaux | ⚠️ | huit avertissements `pg` indiquent des `client.query()` concurrents dépréciés ; la page d'accueil reçoit un HTTP 401 sur `/system/settings`, attendu sans session selon API-08. Au démarrage de l'API de test : push désactivé faute de clés VAPID, puis échec de bind `EADDRINUSE` |
+
+**Prochaine étape** : choisir un port libre, démarrer NestJS sur le PostgreSQL
+Docker et relier explicitement le front à cette instance avant toute recette UI
+connectée. Ne pas réutiliser l'API présente sur 3001 tant que sa base cible
+n'est pas vérifiée. Investiguer les avertissements `pg` avant la mise à niveau
+vers pg 9.
+
 ## 03/12 — correction du retour public après une session BO
 
 **Livrable** : après déconnexion BO, revenir à l’entrée marchande/producteur,
