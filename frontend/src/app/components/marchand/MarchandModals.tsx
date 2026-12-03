@@ -745,6 +745,12 @@ export function CloseDayModal({ isOpen, onClose, stats, etatCaisse }: CloseDayMo
             <MontantCard accentColor="var(--commerce-action)" className="rounded-xl">
               <Montant value={stats.caisse} size="xl" color="var(--commerce-action)" masque={montantsMasques} />
             </MontantCard>
+            <p className="text-xs text-gray-600 mt-2">
+              Fond initial + mouvements de caisse - dépenses
+            </p>
+            <p className="text-xs font-semibold text-gray-700 mt-1">
+              {(currentSession?.fondInitial || 0).toLocaleString('fr-FR')} + {((stats.caisse || 0) - (currentSession?.fondInitial || 0) + (stats.cahier || 0)).toLocaleString('fr-FR')} - {(stats.cahier || 0).toLocaleString('fr-FR')} FCFA
+            </p>
           </div>
 
           <div className="p-4 rounded-2xl bg-gray-50 border border-gray-300">

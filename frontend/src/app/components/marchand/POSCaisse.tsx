@@ -244,6 +244,15 @@ function POSCaisseInner() {
     setVenteDictee(null);
   };
 
+  useEffect(() => {
+    if (!showLibre) return;
+    const fermerAvecEchap = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') fermerAutreArticle();
+    };
+    window.addEventListener('keydown', fermerAvecEchap);
+    return () => window.removeEventListener('keydown', fermerAvecEchap);
+  }, [showLibre]);
+
   /**
    * LA VENTE DICTÉE DONT LE PRIX MANQUE ARRIVE ICI — 21/09/2026, terrain.
    *
@@ -1589,7 +1598,13 @@ function POSCaisseInner() {
               onClick={e => e.stopPropagation()}
               style={{ width:'100%', maxWidth:480, background:'var(--caisse-ivoire)', borderTopLeftRadius:'var(--caisse-rayon-5)', borderTopRightRadius:'var(--caisse-rayon-5)', padding:'var(--caisse-esp-5) var(--caisse-esp-4) calc(var(--caisse-esp-5) + env(safe-area-inset-bottom))' }}
             >
-              <div style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', marginBottom:'var(--caisse-esp-4)' }}>Chercher un autre produit</div>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, marginBottom:'var(--caisse-esp-4)' }}>
+                <div style={{ font:'var(--caisse-font-h2)', color:'var(--encre)' }}>Chercher un autre produit</div>
+                <button type="button" onClick={fermerAutreArticle} aria-label="Fermer la recherche produit"
+                  style={{ width:44, height:44, display:'inline-flex', alignItems:'center', justifyContent:'center', border:'1px solid var(--trait)', borderRadius:'50%', background:'transparent', color:'var(--encre)', cursor:'pointer', flexShrink:0 }}>
+                  <X size={22} aria-hidden="true" />
+                </button>
+              </div>
 
               {/* CE QU'ELLE VIENT DE DIRE, RENDU VISIBLE (21/09/2026). La
                   feuille s'ouvrait vide alors que « cinq tomates » venait
