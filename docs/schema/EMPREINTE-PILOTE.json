@@ -1,7 +1,7 @@
 {
-  "genereLe": "2026-10-20",
-  "tables": 61,
-  "colonnes": 699,
+  "genereLe": "2026-12-03",
+  "tables": 62,
+  "colonnes": 712,
   "parTable": {
     "academy_modules": [
       "created_at",
@@ -170,6 +170,20 @@
       "nom",
       "phone",
       "updated_at"
+    ],
+    "codes_recuperation": [
+      "code_hash",
+      "consomme_le",
+      "echecs",
+      "expire_le",
+      "genere_le",
+      "genere_par",
+      "id",
+      "revoque_le",
+      "revoque_par",
+      "statut",
+      "user_id",
+      "verrou_le"
     ],
     "commandes": [
       "acheteur_id",
@@ -383,6 +397,7 @@
       "documents",
       "form_data",
       "id",
+      "idempotency_key",
       "identificateur_id",
       "latitude",
       "longitude",

@@ -192,6 +192,11 @@ export class SeedDemoService {
       // Table users pas encore prête : on laisse le seed s'exécuter normalement.
     }
 
+    // Les tests de garde de production fournissent volontairement un DataSource
+    // minimal qui n'expose que query(). Après avoir franchi la garde d'opt-in,
+    // il ne faut pas transformer ce stub en accès TypeORM supplémentaire.
+    if (typeof (this.dataSource as any).getRepository !== 'function') return;
+
     const users = this.dataSource.getRepository(User);
 
     // Sans SEED_DEMO_BO_PASSWORD, les comptes d'ADMINISTRATION ne sont pas

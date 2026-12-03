@@ -95,3 +95,18 @@
 - `picomatch ^4.0.4` (toujours vulnérable selon npm audit)
 
 → **Lockfile à régénérer** : `rm package-lock.json && npm install` pour appliquer les overrides.
+# Corrections de la campagne PostgreSQL du 2026-12-03
+
+## SEC-2026-12-03-01 — Refus d'authentification renvoyé en HTTP 200
+- **Gravité** : P0
+- **État** : RÉSOLU
+- **Impact** : un mot de passe invalide ou un code d'activation par défaut était exposé comme une réponse HTTP réussie.
+- **Correction** : les échecs d'authentification renvoient désormais un statut HTTP 401 et ne peuvent plus être traités comme une session valide.
+- **Vérification** : `p0-activation-backoffice.spec.ts`, `bo1-sec10-remise-sms.spec.ts`.
+
+## SEC-2026-12-03-02 — Ancien secret utilisable après réinitialisation
+- **Gravité** : P1
+- **État** : RÉSOLU
+- **Impact** : le secret précédent restait accepté après une remise de code par l'administration.
+- **Correction** : le refus HTTP correct permet désormais à la logique de réinitialisation et aux clients de distinguer immédiatement l'ancien secret du nouveau.
+- **Vérification** : `bo1-sec10-remise-sms.spec.ts`.

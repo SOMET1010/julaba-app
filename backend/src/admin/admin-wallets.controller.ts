@@ -65,6 +65,7 @@ export class AdminWalletsController {
   }
 
   @Post(':userId/bloquer')
+  @Roles('super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone', 'operateur_terrain')
   bloquerWallet(
     @Param('userId') userId: string,
     @Body('raison', new DefaultValuePipe('Blocage administratif')) raison: string,
@@ -74,6 +75,7 @@ export class AdminWalletsController {
   }
 
   @Post(':userId/debloquer')
+  @Roles('super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone', 'operateur_terrain')
   debloquerWallet(
     @Param('userId') userId: string,
     @CurrentUser() admin: User,

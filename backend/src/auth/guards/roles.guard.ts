@@ -2,7 +2,10 @@ import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
-const ADMIN_ROLES = ['admin_general', 'super_admin', 'admin_national', 'gestionnaire_zone', 'operateur_terrain'];
+// ADMIN est réservé aux vues nationales et aux opérations d'administration.
+// Les profils terrain ont leur propre périmètre et ne doivent jamais hériter
+// implicitement des routes globales via ce raccourci.
+const ADMIN_ROLES = ['admin', 'admin_general', 'super_admin', 'admin_national'];
 
 @Injectable()
 export class RolesGuard implements CanActivate {

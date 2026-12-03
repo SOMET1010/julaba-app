@@ -5,6 +5,7 @@
  */
 import { io, Socket } from "socket.io-client";
 import { eventBus, EVENTS } from "./eventBus";
+import { API_URL } from "../utils/api";
 
 // Mapping events backend → EventBus frontend
 const EVENT_MAP: Record<string, string> = {
@@ -33,9 +34,18 @@ export class WebSocketTransport {
   private _connected = false;
   private _pingInterval: ReturnType<typeof setInterval> | null = null;
 
-  constructor(url = (import.meta.env.VITE_WS_URL || ""), token?: string) {
-    this.url = url;
+  constructor(url = WebSocketTransport.resolveUrl(), token?: string) {
+    this.url = url.replace(/\/$/, '');
     this.token = token || null;
+  }
+
+  private static resolveUrl(): string {
+    const configured = String(import.meta.env.VITE_WS_URL || '').trim();
+    if (configured) return configured;
+    if (/^https?:\/\//i.test(API_URL)) {
+      try { return new URL(API_URL).origin; } catch { /* fallback same-origin */ }
+    }
+    return typeof window !== 'undefined' ? window.location.origin : '';
   }
 
   connect() {

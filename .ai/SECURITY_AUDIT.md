@@ -95,7 +95,7 @@
 - `BO_ROLES = ['super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone', 'operateur_terrain']`
 - `ACTEUR_ROLES = ['marchand', 'producteur', 'cooperateur', 'institution', 'identificateur']`
 - Mots de passe par défaut : `123456` (BO) / `0000` (acteur), `mustChangePassword=true`
-- `RolesGuard` : `role === 'ADMIN'` → équivalent aux 5 `BO_ROLES`
+- `RolesGuard` : `role === 'ADMIN'` → réservé à `admin`, `admin_general`, `admin_national` et `super_admin`; les rôles terrain restent limités à leurs routes explicites
 
 ## Hardening HTTP
 

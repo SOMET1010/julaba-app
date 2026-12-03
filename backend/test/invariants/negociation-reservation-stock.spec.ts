@@ -161,7 +161,7 @@ describe('Invariant B2 — négociation couverte par la réservation de stock', 
     const repo = ds.getRepository(User);
     for (const [index, sousProfil] of ['detaillant', 'demi_grossiste'].entries()) {
       const buyer: any = await repo.save(repo.create({
-        phone: `+22507000591${index}1`, firstName: 'Acheteur', lastName: sousProfil, genre: 'femme',
+        phone: `+22507000592${index}1`, firstName: 'Acheteur', lastName: sousProfil, genre: 'femme',
         role: UserRole.MARCHAND, sousProfilMarchand: sousProfil, status: UserStatus.ACTIF,
         passwordHash: await bcrypt.hash('1234', 10),
       } as any));

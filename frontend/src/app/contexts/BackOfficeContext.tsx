@@ -191,8 +191,8 @@ const DEFAULT_ROLE_COUNTS: RoleCounts = {
 const BO_SCREEN_PERMISSIONS: Record<string, string[]> = {
   admin_general: ['acteurs.read','acteurs.write','acteurs.delete','acteurs.suspend','enrolement.read','enrolement.write','enrolement.validate','supervision.read','supervision.write','supervision.freeze','zones.read','zones.write','missions.read','missions.write','mutations.read','mutations.write','moderation.read','moderation.write','audit.read','utilisateurs.read','utilisateurs.write','utilisateurs.delete','parametres.read','parametres.write','academy.read','academy.write'],
   admin_national: ['acteurs.read','acteurs.write','acteurs.suspend','enrolement.read','enrolement.write','enrolement.validate','supervision.read','supervision.write','supervision.freeze','zones.read','zones.write','missions.read','missions.write','mutations.read','mutations.write','moderation.read','moderation.write','audit.read','utilisateurs.read','parametres.read','academy.read'],
-  gestionnaire_zone: ['acteurs.read','acteurs.write','enrolement.read','enrolement.validate','supervision.read','zones.read','missions.read','mutations.read','mutations.write','moderation.read','moderation.write','audit.read','academy.read'],
-  operateur_terrain: ['acteurs.read','acteurs.write','acteurs.suspend','enrolement.read','supervision.read','supervision.write','supervision.freeze','zones.read','missions.read','mutations.read','mutations.write','moderation.read','moderation.write','audit.read','academy.read'],
+  gestionnaire_zone: ['acteurs.read','acteurs.write','enrolement.read','enrolement.validate','supervision.read','zones.read','missions.read','mutations.read','mutations.write','moderation.read','moderation.write','academy.read'],
+  operateur_terrain: ['acteurs.read','acteurs.write','acteurs.suspend','enrolement.read','supervision.read','supervision.write','supervision.freeze','zones.read','missions.read','mutations.read','mutations.write','moderation.read','moderation.write','academy.read'],
 };
 
 export function useBackOffice(): BackOfficeContextType {
@@ -380,6 +380,10 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
   }, [logout]);
 
   const refreshStats = useCallback(async () => {
+    if (!user || !['super_admin', 'admin_general', 'admin_national'].includes(user.role)) {
+      setLectureStats(indisponible('Statistiques nationales réservées aux administrateurs'));
+      return;
+    }
     setStatsLoading(true);
     // Une NOUVELLE TENTATIVE repart de `attente` : tant qu'on n'a pas la
     // réponse, l'écran ne doit afficher ni l'ancienne erreur ni un chiffre.
@@ -394,7 +398,7 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
       setLectureStats(indisponible(e));
     }
     finally { setStatsLoading(false); }
-  }, []);
+  }, [user]);
 
   const refreshActeurs = useCallback(async (retryCount = 0) => {
     setActeursLoading(true);
@@ -524,6 +528,10 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
 
 
   const refreshMissions = useCallback(async (force = false) => {
+    if (!user || !['super_admin', 'admin_general', 'admin_national', 'institution'].includes(user.role)) {
+      setLectureMissions(indisponible('Missions non disponibles pour ce profil'));
+      return;
+    }
     if (missionsLoaded && !force) return;
     setMissionsLoading(true);
     setLectureMissions(enAttente());
@@ -535,7 +543,7 @@ export function BackOfficeProvider({ children }: { children: React.ReactNode }) 
     }
     catch (e: unknown) { setLectureMissions(indisponible(e)); }
     finally { setMissionsLoading(false); }
-  }, [missionsLoaded]);
+  }, [missionsLoaded, user]);
 
   const refreshAuditLogs = useCallback(async (force = false) => {
     // L'audit est réservé au back-office authentifié.

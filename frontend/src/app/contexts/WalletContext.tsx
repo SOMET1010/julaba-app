@@ -48,7 +48,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       devLog('WalletContext', 'Mode dev - skip API call');
       return;
     }
-    if (!user?.id) {
+    const walletRoles = new Set(['marchand', 'producteur', 'cooperateur']);
+    if (!user?.id || !walletRoles.has(user.role)) {
       setKeiwa(null);
       setTransactions([]);
       setEscrowPayments([]);
@@ -104,7 +105,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     loadKeiwa();
-  }, [user?.id]);
+  }, [user?.id, user?.role]);
 
   const refreshKeiwa = async () => {
     await loadKeiwa();

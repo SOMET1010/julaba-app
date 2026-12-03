@@ -1,4 +1,4 @@
-import { normalizeRole, ROLE_ROUTES } from '../../types/constants';
+import { isBORole, normalizeRole, ROLE_ROUTES } from '../../types/constants';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1087,6 +1087,10 @@ export function LoginPassword() {
           ...ROLE_ROUTES,
           super_admin: '/backoffice/dashboard',
           admin: '/backoffice/dashboard',
+          admin_general: '/backoffice/dashboard',
+          admin_national: '/backoffice/dashboard',
+          gestionnaire_zone: '/backoffice/dashboard',
+          operateur_terrain: '/backoffice/dashboard',
         };
         navigate(roleRoutes[normalizeRole(result.user.role)] || '/marchand');
       } else {
@@ -1296,8 +1300,7 @@ export function LoginPassword() {
         setIsLoading(false);
         return;
       }
-      const boRoles = ['super_admin', 'admin'];
-      const isBackOffice = boRoles.includes(user.role ?? '');
+      const isBackOffice = isBORole(user.role);
       if (result.user?.mustChangePassword) {
         setError('Mot de passe temporaire, redirection en cours...');
         if (navigateTimeoutRef.current) clearTimeout(navigateTimeoutRef.current);

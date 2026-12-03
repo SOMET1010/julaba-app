@@ -139,6 +139,52 @@ Les items suivants sont issus de `docs/dette/REGISTRE-MAITRE.md` (révision 20).
 - **Commits** : `0c674e15`, `bf5b16ad` · **Vérifications** : invariant `prod-05-revenus-encaisses.spec.ts` — payée compte, non-payée ne compte pas mais apparaît en attente, annulée ne compte nulle part.
 
 ## Bugs à détecter (surveillance active)
+
+## Revue recette BackOffice/Marchand — 2026-12-03
+
+### BUG-015 — Produit épuisé et doctrine de survente I3
+- **Priorité** : P1 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : une ligne de stock à zéro restait sélectionnable et pouvait être ajoutée au panier.
+- **Décision `.ai`** : une vente supérieure au stock, y compris avec stock nul, est autorisée après avertissement et doit laisser une trace explicite du manque ; le blocage silencieux contredirait I3.
+- **Résolution** : la recherche et la caisse affichent l'état de rupture, la confirmation d'encaissement avertit la marchande et le serveur conserve le mouvement avec `manquant` sans écrasement silencieux.
+- **Tests liés** : `reconciliation-stock.spec.ts`, `i1-i3-atomicite-stock.spec.ts`, build frontend/backend.
+
+### BUG-016 — Rôles terrain héritant des routes ADMIN globales
+- **Priorité** : P0 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : le raccourci d'autorisation ADMIN assimilait gestionnaire de zone et opérateur terrain aux administrateurs nationaux.
+- **Comportement attendu** : fail-closed ; périmètre terrain explicite et filtré par zone.
+- **Résolution** : allow-list ADMIN réduite aux rôles administratifs, audit retiré des permissions terrain, missions et statistiques filtrées selon le rôle.
+
+### BUG-017 — Connexion principale redirigeant certains rôles BO vers une session incohérente
+- **Priorité** : P1 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : le portail principal ne reconnaissait pas tous les rôles BackOffice lors de la création de session et de la redirection.
+- **Résolution** : source unique `isBORole` et routes explicites pour admin_general, admin_national, gestionnaire_zone et operateur_terrain.
+
+### BUG-018 — Contexte global chargeant des ressources interdites
+- **Priorité** : P2 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : les profils Marchand et administratifs recevaient des appels 403 vers les audits ou le portefeuille sans utiliser ces modules.
+- **Résolution** : chargement conditionnel par rôle ; les appels d'audit et de portefeuille ne sont plus effectués hors périmètre.
+
+### BUG-019 — Recherche produit limitée au référentiel maître
+- **Priorité** : P2 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : la recherche d'un article existant ne consultait pas en priorité le catalogue propre de la Marchande.
+- **Résolution** : recherche locale dans les produits existants avant proposition d'adoption d'une référence maître.
+
+### BUG-020 — URL relative incompatible avec la construction d'URL absolue
+- **Priorité** : P1 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : le chargement des signalements et exports pouvait échouer avec « Failed to construct URL » derrière le proxy web.
+- **Résolution** : construction avec l'origine de la page lorsque l'API est configurée en chemin relatif ; origine API conservée lorsqu'elle est absolue.
+
+### BUG-021 — Réponse d'échec d'authentification au mauvais statut HTTP
+- **Priorité** : P0 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : les mauvais secrets et codes d'activation étaient enveloppés dans une réponse HTTP 200.
+- **Résolution** : les refus d'authentification renvoient HTTP 401 ; aucun client ne peut traiter un échec comme une session réussie.
+
+### BUG-022 — Série analytique institutionnelle amputée par un filtre hors périmètre
+- **Priorité** : P1 · **Statut** : RÉSOLU · **Détecté** : 2026-12-03
+- **Description** : des transactions hors périmètre supprimaient des jours entiers de la série analytique.
+- **Résolution** : le filtre institutionnel est appliqué dans la jointure externe ; les sept jours sont toujours renvoyés avec zéro lorsque nécessaire.
+
 ### BUG-011 — Double-tap sur le PIN du MarchéVirtuel = commandes dupliquées
 - **Priorité** : P1 · **Statut** : RÉSOLU · **Date détection** : 2026-10-07
 - **Détecté par** : exploration 2-a, audit `AUDIT-UX-MARCHAND-PRODUCTEUR-VOIX-2026-10-07.md` (N-1)

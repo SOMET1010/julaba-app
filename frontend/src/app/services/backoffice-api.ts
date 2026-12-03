@@ -732,7 +732,7 @@ export async function boExportTransactions(
   format: 'csv' | 'xlsx' | 'pdf',
   filters?: { date_from?: string; date_to?: string; statut?: string; region?: string },
 ): Promise<Blob> {
-  const url = new URL(`${API_URL}/transactions/export`);
+  const url = new URL(`${API_URL}/transactions/export`, window.location.origin);
   url.searchParams.set('format', format);
   if (filters?.date_from) url.searchParams.set('date_from', filters.date_from);
   if (filters?.date_to) url.searchParams.set('date_to', filters.date_to);
@@ -752,7 +752,7 @@ export async function boGetTransactionsGeoAggregation(
   filters?: { date_from?: string; date_to?: string },
   signal?: AbortSignal,
 ): Promise<TransactionsGeoAggregationItem[]> {
-  const url = new URL(`${API_URL}/transactions/geo-aggregation`);
+  const url = new URL(`${API_URL}/transactions/geo-aggregation`, window.location.origin);
   if (filters?.date_from) url.searchParams.set('date_from', filters.date_from);
   if (filters?.date_to) url.searchParams.set('date_to', filters.date_to);
 
@@ -769,7 +769,7 @@ export async function boGetTransactionsByActeurGeo(
   filters?: { date_from?: string; date_to?: string },
   signal?: AbortSignal,
 ): Promise<TransactionsActeurGeoItem[]> {
-  const url = new URL(`${API_URL}/transactions/by-acteur-geo`);
+  const url = new URL(`${API_URL}/transactions/by-acteur-geo`, window.location.origin);
   if (filters?.date_from) url.searchParams.set('date_from', filters.date_from);
   if (filters?.date_to) url.searchParams.set('date_to', filters.date_to);
 
@@ -1317,7 +1317,7 @@ export async function boGetUserFlags(
   signal?: AbortSignal,
 ): Promise<{ count: number; items: UserFlagItem[] }> {
   const resolved = typeof resolvedOrFilters === 'boolean' ? resolvedOrFilters : resolvedOrFilters?.resolved;
-  const url = new URL(`${API_URL}/user-flags`);
+  const url = new URL(`${API_URL}/user-flags`, window.location.origin);
   if (resolved !== undefined) url.searchParams.set('resolved', String(resolved));
   const res = await fetch(url.toString(), {
     method: 'GET',

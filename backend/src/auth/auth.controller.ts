@@ -132,10 +132,11 @@ export class AuthController {
       // ces jetons et les envoie en en-tête Authorization -> connexion fiable partout.
       return { user: result.user, success: true, accessToken: result.accessToken, refreshToken: result.refreshToken };
     } catch (error: any) {
-      // Erreurs d'authentification -> réponse dans le corps avec success: false
-      // On conserve le HttpCode OK car l'API communique les erreurs via le corps
+      // Une authentification refusée doit rester un refus HTTP. Retourner 200
+      // avec success:false permettait aux clients et aux tests de traiter un
+      // mauvais secret comme une connexion réussie.
       const message = error.message || 'Erreur d\'authentification';
-      // Retourner une réponse d'erreur structurée dans le corps
+      res.status(error?.status && Number(error.status) >= 400 ? error.status : HttpStatus.UNAUTHORIZED);
       return { success: false, message };
     }
   }

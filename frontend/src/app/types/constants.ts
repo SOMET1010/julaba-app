@@ -82,6 +82,7 @@ export const ROLE_ROUTES: Record<string, string> = {
   // Rôles BackOffice : tous redirigent vers le dashboard admin
   [UserRoleUI.SUPER_ADMIN]:    '/backoffice/dashboard',
   'admin':                     '/backoffice/dashboard',
+  'admin_general':             '/backoffice/dashboard',
   'admin_national':            '/backoffice/dashboard',
   'gestionnaire_zone':         '/backoffice/dashboard',
   'operateur_terrain':                  '/backoffice/dashboard',

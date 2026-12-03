@@ -22,6 +22,7 @@ describe('Lien Commande ↔ Négociation (🟢)', () => {
   let marchandToken: string;
   let producteurToken: string;
   let producteurId: string;
+  let publicationId: string;
 
   beforeAll(async () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] })
@@ -59,9 +60,19 @@ describe('Lien Commande ↔ Négociation (🟢)', () => {
     };
     const m = await creer('+2250700000091', 'Mariam', 'marchand', 'femme');
     marchandToken = m.token;
+    await ds.query(`UPDATE users SET sous_profil_marchand = 'grossiste' WHERE id = $1`, [m.id]);
     const p = await creer('+2250700000092', 'Benito', 'producteur', 'homme');
     producteurToken = p.token;
     producteurId = p.id;
+    const [publication] = await ds.query(
+      `INSERT INTO publications
+         (user_id, produit, culture, quantite_disponible, quantite_initiale, unite,
+          prix_unitaire, qualite, localisation, active, statut, date_publication)
+       VALUES ($1, 'IgnameLien', 'IgnameLien', 100, 100, 'kg', 400, 'standard',
+          'Test', true, 'disponible', NOW()) RETURNING id`,
+      [producteurId],
+    );
+    publicationId = publication.id;
   }, 60000);
 
   afterAll(async () => {
@@ -78,7 +89,7 @@ describe('Lien Commande ↔ Négociation (🟢)', () => {
     const prop = await request(app.getHttpServer())
       .post('/api/v1/commandes/negociation')
       .set('Authorization', `Bearer ${marchandToken}`)
-      .send({ vendeurId: producteurId, produit: 'IgnameLien', quantite: 50, prixOriginal: 400, prixPropose: 300, unite: 'kg' });
+      .send({ vendeurId: producteurId, publicationId, produit: 'IgnameLien', quantite: 50, prixOriginal: 400, prixPropose: 300, unite: 'kg' });
     expect([200, 201]).toContain(prop.status);
     const negId: string = prop.body.negociation.id;
     expect(negId).toBeTruthy();
@@ -113,7 +124,7 @@ describe('Lien Commande ↔ Négociation (🟢)', () => {
     const prop = await request(app.getHttpServer())
       .post('/api/v1/commandes/negociation')
       .set('Authorization', `Bearer ${marchandToken}`)
-      .send({ vendeurId: producteurId, produit: 'IgnameLienHisto', quantite: 10, prixOriginal: 400, prixPropose: 350, unite: 'kg' });
+      .send({ vendeurId: producteurId, publicationId, produit: 'IgnameLienHisto', quantite: 10, prixOriginal: 400, prixPropose: 350, unite: 'kg' });
     const negId: string = prop.body.negociation.id;
 
     // Deux commandes « historiques » sans lien : l'une pointe une négociation

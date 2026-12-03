@@ -204,7 +204,15 @@ export class InstitutionDashboardController {
     const paramsVentes: unknown[] = [];
     let filtreVentes = '';
     if (user.role === 'institution') {
-      filtreVentes = 'AND (u.zone_id::text = $1 AND u.role::text = ANY($2::text[]))';
+      // Le périmètre doit être appliqué dans la jointure, jamais dans WHERE :
+      // une journée qui ne contient que des ventes hors institution doit rester
+      // présente avec zéro dans la série de sept jours.
+      filtreVentes = `AND EXISTS (
+        SELECT 1 FROM users scope_user
+        WHERE scope_user.id::text = t.user_id::text
+          AND scope_user.zone_id::text = $1
+          AND scope_user.role::text = ANY($2::text[])
+      )`;
       paramsVentes.push(String(scope!.zoneId), ACTEUR_ROLES);
     }
     const graphique = await this.ventesRepo.query(
@@ -212,9 +220,8 @@ export class InstitutionDashboardController {
               COUNT(t.id) FILTER (WHERE t.type = 'vente' AND t.statut <> 'annulee')::int AS transactions,
               COALESCE(SUM(t.montant) FILTER (WHERE t.type = 'vente' AND t.statut <> 'annulee'), 0)::float AS volume
          FROM generate_series(CURRENT_DATE - INTERVAL '6 days', CURRENT_DATE, INTERVAL '1 day') AS d(day)
-         LEFT JOIN caisse_transactions t ON t.created_at::date = d.day::date
+         LEFT JOIN caisse_transactions t ON t.created_at::date = d.day::date ${filtreVentes}
          LEFT JOIN users u ON u.id::text = t.user_id::text
-        WHERE t.id IS NULL OR (TRUE ${filtreVentes})
         GROUP BY d.day ORDER BY d.day`,
       paramsVentes,
     );

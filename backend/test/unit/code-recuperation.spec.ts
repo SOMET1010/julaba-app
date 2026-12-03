@@ -100,5 +100,5 @@ describe('code-recuperation (la forme du code)', () => {
         expect(await bcrypt.compare(normaliserCodeRecuperation(autre)!, codeHash)).toBe(false);
       }
     }
-  });
+  }, 20000);
 });

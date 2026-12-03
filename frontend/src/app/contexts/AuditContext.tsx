@@ -40,7 +40,8 @@ export function AuditProvider({ children }: { children: ReactNode }) {
   // L'audit est une ressource protégée : attendre la fin de la vérification
   // de session et ne rien demander si l'utilisateur est déconnecté.
   const loadAuditLogs = async () => {
-    if (authLoading || !user?.id || !accessToken) {
+    const auditRoles = new Set(['super_admin', 'admin_general', 'admin_national']);
+    if (authLoading || !user?.id || !accessToken || !auditRoles.has(user.role)) {
       setEvents([]);
       setLoading(false);
       return;
@@ -73,7 +74,7 @@ export function AuditProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user?.id || !accessToken) {
+    if (!user?.id || !accessToken || !['super_admin', 'admin_general', 'admin_national'].includes(user.role)) {
       setEvents([]);
       setLoading(false);
       return;

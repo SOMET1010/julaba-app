@@ -1441,7 +1441,7 @@ function POSCaisseInner() {
                           forte ») : les vignettes emoji hors ligne ont une marge
                           interne, on les grossit légèrement dans leur cadre. */}
                       <ImageWithFallback src={p.image || undefined} fallbackSrc={getPictogrammeByNom(p.nom)} alt="" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', transform:'scale(1.22)' }} />
-                      <StockBadge stock={p.stock || 0} />
+                       <StockBadge stock={p.stock || 0} />
                       {enPromo && (
                         <div style={{ position:'absolute', top:'var(--caisse-esp-1)', right:'var(--caisse-esp-1)', background:'var(--caisse-alerte)', borderRadius:'var(--caisse-rayon-2)', padding:'2px 6px', font:'var(--caisse-font-legende)', fontWeight:600, color:'white' }}>
                           -{remisePct(p as any)}%
@@ -1625,6 +1625,11 @@ function POSCaisseInner() {
                     style={{ width:'100%', boxSizing:'border-box', border:'1.5px solid var(--trait)', borderRadius:14, padding:'12px 14px', marginTop:6, marginBottom:8, fontSize:15, color:'var(--encre)', outline:'none', fontFamily:'inherit' }}
                   />
                   {refRecherche.trim().length > 0 && (() => {
+                    const terme = refRecherche.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                    const produitsExistants = products.filter((p: any) => {
+                      const nom = String(p.nom || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                      return terme && nom.includes(terme);
+                    }).slice(0, 8);
                     const trouves = catalogueMaitre.rechercher(refRecherche);
                     // C-A3 (audit catalogue 19/10) — LA SORTIE EXISTE, AVANT
                     // MÊME LA LISTE. Le catalogue maître est une SUGGESTION,
@@ -1632,7 +1637,16 @@ function POSCaisseInner() {
                     // devenir SON produit, ici, qu'il y ait des références ou
                     // non. (Avant : « Rien trouvé → vendez un montant libre ».)
                     return (
-                      <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:12, maxHeight:260, overflowY:'auto' }}>
+                       <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:12, maxHeight:260, overflowY:'auto' }}>
+                         {produitsExistants.map((p: any) => {
+                           return (
+                             <button type="button" key={`existant-${p.id}`} onClick={() => { ajouterAuPanier(p); fermerAutreArticle(); }}
+                               style={{ textAlign:'left', border:'1.5px solid var(--caisse-vert)', borderRadius:'var(--caisse-rayon-3)', padding:'var(--caisse-esp-3)', minHeight:'var(--caisse-cible-tactile)', background:'var(--caisse-succes)', cursor:'pointer', fontFamily:'inherit' }}>
+                               <div style={{ fontSize:15, fontWeight:700, color:'var(--encre)' }}>{p.nom}</div>
+                               <div style={{ fontSize:11, color:'var(--encre-3)', marginTop:2 }}>{Number(p.stock) <= 0 ? 'Rupture : une confirmation sera demandée' : `Déjà dans ta caisse · ${p.stock ?? '—'} en stock`}</div>
+                             </button>
+                           );
+                         })}
                         {trouves.map(r => {
                           const deja = catalogueMaitre.estAdoptee(r.default_code);
                           return (

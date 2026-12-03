@@ -18,7 +18,7 @@ export class ScoresController {
   ) {}
 
   @Get()
-  @Roles('super_admin', 'admin', 'institution')
+  @Roles('super_admin', 'admin_general', 'admin_national', 'institution')
   async findAll(@Query() query: any) {
     const { page, limit } = parsePagination(query);
     const skip = (page - 1) * limit;
