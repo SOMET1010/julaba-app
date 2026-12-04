@@ -49,6 +49,18 @@
 - Publications : produit, quantité, prix, qualité, localisation, type marché
 - Commandes : négociation, paiement, livraison
 
+### Marchands par sous-profil
+- **Demi-grossiste** : caisse de négoce, stock, expression des besoins, marché
+  des offres grossiste, achat et suivi des demandes d'approvisionnement.
+- **Grossiste** : caisse de négoce, stock, ventes aux semi-grossistes,
+  historique et clôture ; accès aux offres des producteurs et coopératives.
+- **Consolidation grossiste** : agréger les besoins des demi-grossistes avec
+  les besoins propres du grossiste par produit et unité, conserver la priorité,
+  puis marquer le lot comme consolidé avant l'approvisionnement.
+- **Routes grossiste** : `GET/POST /cooperatives/besoins/grossiste` et
+  `POST /cooperatives/besoins/grossiste/consolider`, réservées au sous-profil
+  `grossiste` côté serveur.
+
 ### Backoffice
 - 33 routes : acteurs, enrôlement, supervision, zones, carte, academy, missions, audit, utilisateurs, institutions, rapports, notifications, support, moderation, mutations, contenus, monitoring-ia, event-monitor, analytics, score-financier, api-keys, marketplace, livraison, communication, cron, config-institution, keiwa
 

@@ -2,6 +2,14 @@
 
 > Version humaine-lisible du backlog. Miroir de `TASKS.xlsx` (à créer à la première feature).
 
+## Mise à jour fonctionnelle — 2026-12-04
+
+| ID | Epic | Description | Rôle | Statut | Priorité |
+|---|---|---|---|---|---|
+| GROSSISTE-001 | Approvisionnement | Ouvrir le marché et le suivi aux sous-profils marchands selon le circuit fournisseur | Fullstack | **TERMINÉ** — routes et filtres serveur existants activés dans les builds applicatifs | P0 |
+| GROSSISTE-002 | Approvisionnement | Consolider les besoins des demi-grossistes et les besoins propres du grossiste | Fullstack | **TERMINÉ** — page `/marchand/besoins-grossiste` + endpoints dédiés | P0 |
+| GROSSISTE-003 | Négoce | Permettre la caisse de négoce et les ventes grossiste vers semi-grossistes | Caisse / Front | **TERMINÉ** — mécanisme POS existant réutilisé pour `grossiste` | P1 |
+
 ## État au 2026-10-06
 
 - **Total tâches** : 12 (toutes issues de l'audit initial)

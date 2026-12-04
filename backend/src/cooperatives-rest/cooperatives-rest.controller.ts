@@ -327,6 +327,84 @@ export class CooperativesRestController {
     }
   }
 
+  /** Besoins consolidés vus par un grossiste: demandes des demi-grossistes
+   * auxquelles s'ajoutent ses propres lignes d'achat. */
+  @Get('besoins/grossiste')
+  async getBesoinsGrossiste(@Req() req: any) {
+    const userId = req.user?.id;
+    if (!userId) return { besoins: [], agregation: [], total: 0 };
+    try {
+      const userRows = await this.repo.query(
+        `SELECT role, sous_profil_marchand FROM users WHERE id = $1 LIMIT 1`, [userId],
+      );
+      if (String(userRows[0]?.role || '') !== 'marchand' || userRows[0]?.sous_profil_marchand !== 'grossiste') {
+        return { besoins: [], agregation: [], total: 0 };
+      }
+      await this.ensureCooperativeBesoinsTable();
+      await this.repo.query(`CREATE TABLE IF NOT EXISTS grossiste_besoins (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(), grossiste_id UUID NOT NULL,
+        produit VARCHAR(255) NOT NULL, categorie VARCHAR(120), quantite NUMERIC NOT NULL,
+        unite VARCHAR(50) NOT NULL, priorite VARCHAR(30) DEFAULT 'normale',
+        statut VARCHAR(50) DEFAULT 'en_attente', notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+      )`);
+      const rows = await this.repo.query(
+        `SELECT b.id, b.produit, b.categorie, b.quantite, b.unite, b.priorite, b.statut,
+                b.notes, b.created_at, 'semi-grossiste' AS source
+           FROM cooperative_besoins b JOIN users u ON u.id = b.marchand_id
+          WHERE u.role = 'marchand' AND u.sous_profil_marchand = 'demi_grossiste'
+            AND b.statut IN ('en_attente', 'consolide')
+         UNION ALL
+         SELECT g.id, g.produit, g.categorie, g.quantite, g.unite, g.priorite, g.statut,
+                g.notes, g.created_at, 'grossiste' AS source
+           FROM grossiste_besoins g WHERE g.grossiste_id = $1
+          ORDER BY created_at DESC`, [userId],
+      );
+      const grouped = new Map<string, any>();
+      for (const row of rows) {
+        const key = `${row.produit}::${row.unite}`;
+        const current = grouped.get(key) || { produit: row.produit, categorie: row.categorie || 'autre', unite: row.unite, quantite_totale: 0, nombre_demandes: 0, priorite_max: 'normale', besoins: [] };
+        current.quantite_totale += Number(row.quantite) || 0;
+        current.nombre_demandes += 1;
+        if (row.priorite === 'urgente') current.priorite_max = 'urgente';
+        current.besoins.push(row);
+        grouped.set(key, current);
+      }
+      return { besoins: rows, agregation: Array.from(grouped.values()), total: rows.length };
+    } catch (error: any) {
+      return { besoins: [], agregation: [], total: 0, message: error?.message || 'Consolidation indisponible' };
+    }
+  }
+
+  @Post('besoins/grossiste')
+  async createBesoinGrossiste(@Body() body: any, @Req() req: any) {
+    const userId = req.user?.id;
+    if (!userId || !body?.produit || !(Number(body.quantite) > 0) || !body?.unite) return { success: false, message: 'Produit, quantité et unité sont obligatoires' };
+    const userRows = await this.repo.query(`SELECT role, sous_profil_marchand FROM users WHERE id = $1 LIMIT 1`, [userId]);
+    if (String(userRows[0]?.role || '') !== 'marchand' || userRows[0]?.sous_profil_marchand !== 'grossiste') return { success: false, message: 'Réservé aux grossistes' };
+    await this.repo.query(`CREATE TABLE IF NOT EXISTS grossiste_besoins (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(), grossiste_id UUID NOT NULL, produit VARCHAR(255) NOT NULL,
+      categorie VARCHAR(120), quantite NUMERIC NOT NULL, unite VARCHAR(50) NOT NULL, priorite VARCHAR(30) DEFAULT 'normale',
+      statut VARCHAR(50) DEFAULT 'en_attente', notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+    )`);
+    const [besoin] = await this.repo.query(
+      `INSERT INTO grossiste_besoins (grossiste_id, produit, categorie, quantite, unite, priorite, notes) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [userId, String(body.produit).trim(), body.categorie || 'autre', Number(body.quantite), body.unite, body.priorite || 'normale', body.notes || null],
+    );
+    return { success: true, besoin };
+  }
+
+  @Post('besoins/grossiste/consolider')
+  async consoliderBesoinsGrossiste(@Req() req: any) {
+    const userId = req.user?.id;
+    if (!userId) return { success: false };
+    const userRows = await this.repo.query(`SELECT role, sous_profil_marchand FROM users WHERE id = $1 LIMIT 1`, [userId]);
+    if (String(userRows[0]?.role || '') !== 'marchand' || userRows[0]?.sous_profil_marchand !== 'grossiste') return { success: false, message: 'Réservé aux grossistes' };
+    await this.repo.query(`CREATE TABLE IF NOT EXISTS grossiste_besoins (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), grossiste_id UUID NOT NULL, produit VARCHAR(255) NOT NULL, categorie VARCHAR(120), quantite NUMERIC NOT NULL, unite VARCHAR(50) NOT NULL, priorite VARCHAR(30) DEFAULT 'normale', statut VARCHAR(50) DEFAULT 'en_attente', notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW())`);
+    await this.repo.query(`UPDATE grossiste_besoins SET statut = 'consolide', updated_at = NOW() WHERE grossiste_id = $1 AND statut = 'en_attente'`, [userId]);
+    await this.repo.query(`UPDATE cooperative_besoins b SET statut = 'consolide', updated_at = NOW() FROM users u WHERE u.id = b.marchand_id AND u.role = 'marchand' AND u.sous_profil_marchand = 'demi_grossiste' AND b.statut = 'en_attente'`);
+    return { success: true };
+  }
+
   @Post('besoins')
   async createBesoin(@Body() body: any, @Req() req: any) {
     const userId = req.user?.id;

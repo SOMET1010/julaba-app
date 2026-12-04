@@ -59,6 +59,7 @@ GET  /wallets/public/solde/:identifier
 | `/catalogue/*` | 2 | JWT | ATTENTION 2e classe dans `caisse-rest.controller.ts` |
 | `/stocks/*` | 6 | JWT | Décrément atomique (ADR-0001) |
 | `/commandes/*` | 9 | JWT | Négociation, paiement, livraison |
+| `/cooperatives/besoins/grossiste*` | 3 | JWT + sous-profil `grossiste` | Besoins propres, consolidation des demandes semi-grossistes, préparation de l'approvisionnement |
 | `/publications/*` | 8 | JWT | |
 | `/recoltes/*` | 9 | JWT | ATTENTION **2 contrôleurs dupliqués** |
 | `/cycles/*` | 11 | JWT | ATTENTION **2 contrôleurs dupliqués** |

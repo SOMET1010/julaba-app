@@ -35,6 +35,22 @@
 
 ## 4. État courant (snapshot 2026-09-28)
 
+### Mise à jour fonctionnelle — 2026-12-04
+
+Les parcours d'approvisionnement des sous-profils marchands sont désormais
+ouverts dans les builds locaux et de production. Le demi-grossiste accède au
+marché des offres de grossistes et au suivi des commandes. Le grossiste dispose
+en plus de la consolidation des besoins des semi-grossistes et de ses besoins
+propres via `/marchand/besoins-grossiste`, puis peut approvisionner les
+coopératives et producteurs depuis le marché virtuel. La caisse de négoce,
+les ventes vers les semi-grossistes, l'historique, la clôture, KEIWA, les
+cotisations sociales et Academy réutilisent les parcours existants.
+
+La consolidation grossiste est servie par les routes authentifiées
+`/cooperatives/besoins/grossiste*`. Les besoins propres sont persistés dans la
+table `grossiste_besoins`, créée idempotemment par le contrôleur en attendant
+la convergence complète des migrations.
+
 - **Branche active** : `main` (commit `0553c10`, 22/09/2026)
 - **Branches vivantes** : 35 (dont ~22 `review/`, 6 `claude/`, 2 `manus/`, 2 `design/`)
 - **Tags** : 1 (`pilote-latest`) — pas de semver formel

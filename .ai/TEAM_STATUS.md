@@ -1,22 +1,22 @@
 # TEAM_STATUS.md — État de l'équipe multi-agents
 
-> Mis à jour par chaque agent après son intervention. Dernière MAJ : 2026-09-28
+> Mis à jour par chaque agent après son intervention. Dernière MAJ : 2026-12-04
 
 ## Répartition de l'équipe
 
 ### 🟢 BACKEND (Dev Backend)
-- **Tâche** : Audit initial terminé
+- **Tâche** : Parcours grossiste livré
 - **Fichiers** : `backend/` (342 fichiers TS, ~32 300 LOC)
 - **Statut API** : 361 endpoints opérationnels (339 auth-required, 22 public)
 - **Score santé backend** : 76/100
-- **Prochaine action** : En attente d'affectation de feature
+- **Prochaine action** : Remplacer la création dynamique de `grossiste_besoins` par une migration versionnée lors de la convergence schéma
 
 ### 🔵 FRONTEND (Dev Frontend)
-- **Tâche** : Audit initial terminé
+- **Tâche** : Parcours semi-grossiste/grossiste livré
 - **Fichiers** : `frontend/` (95 routes, 24 contexts, 16 composants UI)
 - **Statut UI** : React 18.3 + Vite 6.3 + Tailwind 4 + shadcn/Radix opérationnel
 - **Score santé frontend** : 73/100
-- **Prochaine action** : En attente d'affectation de feature
+- **Prochaine action** : Recette navigateur et Maestro du compte grossiste
 
 ### 🟣 DEVOPS / DATA (DevOps)
 - **Tâche** : Audit initial terminé
@@ -95,6 +95,14 @@
   - E2E : 7 scripts Playwright `.mjs`
   - Maestro : 5 flux écrits, **jamais exécutés**
 - **Score tests** : 75/100
+
+### Dernière livraison — 2026-12-04
+- Fonctionnalités vérifiées par compilation : `frontend npm run typecheck`,
+  `backend npm run build`, `git diff --check`.
+- Parcours ajouté : consolidation grossiste, besoins propres persistés,
+  consolidation serveur et accès au marché fournisseur.
+- Reste à exécuter : recette navigateur avec comptes grossiste et
+  semi-grossiste, puis vérification PostgreSQL des relations et timestamps.
 
 ## Progression globale (HONNÊTE)
 

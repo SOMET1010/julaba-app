@@ -3,6 +3,21 @@
 > Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 > Adjonction du système multi-agents le 2026-09-28.
 
+### Ajouté — Parcours grossiste et consolidation des approvisionnements (2026-12-04)
+
+- Ajout de la page `/marchand/besoins-grossiste` pour regrouper les demandes
+  des demi-grossistes et les besoins propres du grossiste par produit/unité.
+- Ajout des routes authentifiées `GET/POST /cooperatives/besoins/grossiste` et
+  `POST /cooperatives/besoins/grossiste/consolider`, avec garde serveur sur le
+  sous-profil `grossiste`.
+- Activation du lien depuis le marché virtuel vers la consolidation, puis vers
+  l'approvisionnement auprès des coopératives et producteurs.
+- Documentation des circuits semi-grossiste/grossiste dans les exigences et
+  contrats API.
+- Validation : typecheck frontend, build backend et contrôle du diff réussis.
+- Reste : migration versionnée de `grossiste_besoins` et recette PostgreSQL de
+  persistance, doublons, relations et timestamps.
+
 ### Ajouté — Rang 4 : les montants dits quittent les chiffres + le protocole de preuve APK (LOT-PROUVE-APPAREIL, 2026-10-29)
 
 « Rang 3, 4 » (Patrick). Le verrou produit reconnu par REGLE-VOICE-FIRST :

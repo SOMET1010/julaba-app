@@ -739,6 +739,13 @@ export function MarcheVirtuel() {
         </motion.p>
 
         {isGrossiste && (
+          <motion.button type="button" onClick={() => navigate('/marchand/besoins-grossiste')} className="w-full mb-4 p-4 rounded-2xl border-2 border-[var(--commerce-action)] bg-white text-left flex items-center justify-between" whileTap={{ scale: 0.98 }}>
+            <span><strong className="block text-gray-900">Consolider mes besoins</strong><span className="text-xs text-gray-500">Demandes des semi-grossistes + besoins de ta boutique</span></span>
+            <span className="text-[var(--commerce-action)] font-black">Voir</span>
+          </motion.button>
+        )}
+
+        {isGrossiste && (
           <motion.button
             type="button"
             onClick={() => navigate('/marchand/recoltes-prevues')}
