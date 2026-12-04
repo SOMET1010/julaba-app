@@ -131,7 +131,11 @@ console.log('\n[5] Aucune route Keiwa / tontine / paiement de routes.tsx n\'éch
     const enfant = ligne.match(/\{\s*path:\s*"([^"/][^"]*)"/);
     if (enfant && parent) complets.push(`${parent}/${enfant[1]}`);
   }
+  // Le wallet identificateur est une capacité personnelle explicitement
+  // demandée par le métier (recharge + cotisations), pas un module de marché
+  // ou de supervision hors pilote.
   const argent = complets.filter((c) =>
+    !c.startsWith('/identificateur/keiwa') &&
     // 19/11/2026 : /protection-sociale SORT de la liste des routes d'argent
     // hors pilote (mode keiwa retiré de l'écran, arbitrage Patrick) — décision,
     // pas érosion : les écrans restent routés, OUVERTS ci-dessus.
@@ -193,15 +197,13 @@ console.log('\n[7] Les entrées de menu suivent le drapeau');
     'RoleDashboard : la carte Keiwa (accueils producteur, coopérative) suit le drapeau');
   ok(/\.\.\.\(moduleVisible\('keiwa'\) \? \[\{\s*\n\s*id: 'keiwa'/.test(lire('../components/backoffice/BOLayout.tsx')),
     'BOLayout : le groupe « Keiwa Wallet » suit le drapeau');
-  // IDENT-06 (20/10/2026) : plus aucune ligne Keiwa côté identificateur —
-  // ni masquée ni visible. L'acteur est monétiquement neutre (IDENTIFICATEUR-16,
-  // arbitrage A-02) : la garde s'assure que « Mon Keiwa » ne revient PAS,
-  // même dans un build hors pilote ouvert.
-  const parametres = lire('../components/shared/UniversalParametres.tsx');
-  ok(!/Mon Keiwa/.test(parametres),
-    'UniversalParametres : aucun « Mon Keiwa » côté identificateur (neutre, IDENT-06)');
-  ok(!/identificateur\/keiwa/.test(parametres.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')),
-    'UniversalParametres : aucune navigation vers /identificateur/keiwa (route morte)');
+  // Le wallet personnel de l'identificateur est désormais une capacité métier
+  // explicite : il n'ouvre pas les droits de validation des dossiers.
+  const routesSource = lire('../routes.tsx');
+  ok(/path: "keiwa"/.test(routesSource) && /path: "keiwa\/historique"/.test(routesSource),
+    'routes : wallet et historique KEIWA identificateur sont déclarés');
+  ok(/path: "protection-sociale"/.test(routesSource),
+    'routes : protection sociale identificateur est déclarée');
 }
 
 console.log('\n[7-bis] DGE-11 : les modules institution viennent du serveur, la config BO persiste');
@@ -259,17 +261,16 @@ console.log('\n[7-quater] IDENT-08 : l\u2019Academy identificateur enseigne le V
   // IDENT-08 (20/10/2026) : le quiz enseignait « 4 statuts » alors que la
   // machine serveur en compte SIX (brouillon/en_attente/approuve/valide/
   // rejete/complement, statuts-identification.ts), et il taisait les outils
-  // réels (reprise de brouillon, complément, ONECI, sous-profil) ainsi que
-  // la neutralité monétique (A-02, wallets fermés côté serveur). La garde
-  // verrouille l'essentiel du curriculum dédié.
+  // réels (reprise de brouillon, complément, ONECI, sous-profil, wallet
+  // personnel et cotisations). La garde verrouille l'essentiel du curriculum.
   const academy = lire('../components/academy/academyQuestions.ts');
   const academyCode = academy.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/4 statuts : Brouillon, Soumis, Validé, Rejeté/.test(academy),
     'Academy : plus de « 4 statuts » (faux — la machine serveur en a 6) (IDENT-08)');
   ok(/6 états : brouillon, en attente/.test(academy),
     'Academy : la machine à 6 états est enseignée (IDENT-08)');
-  ok(/monétairement neutre|monetairement neutre/.test(academy) && /403/.test(academy),
-    'Academy : neutralité monétique enseignée (IDENTIFICATEUR-16, wallet 403 serveur)');
+  ok(/portefeuille personnel|cotisations sociales/.test(academy),
+    'Academy : périmètre du portefeuille personnel et des cotisations enseigné');
   ok(/reprise de session/.test(academy) && /ONECI/.test(academy) && /sous-profil/i.test(academy),
     'Academy : outils réels enseignés (reprise brouillon, ONECI, sous-profil)');
   ok(/XXXXXX 6780/.test(academy) && /P0\.0/.test(academy),

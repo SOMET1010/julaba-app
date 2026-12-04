@@ -16,6 +16,9 @@
  * écrans sans argent — caisse, ventes, stock, dépenses, clôture, et tout ce
  * qui, chez le producteur, la coopérative, l'identificateur ou le back-office,
  * ne fait que consulter ou tenir un registre — restent ouverts.
+ * Exception explicite : le wallet personnel de l'identificateur est demandé
+ * dans le périmètre métier pour alimenter son compte et payer ses cotisations;
+ * il est servi sous son namespace et n'est pas le Keiwa de négoce masqué ici.
  *
  * UN SEUL DRAPEAU, LU À LA CONSTRUCTION : `VITE_JULABA_MODULES_HORS_PILOTE`.
  *   · absent, vide, `false`, n'importe quoi d'autre → MASQUÉ (le défaut) ;
@@ -63,10 +66,10 @@ interface RegleMasque {
   chemin: string;
 }
 
-/** Les profils dont l'espace porte les routes Keiwa (routes.tsx). `identificateur`
- *  n'y figure PAS : acteur MONÉTIQUEMENT NEUTRE (IDENTIFICATEUR-16, arbitrage
- *  A-02 du 20/10/2026) — ses routes Keiwa ont été retirées, donc il n'y a plus
- *  rien à masquer sur son namespace, même dans un build hors pilote ouvert. */
+/** Les profils dont l'espace porte les routes Keiwa soumises au masquage des
+ *  modules de marché hors pilote. Le wallet personnel de l'identificateur est
+ *  une capacité métier dédiée (recharge + cotisations sociales) : ses routes
+ *  restent ouvertes et ne sont pas assimilées au Keiwa de négoce. */
 const PROFILS_KEIWA = ['marchand', 'producteur', 'cooperative', 'institution'] as const;
 
 /**

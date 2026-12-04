@@ -333,6 +333,11 @@ export class IdentificationsController {
     return created;
   }
 
+  // Création/soumission : identificateur et comptes DGE autorisés à préparer
+  // un dossier. La décision de statut reste séparée dans PATCH /:id, protégé
+  // par la permission `enrolement.validate`.
+  @UseGuards(RolesGuard)
+  @Roles('identificateur', 'admin_general', 'admin_national', 'super_admin', 'operateur_terrain')
   @Post('create-with-acteur')
   async createWithActeur(@Body() body: any, @Request() req: any) {
     const ROLES_ACTEURS = ['marchand', 'producteur', 'cooperateur'];
@@ -580,7 +585,21 @@ export class IdentificationsController {
     // et l'operateur_terrain NE valident PAS : la self-approbation d'un dossier
     // (commissions/statistiques faussées, circuit 24-48 h contourné) est le
     // constat C-12, corrigé ici.
-    const peutValider = aPermissionBO(user, 'enrolement.validate');
+    // La permission seule ne suffit pas : une configuration BO accidentelle
+    // ne doit jamais transformer un identificateur/opérateur en valideur. La
+    // décision reste réservée aux rôles DGE, puis à leur permission serveur.
+    const estDGE = ['super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone'].includes(user?.role);
+    const peutValider = estDGE && aPermissionBO(user, 'enrolement.validate');
+
+    // Un identificateur peut créer, soumettre et consulter ses dossiers. Il
+    // ne peut modifier les données d'un dossier déjà soumis qu'après une
+    // demande explicite de complément ; la décision DGE reste en lecture pour
+    // lui, même si le PATCH porte uniquement des champs de formulaire.
+    if (estProprietaire && !peutValider && !['brouillon', 'complement'].includes(String(existing.statut))) {
+      throw new ForbiddenException(
+        'Ce dossier est en cours de traitement par la DGE : tu peux le consulter, mais pas le modifier.',
+      );
+    }
 
     // Toute tentative de poser un statut par un compte non habilité est refusée
     // AVANT même le filtrage des champs — 403 métier explicite : un

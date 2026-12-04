@@ -7,14 +7,14 @@
 // change UNE ligne (l'export `sourceProtectionSociale`). Aucun écran à
 // réécrire.
 //
-// ⚠️ Rien ici n'invente de données officielles : ce sont les cotisations que la
-// marchande SAISIT elle-même, en attendant la synchronisation avec la caisse
+// ⚠️ Rien ici n'invente de données officielles : ce sont les cotisations que
+// l'acteur SAISIT lui-même, en attendant la synchronisation avec la caisse
 // (et, un jour, avec la vraie CNPS/CNAM).
 //
 // État de CE lot : les COTISATIONS sont désormais persistées côté backend
 // Jùlaba (table `cotisations_sociales`, endpoints `/protection-sociale/cotisations`)
 // — plus de localStorage pour elles, et le mode « keiwa » débite réellement
-// le wallet de la marchande (cf. `ProtectionSocialeController`, backend). Les
+// le wallet de l'acteur connecté (cf. `ProtectionSocialeController`, backend). Les
 // ADHÉSIONS et PRESTATIONS n'ont, elles, toujours aucune contrepartie
 // officielle CNPS/CNAM à consulter : elles restent un suivi purement local en
 // attendant cette intégration future (hors périmètre — l'API officielle

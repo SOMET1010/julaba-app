@@ -29,6 +29,9 @@ export function IdentificateurLayout() {
     return <div className="min-h-screen flex items-center justify-center bg-gray-50"><Loader2 className="w-10 h-10 animate-spin text-[#9F8170]" aria-label="Chargement" /></div>;
   }
   if (!user) return null;
+  // L'espace identificateur porte des données PII et des actions terrain : une
+  // session valide ne suffit pas, le rôle doit correspondre à la route.
+  if (user.role !== 'identificateur') return <Navigate to="/" replace />;
 
   // La route historique est redirigée vers l’unique route canonique du formulaire.
   if (location.pathname === '/identificateur/identification') {

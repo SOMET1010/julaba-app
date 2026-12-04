@@ -11,6 +11,7 @@ import {
   UserPlus,
   ArrowRight,
   Shield,
+  Wallet,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
@@ -402,6 +403,26 @@ export function IdentificateurHome() {
               <ArrowRight className="h-6 w-6 text-white" strokeWidth={2.5} aria-hidden="true" />
             </motion.div>
           </div>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          aria-label="Ouvrir mon portefeuille KEIWA"
+          onClick={() => navigate('/identificateur/keiwa')}
+          className="relative mb-6 flex w-full items-center justify-between rounded-3xl border-2 border-[#9F8170]/30 bg-white p-4 text-left shadow-md"
+          whileHover={ctaHover}
+          whileTap={ctaTap}
+        >
+          <span className="flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#9F8170]/15">
+              <Wallet className="h-6 w-6 text-[#9F8170]" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-base font-black text-gray-900">Mon portefeuille KEIWA</span>
+              <span className="block text-sm text-gray-600">Recharger et payer mes cotisations sociales</span>
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 text-[#9F8170]" aria-hidden="true" />
         </motion.button>
 
         <motion.div

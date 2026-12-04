@@ -560,6 +560,22 @@ d'exécution, pas comme corrections de code.
 - Vérifications : `frontend npm run typecheck`, `backend npm run build`,
   `git diff --check`.
 
+### Identificateur — périmètre et cotisations
+
+- Garde de rôle ajoutée sur l'espace frontend et sur `POST
+  /identifications/create-with-acteur` : l'identificateur prépare/soumet et
+  consulte ; les changements de statut restent réservés à la DGE via
+  `enrolement.validate`.
+- Les dossiers déjà soumis sont désormais en consultation seule pour leur
+  propriétaire, sauf retour explicite `complement` ; les transitions et
+  l'audit serveur restent inchangés.
+- L'espace identificateur expose son portefeuille KEIWA et la protection
+  sociale : alimentation du wallet, paiement de ses propres cotisations CNPS /
+  CNAM et historique isolé par JWT. Institution et comptes admin restent
+  exclus côté serveur.
+- JULABA ACADEMY décrit maintenant le portefeuille personnel et les cotisations
+  sans confondre ce droit financier avec la validation DGE.
+
 ## Historique antérieur
 
 Voir `git log` pour le détail des 780 commits (780 commits au total, ~51% signés Claude, contributeurs : Claude 396 / PATRICK 198 / SOMET1010 132 / claude[bot] 35 / Pascal Somet 14 / ABOA AKOUN BERNARD 3).

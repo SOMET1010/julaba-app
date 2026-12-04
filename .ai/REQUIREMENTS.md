@@ -52,6 +52,19 @@
   volume vendu et volume effectivement livré ; une livraison ne doit pas être
   déduite d'un simple changement de statut côté interface.
 
+### Identificateur
+- Connexion à son espace personnel, avec garde de rôle dédiée et données
+  d'enrôlement isolées par zone/propriétaire.
+- Création, préparation et soumission des dossiers pour les détaillants,
+  semi-grossistes, grossistes, coopératives et producteurs ; consultation de
+  l'état et des demandes de complément.
+- La DGE seule valide, rejette ou demande un complément via la permission
+  `enrolement.validate` ; l'identificateur ne peut pas s'auto-approuver.
+- Portefeuille KEIWA personnel : consultation, alimentation et paiement de ses
+  propres cotisations sociales ; aucun accès aux décisions DGE par ce biais.
+- Historique des cotisations CNPS/CNAM et formation JULABA ACADEMY sur
+  l'identification, la qualité des dossiers et les outils numériques.
+
 ### Marchands par sous-profil
 - **Demi-grossiste** : caisse de négoce, stock, expression des besoins, marché
   des offres grossiste, achat et suivi des demandes d'approvisionnement.

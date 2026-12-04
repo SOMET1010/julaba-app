@@ -122,6 +122,15 @@ Revue indépendante du code après `060c333` : les corrections UX-1 et une parti
   (`caisse_transaction_status_enum already exists`), cause racine documentée
   dans le préambule du runbook.
 
+## Lot Identificateur — livré dans le workspace
+
+- ✅ Séparer les droits de création/soumission/consultation des droits DGE de
+  validation/rejet, côté route frontend et contrôleur backend.
+- ✅ Exposer les parcours KEIWA personnel et cotisations sociales CNPS/CNAM
+  pour l'identificateur, avec contrôle serveur par rôle et historique.
+- ✅ Mettre à jour Academy, les invariants concernés et la documentation métier.
+- ⚠️ Recette HTTP/PostgreSQL à rejouer dès qu'une base de test est disponible.
+
 ## Règle de validation finale
 
 Aucune tâche ne peut être marquée TERMINÉE sans :

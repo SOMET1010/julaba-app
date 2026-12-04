@@ -42,6 +42,8 @@ describe('Invariant PS1 — cotisations sociales CNPS/CNAM (persistance réelle,
   let userBToken: string;
   let userCId: string;
   let userCToken: string;
+  let userDId: string;
+  let userDToken: string;
   const api = () => request(app.getHttpServer());
 
   const SOLDE_INITIAL_A = 20_000;
@@ -96,6 +98,19 @@ describe('Invariant PS1 — cotisations sociales CNPS/CNAM (persistance réelle,
     await ds.query(
       `INSERT INTO wallets (user_id, solde, solde_bloque) VALUES ($1,$2,0)`,
       [userCId, SOLDE_INITIAL_C],
+    );
+
+    // L'identificateur cotise pour lui-même via son wallet personnel ; ce droit
+    // ne lui donne aucun accès aux décisions d'enrôlement DGE.
+    const userD: any = await repo.save(repo.create({
+      phone: '+2250700090004', firstName: 'Awa', lastName: 'Identificatrice', genre: 'femme',
+      role: UserRole.IDENTIFICATEUR, status: UserStatus.ACTIF, passwordHash: await bcrypt.hash('1234', 10),
+    } as any));
+    userDId = userD.id;
+    userDToken = await jwt.signAsync({ sub: userD.id, phone: userD.phone, role: userD.role }, { secret: process.env.JWT_SECRET });
+    await ds.query(
+      `INSERT INTO wallets (user_id, solde, solde_bloque) VALUES ($1,$2,0)`,
+      [userDId, 12_000],
     );
   }, 60000);
 
@@ -264,5 +279,20 @@ describe('Invariant PS1 — cotisations sociales CNPS/CNAM (persistance réelle,
     const ids = historique.body.cotisations.map((c: any) => c.id);
     expect(ids).toContain(cotisation.id);
     expect(ids).not.toContain((await lister(userAToken)).body.cotisations[0]?.id);
+  }, 30000);
+
+  it("PS1f — IDENTIFICATEUR : cotisation personnelle via Keiwa, sans élévation DGE", async () => {
+    const soldeAvant = await soldeDe(userDId);
+    const res = await enregistrer(userDToken, {
+      organisme: 'CNPS', montant: 2_000, periode: '2026-11', mode: 'keiwa',
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.cotisation.userId).toBe(userDId);
+    expect(res.body.cotisation.walletTransactionId).toBeTruthy();
+    expect(await soldeDe(userDId)).toBe(soldeAvant - 2_000);
+
+    const historique = await lister(userDToken);
+    expect(historique.status).toBe(200);
+    expect(historique.body.cotisations.map((c: any) => c.id)).toContain(res.body.cotisation.id);
   }, 30000);
 });

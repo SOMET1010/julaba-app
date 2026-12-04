@@ -1,5 +1,5 @@
 /**
- * ProtectionSociale — Socle « Gestion sociale » du marchand (CDC 8.1.2 + 9.1).
+ * ProtectionSociale — Socle « Gestion sociale » des acteurs (CDC 8.1.2 + 9.1).
  *
  * Suivi des cotisations CNPS (retraite) et CNAM (santé), consultation des
  * prestations, rappels d'échéance. Aujourd'hui alimenté par le socle LOCAL
@@ -27,11 +27,13 @@ import {
 // LOT-PROUVE-APPAREIL (rang 4) : les montants DITS partent en toutes lettres.
 import { nombreEnMotsFr } from '../../i18n/voice/argent/deuxFormes';
 
-// PROD-04 — la page est routée pour le producteur ET la marchande : le rôle
+// PROD-04 — la page est routée pour le producteur, l'identificateur ET la
+// marchande : le rôle
 // est déduit du préfixe d'URL (couleur et header suivent le profil), le reste
 // (CNPS/CNAM, modes de paiement) est identique — le backend est role-agnostique.
 const COLOR_MARCHAND = 'var(--herite-orange)';
 const COLOR_PRODUCTEUR = 'var(--herite-verte)';
+const COLOR_IDENTIFICATEUR = '#9F8170';
 const ORG_STYLE: Record<Organisme, { color: string; icon: React.ElementType }> = {
   CNPS: { color: '#2E7D32', icon: Shield },
   CNAM: { color: '#1565C0', icon: HeartPulse },
@@ -51,8 +53,16 @@ function libellePeriode(p: string): string {
 
 export function ProtectionSociale() {
   const { pathname } = useLocation();
-  const roleProfil = pathname.startsWith('/producteur') ? 'producteur' : 'marchand';
-  const COLOR = roleProfil === 'producteur' ? COLOR_PRODUCTEUR : COLOR_MARCHAND;
+  const roleProfil = pathname.startsWith('/producteur')
+    ? 'producteur'
+    : pathname.startsWith('/identificateur')
+      ? 'identificateur'
+      : 'marchand';
+  const COLOR = roleProfil === 'producteur'
+    ? COLOR_PRODUCTEUR
+    : roleProfil === 'identificateur'
+      ? COLOR_IDENTIFICATEUR
+      : COLOR_MARCHAND;
   const { user, speak } = useApp();
   const userId = user?.id || 'anon';
 
@@ -326,11 +336,9 @@ export function ProtectionSociale() {
                 style={{ boxSizing: 'border-box' }}
               />
 
-              {/* PAS DE MODE KEIWA : c'est LE mode qui débittait le wallet de
-                  l'utilisatrice hors du protocole de caisse — le motif du
-                  masquage hors pilote (décision du 07/10, arbitrage levé le
-                  19/11 en retirant l'option). Espèces et mobile money restent
-                  déclaratifs : aucun mouvement de wallet. */}
+              {/* Le mode KEIWA débite le wallet de l'utilisatrice dans la même
+                  transaction serveur que l'écriture de cotisation. Les modes
+                  espèces et mobile money restent déclaratifs. */}
               <label className="block text-xs font-semibold text-gray-500 mb-1">Mode de paiement</label>
               <div className="flex gap-2 mb-4">
                 {['espèces', 'mobile money', 'keiwa'].map((mp) => (

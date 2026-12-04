@@ -121,6 +121,13 @@
 
 ## Prochaine action par agent
 
+### Lot courant — Identificateur
+
+- Parcours enrôlement, séparation DGE et accès KEIWA/cotisations implémentés.
+- Validations locales : frontend typecheck, backend build, `test:modules-pilote`.
+- Reste à exécuter sur environnement équipé : invariants HTTP avec PostgreSQL
+  et recette navigateur du wallet/protection sociale.
+
 - **Back** : En attente feature
 - **Front** : Corriger BUG-005/006/007 des lots UX
 - **DevOps** : Trancher cible de prod (Render vs OVH vs Azure)

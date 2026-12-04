@@ -156,3 +156,18 @@ les transactions coopératives associées sont conservées par les APIs existant
 - `docs/dette/REGISTRE-MAITRE.md` — registre dette (révision 20).
 - `docs/invariants/TABLEAU_DE_BORD.md` — invariants I1-I7.
 - `.audit_ui_*.md` / `.audit_ui_*.txt` — 4 audits UI existants.
+
+## 13. Parcours Identificateur — état courant
+
+- L'identificateur se connecte à un espace dédié protégé par rôle, crée et
+  soumet les dossiers des détaillants, semi-grossistes, grossistes,
+  coopératives et producteurs, puis suit les statuts et compléments.
+- La validation/rejection est réservée aux rôles DGE autorisés par
+  `enrolement.validate`; un propriétaire ne modifie plus un dossier soumis,
+  sauf après demande de complément.
+- Le portefeuille KEIWA personnel et la protection sociale sont exposés sous
+  `/identificateur/keiwa` et `/identificateur/protection-sociale`. Les
+  cotisations CNPS/CNAM restent isolées par JWT et le mode KEIWA débite le
+  wallet de l'acteur connecté.
+- `npm run typecheck`, `npm run build` backend et le test `modules-pilote`
+  passent ; les invariants HTTP nécessitent PostgreSQL (`127.0.0.1:55432`).

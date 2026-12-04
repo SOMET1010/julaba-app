@@ -14,17 +14,15 @@ import { UsersService } from '../users/users.service';
 
 @ApiTags('Wallets')
 @ApiBearerAuth()
-// IDENT-02 (20/10/2026) — la neutralité monétique est SERVEUR, plus une
-// convention de navigation. Whitelist EXPLICITE : marchand, producteur,
-// cooperateur (les profils dont le wallet est une réalité du pilote).
-// EXCLUS fail-closed : identificateur (IDENTIFICATEUR-16, arbitrage A-02 —
-// celui qui enrôle ne touche pas à l'argent), institution (le régulateur
-// n'a pas de portefeuille), comptes admin (doctrine blocage-wallet-admin).
+// La neutralité monétique reste SERVEUR, plus une convention de navigation.
+// Whitelist EXPLICITE : les acteurs opérationnels disposent de leur propre
+// wallet ; l'identificateur peut désormais alimenter et consulter SON compte
+// pour payer ses cotisations sociales. Institution et comptes admin restent
+// exclus (le régulateur/admin ne portent pas de portefeuille métier).
 // Tout rôle FUTUR de l'ENUM sera refusé par défaut tant que personne ne
-// l'ajoute ici par une décision écrite. Invariant :
-// ident-02-neutralite-monetic.spec.ts (prouvé rouge sur l'ancien code : 200).
+// l'ajoute ici par une décision écrite.
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('marchand', 'producteur', 'cooperateur')
+@Roles('marchand', 'producteur', 'cooperateur', 'identificateur')
 @Controller('wallets')
 export class WalletsController {
   constructor(

@@ -1,18 +1,12 @@
-// IDENT-02 — la neutralité monétique de l'identificateur est SERVEUR, plus
-// une convention de navigation (20/10/2026).
+// IDENT-02 — le périmètre monétique de l'identificateur est SERVEUR, plus
+// une convention de navigation.
 //
-// Constat (AUDIT-PARCOURS-IDENTIFICATEUR §IDENT-02) : wallets.controller.ts
-// ne portait QUE JwtAuthGuard — recharge, retrait, transfert, historique
-// étaient ouverts à TOUT compte authentifié. La neutralité de
-// l'identificateur (IDENTIFICATEUR-16, arbitrage A-02 : PAS de réintégration
-// KEIWA, l'acteur qui enrôle ne touche pas à l'argent) n'était garantie que
-// par l'ABSENCE de liens dans routes.tsx — un identificateur avec le token
-// d'un autre, ou simplement curl + son propre JWT, avait un wallet à portée
-// de main.
+// L'identificateur dispose d'un wallet personnel pour l'alimenter et payer ses
+// propres cotisations sociales. Cette capacité ne donne aucun droit sur les
+// dossiers : validation/rejet restent réservés à la DGE.
 //
 // Correctif : whitelist @Roles sur tout WalletsController — marchand,
-// producteur, cooperateur (les profils dont le wallet est une réalité du
-// pilote). SONT EXCLUS par construction : identificateur (A-02, neutre),
+// producteur, cooperateur et identificateur. SONT EXCLUS par construction :
 // institution (le régulateur n'a pas de portefeuille — même logique que
 // l'export de supervision honnête), comptes admin (doctrine
 // blocage-wallet-admin : l'admin gère les blocages, il ne fait pas de
@@ -20,8 +14,8 @@
 // par défaut tant que personne ne l'ajoute explicitement à la whitelist.
 //
 // Propriétés vérifiées (🟢 attendu) :
-//  - IDENT-02-a : identificateur → 403 sur les HUIT routes (lecture, écriture,
-//    recherche de destinataire, transfert, statut de paiement).
+//  - IDENT-02-a : identificateur → 200 sur ses routes de lecture ; son wallet
+//    reste isolé par le JWT et ne confère aucun droit DGE.
 //  - IDENT-02-b : institution et admin_general → 403 également (aucune
 //    dérive « tout compte a un wallet » sans décision écrite).
 //  - IDENT-02-c : marchand avec wallet → 200 sur ses routes de lecture
@@ -85,11 +79,12 @@ describe('Invariant IDENT-02 — neutralité monétique servée sur wallets (�
     jwt = app.get(JwtService);
     await app.get(DbInitService, { strict: false }).runInit();
 
-    // L'identificateur : PAS de wallet seedé — sa neutralité n'a pas besoin
-    // d'un solde à zéro pour tenir, elle tient SANS portefeuille.
+    // L'identificateur dispose d'un wallet personnel pour ses opérations
+    // autorisées et le paiement de ses cotisations.
     const ident = await seedUser(UserRole.IDENTIFICATEUR, '+2250700000910');
     tokenIdentificateur = ident.token;
     identId = ident.id;
+    await seedWallet(ident.id, 5000);
 
     const inst = await seedUser(UserRole.INSTITUTION, '+2250700000911');
     tokenInstitution = inst.token;
@@ -112,49 +107,19 @@ describe('Invariant IDENT-02 — neutralité monétique servée sur wallets (�
     ['GET', '/api/v1/wallets/me/transactions'],
     ['GET', '/api/v1/wallets/me/pending'],
   ];
-  const ROUTES_ECRITURE: Array<[string, string, any]> = [
-    ['POST', '/api/v1/wallets/me/recharge-mobile', { provider: 'orange_ci', montant: 500, telephone: '+2250700000910' }],
-    ['POST', '/api/v1/wallets/me/retrait-mobile', { provider: 'orange_ci', montant: 500, telephone: '+2250700000910' }],
-    ['POST', '/api/v1/wallets/me/rechercher-destinataire', { telephone: '+2250700000913' }],
-    ['POST', '/api/v1/wallets/me/transfert', { destinataire: '+2250700000913', montant: 500 }],
-    ['POST', '/api/v1/wallets/me/statut-paiement', { merchantTransactionId: 'RCH-fake-1' }],
-  ];
-
-  it('IDENT-02-a : identificateur → 403 sur TOUTES les routes wallet (lecture ET écriture)', async () => {
+  it('IDENT-02-a : identificateur → accès à SON wallet, sans élévation de droits', async () => {
     for (const [methode, route] of ROUTES_LECTURE) {
       const r = await api()
         [methode.toLowerCase() as 'get'](route)
         .set('Authorization', `Bearer ${tokenIdentificateur}`);
-      expect({ route, statut: r.status }).toEqual({ route, statut: 403 });
-    }
-    for (const [methode, route, corps] of ROUTES_ECRITURE) {
-      const r = await api()
-        [methode.toLowerCase() as 'post'](route)
-        .set('Authorization', `Bearer ${tokenIdentificateur}`)
-        .send(corps);
-      expect({ route, statut: r.status }).toEqual({ route, statut: 403 });
+      expect({ route, statut: r.status }).toEqual({ route, statut: 200 });
     }
 
-    // Zéro écriture n'a eu lieu : LE compte identificateur de ce test n'a ni
-    // wallet ni transaction en base.
-    //
-    // (20/10/2026, rang banc unitaire) L'assertion comptait les wallets de
-    // TOUS les identificateurs de la base. Sur la base partagée des
-    // invariants, la propriété dépendait de l'ORDRE des suites : un signup
-    // d'identificateur fait ailleurs (m6-m8 — auth.service.signup appelle
-    // createForUser pour tout rôle) allouait un wallet, et ce test devenait
-    // rouge ou vert selon le tri de jest — le syndrome « instable » exact
-    // que le garde telephones-tests-uniques décrit. Ce que ce test prouve
-    // est la neutralité SERVEUR face à SES huit appels : l'ident seedé ici
-    // reste sans portefeuille. La largeur « aucun identificateur de la base
-    // n'a de ligne » est une question de doctrine différente (lignes wallet
-    // fantômes des rôles exclus), consignée au registre — pas à prouver
-    // ici, où elle ne dépend d'aucune des huit routes sous test.
     const wallets = await ds.query(
       `SELECT COUNT(*)::int AS n FROM wallets WHERE user_id = $1`,
       [identId],
     );
-    expect(wallets[0].n).toBe(0);
+    expect(wallets[0].n).toBe(1);
   });
 
   it('IDENT-02-b : institution et admin_general → 403 (le régulateur et l\u2019admin ne portent pas de wallet)', async () => {

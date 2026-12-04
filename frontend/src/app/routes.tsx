@@ -234,14 +234,16 @@ export const router = createBrowserRouter([
         { path: "dashboard", element: <Navigate to="/identificateur/rapports" replace /> },
         { path: "fiche-identification", element: L(() => import("./components/identificateur/FicheIdentificationDynamique").then(m => ({ default: m.FicheIdentificationDynamique }))), errorElement: <ErrorFallback /> },
         { path: "academy", element: L(() => import("./components/academy/UniversalAcademy").then(m => ({ default: m.UniversalAcademy }))), errorElement: <ErrorFallback /> },
-        // IDENTIFICATEUR-16 (audit 19/10/2026) : les 6 routes Keiwa (wallets)
-        // montées sous /identificateur sont RETIRÉES — l'identificateur est un
-        // acteur MONÉTIQUEMENT NEUTRE (aucun wallet métier) et le serveur ne
-        // garantit pas encore la neutralité (wallets.controller sans garde de
-        // rôle). Même par URL directe, ce sous-espace ne monte plus de page
-        // d'argent. Le masquage nav (modulesPilote) et les liens résiduels
-        // (UniversalProfil/UniversalParametres — fichiers hors périmètre 46-h)
-        // atterriront sur NotFound au lieu d'un wallet.
+        // L'identificateur possède un wallet personnel séparé de son rôle
+        // d'enrôlement : il peut le consulter et le recharger pour ses propres
+        // cotisations, sans accès aux opérations DGE de validation.
+        { path: "keiwa", element: L(() => import("./components/wallet/WalletPage").then(m => ({ default: m.WalletPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa/transfert", element: L(() => import("./components/wallet/TransfertPage").then(m => ({ default: m.TransfertPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa/paiements", element: L(() => import("./components/wallet/PaiementsPage").then(m => ({ default: m.PaiementsPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa/banque", element: L(() => import("./components/wallet/BanquePage").then(m => ({ default: m.BanquePage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa/carte", element: L(() => import("./components/wallet/CartePage").then(m => ({ default: m.CartePage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa/historique", element: L(() => import("./components/wallet/HistoriquePage").then(m => ({ default: m.HistoriquePage }))), errorElement: <ErrorFallback /> },
+        { path: "protection-sociale", element: L(() => import("./components/marchand/ProtectionSociale").then(m => ({ default: m.ProtectionSociale }))), errorElement: <ErrorFallback /> },
         { path: "parametres", element: L(() => import("./components/identificateur/IdentificateurParametres").then(m => ({ default: m.IdentificateurParametres }))), errorElement: <ErrorFallback /> },
         { path: "support", element: L(() => import("./components/shared/SupportPage").then(m => ({ default: m.SupportPage }))), errorElement: <ErrorFallback /> },
       ]},

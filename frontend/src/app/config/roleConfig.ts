@@ -421,7 +421,7 @@ export const ROLE_CONFIGS: Record<RoleType, RoleConfig> = {
     pages: {
       accueil: {
         hasSessionManagement: false,
-        hasKeiwa: false,
+        hasKeiwa: true,
         hasTerritoire: true,
       },
       menu2: {
