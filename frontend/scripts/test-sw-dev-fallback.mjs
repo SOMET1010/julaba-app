@@ -17,7 +17,7 @@ const checks = [
   ],
   [
     /event\.request\.mode\s*!==\s*['"]navigate['"]/.test(sw)
-      && /return\s+Response\.error\(\)/.test(sw),
+      && (/return\s+Response\.error\(\)/.test(sw) || /return\s+offlineResponse\(\)/.test(sw)),
     'un échec de ressource ne reçoit jamais index.html comme faux module',
   ],
   [

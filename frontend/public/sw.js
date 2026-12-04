@@ -18,6 +18,10 @@ const PRECACHE = _safeParse('__PRECACHE_JSON__');
 // être poussé d'office sur des données mobiles.)
 const PRECACHE_VOICE = _safeParse('__PRECACHE_VOICE_JSON__');
 
+function offlineResponse() {
+  return new Response('', { status: 503, statusText: 'Offline' });
+}
+
 // ── INSTALL ────────────────────────────────────────────────────
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -83,13 +87,13 @@ self.addEventListener('fetch', (event) => {
         return fetch(event.request).then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            void caches.open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, clone))
+              .catch(() => { /* cache indisponible : la réponse réseau reste valide */ });
           }
           return response;
-        }).catch(() =>
-          caches.match(event.request).then((fallback) => fallback || Response.error())
-        );
-      })
+        }).catch(() => caches.match(event.request).catch(() => null)).then((fallback) => fallback || offlineResponse());
+      }).catch(() => offlineResponse())
     );
     return;
   }
@@ -102,16 +106,18 @@ self.addEventListener('fetch', (event) => {
           return response;
         }
         const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        void caches.open(CACHE_NAME)
+          .then((cache) => cache.put(event.request, clone))
+          .catch(() => { /* cache indisponible : la réponse réseau reste valide */ });
         return response;
       })
       .catch(() =>
-        caches.match(event.request).then((cached) => {
+        caches.match(event.request).catch(() => null).then((cached) => {
           if (cached) return cached;
-          if (event.request.mode !== 'navigate') return Response.error();
-          return caches.match('/index.html').then((index) => index || Response.error());
+          if (event.request.mode !== 'navigate') return offlineResponse();
+          return caches.match('/index.html').catch(() => null).then((index) => index || offlineResponse());
         })
-      )
+      ).catch(() => offlineResponse())
   );
 });
 

@@ -6,6 +6,33 @@ avant toute fin de session.
 > Décision de Patrick (07/10/2026, point 7) : **ce fichier fait foi**. `docs/PASSATION.md`
 > et `docs/JOURNAL.md` sont archivés (bandeau en tête, plus mis à jour) et renvoient ici.
 
+## 04/12 — vérification de la liste Marchand détaillant
+
+Comparaison des 11 besoins transmis avec les routes, les composants et les
+garde-fous pilote; détails dans le
+[rapport d'audit](.ai/AUDITS/AUDIT-RECETTE-ADMIN-LOCAL-2026-12-03.md).
+Une session authentifiée du compte de test marchand fourni a été ouverte en
+navigateur. Accueil, stock, historique, résumé caisse, protection sociale et
+Academy ont été consultés en lecture seule; aucune opération métier ni donnée
+n'a été écrite. Le stock affiche 3 alertes mais un KPI « Stock faible » à 0 :
+écart à confirmer par les règles de seuil et un contrôle PostgreSQL, non
+qualifié comme anomalie persistée. Academy affiche 0/100 et 0 leçon terminée.
+L'accès direct à `/marchand/keiwa` revient à `/marchand`, conformément au
+verrou pilote.
+
+La liste n'est pas entièrement livrable dans le pilote : KEIWA (paiement
+social et recharge) reste masqué, et le financement Celpaid/Orange Bank/
+UNACOOPEC n'est qu'une vitrine « bientôt » (pas d'IMF ni de demande/contrôle
+d'éligibilité). Le suivi social est un journal Jùlaba non synchronisé avec
+CNPS/CNAM, et non une preuve de paiement. Ces modules monétaires n'ont pas été
+activés, conformément aux verrous permanents du pilote. La vitrine de
+financement confirme des notifications avec un état local seulement; la
+notification ne survit pas à un rechargement et n'est pas garantie. Base de
+données non interrogée : aucune nouvelle modification effectuée. Les traces
+console/réseau après la navigation KEIWA n'ont pas pu être récupérées; le
+navigateur est devenu indisponible et le sandbox bloque les commandes locales
+(Bubblewrap sans `slirp4netns`).
+
 ## 03/12 — corrections ciblées des anomalies confirmées
 
 Deux défauts reproduits par le code de l'interface ont été corrigés :

@@ -136,6 +136,29 @@ interface NotificationsContextType {
   deleteNotification: (id: string) => Promise<void>;
 }
 
+const EMPTY_NOTIFICATIONS_CONTEXT: NotificationsContextType = {
+  notifications: [],
+  trashNotifications: [],
+  loading: false,
+  unreadCount: 0,
+  markAsRead: async () => {},
+  markAllAsRead: async () => {},
+  deleteNotif: async () => {},
+  clearAll: async () => {},
+  restoreNotification: async () => {},
+  refreshNotifications: async () => {},
+  refreshTrashNotifications: async () => {},
+  addNotification: async () => {},
+  triggerInfo: async () => {},
+  triggerPaiementValideMarchand: async () => {},
+  getUnreadNotifications: () => [],
+  getNotificationsByType: () => [],
+  getNotificationsByPriority: () => [],
+  getNotificationsForUser: () => [],
+  getUnreadCount: () => 0,
+  deleteNotification: async () => {},
+};
+
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
 
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
@@ -360,8 +383,11 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
 
 export function useNotifications() {
   const ctx = useContext(NotificationsContext);
-  if (!ctx) throw new Error('useNotifications must be used within NotificationsProvider');
-  return ctx;
+  // Le rechargement à chaud peut conserver un composant issu de l'ancien
+  // module de contexte pendant que le provider est remplacé. Le panneau doit
+  // rester affichable sans faire tomber tout le dashboard ; le provider reprend
+  // automatiquement la main au prochain rendu stable.
+  return ctx ?? EMPTY_NOTIFICATIONS_CONTEXT;
 }
 
 export const PRIORITY_CONFIG = {

@@ -193,6 +193,63 @@ avertissements existants sur les imports statiques/dynamiques mixtes et un
 chunk principal de 898,76 Ko dépassant l'avertissement de 600 Ko. Le rejeu
 complet des parcours reste à faire.
 
+## Vérification du parcours Marchand détaillant — 04/12/2026
+
+Contrôle statique des routes, composants et gardes de pilote, selon les 11
+étapes précisées pour une marchande détaillante. Une session authentifiée du
+compte de test fourni a ensuite été ouverte; les pages ont été consultées en
+lecture seule. Aucune vente, ouverture/clôture de caisse, recharge, cotisation
+ou autre action métier n'a été déclenchée et aucune donnée métier n'a été
+modifiée. Aucun contrôle SQL n'a été possible; les observations d'interface ne
+prouvent donc pas la persistance ni l'intégrité en base.
+
+| # | Besoin détaillant | Constat dans l'application | Statut |
+|---|---|---|---|
+| 1 | Connexion à l'espace personnel | Connexion du compte de test marchand réussie; les contrôles du numéro et de connexion ont répondu HTTP 200. | Rejoué; succès observé |
+| 2 | Ouverture de caisse avec les informations requises | Accueil consulté; aucune ouverture ni validation de fond de caisse effectuée. | Non testé fonctionnellement |
+| 3 | Vérifier le stock; approvisionnement hors plateforme, déclaration après coup si besoin | Écran Stock consulté : 5 produits, 3 alertes, KPI « Stock faible » à 0. Pas de flux d'achat intégré attendu; le marché virtuel est masqué hors pilote. La divergence alertes/KPI peut relever de seuils différents; sans règles métier et SQL, elle reste à reproduire/qualifier. | Lecture seule; écart à investiguer |
+| 4 | Enregistrer les ventes | Caisse `/marchand/caisse` disponible dans le code; aucune vente saisie. Parcours pilote limité aux espèces. | Non testé fonctionnellement |
+| 5 | Consulter l'historique des ventes | Écran consulté : 2 ventes, total affiché 2 500 F, datées du 13 octobre 2026. Aucune ligne ni relation PostgreSQL contrôlée. | Lecture seule; cohérence UI visible seulement |
+| 6 | Clôturer la caisse et consulter le récapitulatif | Résumé consulté sur 30 jours : 0 F; les ventes visibles datent d'octobre et sont hors période au 4 décembre. Aucune clôture effectuée. | Lecture seule; résultat compatible avec la période |
+| 7 | Payer CNPS/CNAM via KEIWA | Non disponible en pilote : l'accès direct à `/marchand/keiwa` revient à `/marchand`. Aucun paiement n'a été tenté. | Bloqué par règle pilote; attendu |
+| 8 | Suivre les cotisations sociales via KEIWA | Écran Protection sociale consulté : CNPS/CNAM « Non enrôlé », 0 FCFA et historique vide; bandeau indiquant l'absence de synchronisation officielle. Ce rendu ne prouve pas l'absence de lignes en base. | Lecture seule; pas de suivi officiel ni via KEIWA |
+| 9 | Alimenter KEIWA avec Wave, Orange, Moov, MTN | L'accès à KEIWA revient à l'accueil comme attendu par le verrou pilote; aucune recharge tentée. | Non accessible en pilote |
+| 10 | Accéder au financement via IMF, Celpaid, Orange Bank, UNACOOPEC selon éligibilité | Page de banque présente Celpaid, Orange Bank et UNACOOPEC comme « bientôt »; pas d'IMF ni de demande/éligibilité. Les boutons « M'avertir » utilisent seulement un état React local, non persisté. | Absent comme financement; vitrine incomplète |
+| 11 | Se former via JULABA ACADEMY | Page consultée : score 0/100, 0 leçon terminée, bouton « JOUER ! ». Aucun cours lancé et aucune progression modifiée. | Lecture seule; suivi de leçon non testé |
+
+### Journaux et limites de cette reprise authentifiée
+
+Les contrôles du numéro et la connexion ont répondu HTTP 200; les vues
+marchandes ont été rendues. Les réponses détaillées des écrans d'historique,
+stock, caisse, Academy et protection sociale n'ont pas été recopiées depuis les
+journaux réseau. Après la navigation vers KEIWA, le navigateur n'a plus fourni
+de snapshot exploitable. L'exécution locale de commandes de diagnostic a aussi
+été bloquée par le sandbox (Bubblewrap sans `slirp4netns`); aucun log serveur ni
+requête SQL n'a donc pu être consulté dans cette reprise. Les latences 370 ms
+(contrôle du numéro) et 316 ms (connexion) proviennent de la reprise précédente,
+pas d'une mesure des chargements d'écrans de cette session.
+
+| Gravité | Constat | Impact | Recommandation | État |
+|---|---|---|---|---|
+| À qualifier | 3 alertes de stock alors que le KPI « Stock faible » indique 0 | Indicateurs potentiellement contradictoires pour la marchande; pas de preuve que les alertes et le KPI représentent la même condition | Comparer les seuils employés par les deux indicateurs puis vérifier en lecture seule les quantités et seuils PostgreSQL; reproduire avant de corriger | Ouvert; non reproduit |
+| Limitation | Pas d'accès aux logs réseau/serveur détaillés ni à PostgreSQL pendant cette reprise | Pas de vérification des relations, statuts, timestamps, doublons ou temps d'écran | Reprendre avec navigateur opérationnel et connexion en lecture seule à la base de test avant toute écriture | Bloquant pour l'audit d'intégrité |
+
+### Conclusion pour la marchande détaillante
+
+Les étapes cœur de caisse (1–6) et Academy (11) ont un support applicatif
+visible dans les routes et écrans; l'approvisionnement externe est cohérent
+avec l'absence de flux d'achat à l'intérieur de la plateforme. Cela ne vaut
+pas validation de bout en bout sur sa session.
+
+La liste n'est **pas entièrement disponible** dans le pilote actuel : le
+paiement social par KEIWA (7), l'accès KEIWA et sa recharge (9), et les demandes
+de financement avec vérification d'éligibilité (10) ne sont pas actifs. Le
+suivi social (8) est un journal Jùlaba/personnel, pas une confirmation de
+paiement ni une consultation officielle CNPS/CNAM. Les restrictions KEIWA sont
+intentionnelles et doivent rester en place; aucune bascule de pilote n'a été
+faite. L'alerte financement actuellement locale et éphémère ne garantit pas
+réellement une notification ultérieure.
+
 ## Conclusion
 
-Le parcours connexion → consultation BO → déconnexion → entrée publique fonctionne dans l'instance locale. Le crash Institutions et la présentation trompeuse après un 401 sont corrigés et vérifiés. Un compte marchand détaillant synthétique a franchi la connexion et le changement forcé du code; un produit de test a été créé/réapprovisionné, une vente espèces de 300 F et une dépense de 1 000 F sont visibles dans l'UI et se recoupent à −700 F net. Pour un producteur synthétique, connexion et plantation ont été testées; le POST récolte a échoué réseau et la récolte affichée ensuite n'a pas été vérifiée en base. Le code de l'interface distingue maintenant clairement cette mise en file locale d'un succès serveur. Le graphique marchand a aussi été recadré sur ventes et dépenses quotidiennes plutôt que sur le solde de caisse. L'erreur d'import dynamique signalée est due au serveur inadapté sur 5175; sur le Vite JULABA lancé en 5176, les imports de page sont servis en JavaScript et le catch-all 404 fonctionne. La recette fonctionnelle récolte/graphique et le build restent à vérifier. Les 403 sans URL, le coût et le mouvement de réapprovisionnement, ainsi que les avertissements console restent à diagnostiquer. Agents, grossiste, semi-grossiste, coopératrice, coopérative et parcours producteurs restants ne sont pas testés; aucun contrôle PostgreSQL complet n'a été fait.
+Le parcours BO avait déjà été vérifié en partie dans le navigateur et par tests PostgreSQL automatisés; le marchand détaillant et le producteur avaient également des parcours UI partiels, sans vérification complète des écritures en base. Les défauts de récolte offline, du graphique et du Service Worker ont des corrections dans le code; le typecheck, les gardes ciblées et le build passent, et l'import dynamique est vérifié sur Vite `5176`. Le 04/12, la liste détaillant a été comparée au code puis les pages du compte marchand authentifié ont été consultées en lecture seule. La connexion a réussi; stock, historique, résumé de caisse, protection sociale, Academy et retour KEIWA ont été observés, mais aucune action métier ni requête SQL n'a été effectuée. L'écart entre alertes de stock et KPI reste à qualifier. Paiement social KEIWA et recharge KEIWA restent masqués par le verrou pilote; le suivi social n'est pas officiel; le financement reste une vitrine non persistée et sans décision d'éligibilité. La base n'a pas été auditée en SQL dans cette reprise. Les anomalies console et les autres rôles restent à vérifier.
