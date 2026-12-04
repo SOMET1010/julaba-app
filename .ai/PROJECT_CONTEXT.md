@@ -51,6 +51,11 @@ La consolidation grossiste est servie par les routes authentifiées
 table `grossiste_besoins`, créée idempotemment par le contrôleur en attendant
 la convergence complète des migrations.
 
+Le parcours coopérative expose dans « Commandes » la consolidation des besoins
+des membres et le workflow marché producteur: commande formalisée, confirmation,
+mise en livraison, livraison et clôture. Les dates/localités de réception et
+les transactions coopératives associées sont conservées par les APIs existantes.
+
 - **Branche active** : `main` (commit `0553c10`, 22/09/2026)
 - **Branches vivantes** : 35 (dont ~22 `review/`, 6 `claude/`, 2 `manus/`, 2 `design/`)
 - **Tags** : 1 (`pilote-latest`) — pas de semver formel

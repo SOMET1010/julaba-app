@@ -61,6 +61,17 @@
   `POST /cooperatives/besoins/grossiste/consolider`, réservées au sous-profil
   `grossiste` côté serveur.
 
+### Coopérative — approvisionnement et commerce
+- Le marché virtuel formalise les commandes auprès des producteurs, avec
+  produit, quantité, prix, date et mode de réception.
+- Le workflow de commande expose les états brouillon, envoyée, confirmée,
+  en livraison et livrée, avec date/localité de livraison et clôture tracée.
+- La coopérative consolide les besoins de ses membres par produit et unité,
+  puis les marque consolidés avant l'achat producteur.
+- Les ventes et commandes reçues des grossistes restent consultables dans le
+  marché coopératif, avec paiement, livraison et transactions de trésorerie
+  associés.
+
 ### Backoffice
 - 33 routes : acteurs, enrôlement, supervision, zones, carte, academy, missions, audit, utilisateurs, institutions, rapports, notifications, support, moderation, mutations, contenus, monitoring-ia, event-monitor, analytics, score-financier, api-keys, marketplace, livraison, communication, cron, config-institution, keiwa
 

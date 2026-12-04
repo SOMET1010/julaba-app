@@ -97,6 +97,14 @@ interface CooperativeBesoin {
   updated_at: string;
 }
 
+interface BesoinAgrege {
+  produit: string;
+  unite: string;
+  quantite_totale: number;
+  nombre_membres: number;
+  priorite_max: string;
+}
+
 const BESOIN_STATUT_LABELS: Record<string, string> = {
   en_attente: 'En attente',
   en_cours: 'En cours',
@@ -137,8 +145,10 @@ export function Commandes() {
 
   const [pageTab, setPageTab] = useState<PageTab>('commandes');
   const [besoinsCoop, setBesoinsCoop] = useState<CooperativeBesoin[]>([]);
+  const [besoinsAgreges, setBesoinsAgreges] = useState<BesoinAgrege[]>([]);
   const [besoinsRole, setBesoinsRole] = useState<CooperativeBesoinsRole | null>(null);
   const [loadingBesoinsCoop, setLoadingBesoinsCoop] = useState(false);
+  const [consolidatingBesoins, setConsolidatingBesoins] = useState(false);
   const [besoinDispatchTarget, setBesoinDispatchTarget] = useState<CooperativeBesoin | null>(null);
   const [dispatchQuantiteAttrib, setDispatchQuantiteAttrib] = useState('');
   const [dispatchPrixAchat, setDispatchPrixAchat] = useState('');
@@ -167,13 +177,14 @@ export function Commandes() {
   const loadBesoinsCoop = useCallback(async () => {
     setLoadingBesoinsCoop(true);
     try {
-      const data = await apiRequest<{ besoins?: unknown[]; role?: string } | null>(API_URL, '/cooperatives/besoins', { method: 'GET' });
+      const data = await apiRequest<{ besoins?: unknown[]; agregation?: BesoinAgrege[]; role?: string } | null>(API_URL, '/cooperatives/besoins', { method: 'GET' });
       if (!data) {
         toast.error('Impossible de charger les besoins');
         return;
       }
       const list = Array.isArray(data.besoins) ? data.besoins : [];
       setBesoinsCoop(list as CooperativeBesoin[]);
+      setBesoinsAgreges(Array.isArray(data.agregation) ? data.agregation : []);
       const r = data.role;
       setBesoinsRole(r === 'president' || r === 'membre' ? r : 'membre');
     } catch (e) {
@@ -183,6 +194,21 @@ export function Commandes() {
       setLoadingBesoinsCoop(false);
     }
   }, []);
+
+  const consoliderBesoins = useCallback(async () => {
+    if (besoinsRole !== 'president') return;
+    setConsolidatingBesoins(true);
+    try {
+      const result = await apiRequest<{ success?: boolean; message?: string } | null>(API_URL, '/cooperatives/besoins/consolider', { method: 'POST' });
+      if (!result?.success) throw new Error(result?.message || 'Consolidation refusée');
+      toast.success('Besoins consolidés pour l’approvisionnement');
+      await loadBesoinsCoop();
+    } catch (error: any) {
+      toast.error(error?.message || 'Impossible de consolider les besoins');
+    } finally {
+      setConsolidatingBesoins(false);
+    }
+  }, [besoinsRole, loadBesoinsCoop]);
 
   useEffect(() => {
     if (pageTab !== 'besoins_membres') return;
@@ -705,9 +731,27 @@ export function Commandes() {
               <p className="text-xs text-gray-500">Chargement des besoins…</p>
             )}
             {besoinsRole === 'president' && !loadingBesoinsCoop && (
-              <p className="text-xs font-semibold text-gray-600">
-                Vue président — {besoinsCoop.length} besoin{besoinsCoop.length !== 1 ? 's' : ''}
-              </p>
+              <div className="rounded-3xl border-2 p-4 bg-white" style={{ borderColor: `${C}30` }}>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-gray-600">Vue président — {besoinsCoop.length} besoin{besoinsCoop.length !== 1 ? 's' : ''}</p>
+                    <p className="text-sm text-gray-900 font-bold mt-1">Consolidation pour l’approvisionnement</p>
+                  </div>
+                  <button type="button" onClick={consoliderBesoins} disabled={consolidatingBesoins} className="min-h-11 px-3 rounded-xl text-white text-xs font-bold disabled:opacity-60" style={{ backgroundColor: C }}>
+                    {consolidatingBesoins ? 'En cours…' : 'Consolider'}
+                  </button>
+                </div>
+                {besoinsAgreges.length > 0 && (
+                  <div className="mt-3 grid gap-2">
+                    {besoinsAgreges.map((g) => (
+                      <div key={`${g.produit}-${g.unite}`} className="flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-xs">
+                        <span className="font-bold text-gray-900">{g.produit} · {g.nombre_membres} membre{g.nombre_membres > 1 ? 's' : ''}</span>
+                        <strong style={{ color: C }}>{Number(g.quantite_totale).toLocaleString('fr-FR')} {g.unite}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
             {besoinsRole === 'membre' && !loadingBesoinsCoop && (
               <p className="text-xs font-semibold text-gray-600">Mes besoins (lecture seule)</p>

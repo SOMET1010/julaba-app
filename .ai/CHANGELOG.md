@@ -18,6 +18,16 @@
 - Reste : migration versionnée de `grossiste_besoins` et recette PostgreSQL de
   persistance, doublons, relations et timestamps.
 
+### Ajouté — Consolidation des besoins coopérative (2026-12-04)
+
+- L'onglet « Besoins membres » affiche désormais l'agrégation par produit et
+  unité pour le président de coopérative.
+- Le président peut lancer la consolidation via
+  `POST /cooperatives/besoins/consolider` avant l'approvisionnement producteur.
+- Le workflow coopératif conserve les commandes, statuts de livraison,
+  clôture et transactions associées déjà exposés par le marché.
+- Validation : typecheck frontend, build backend et contrôle du diff réussis.
+
 ### Ajouté — Rang 4 : les montants dits quittent les chiffres + le protocole de preuve APK (LOT-PROUVE-APPAREIL, 2026-10-29)
 
 « Rang 3, 4 » (Patrick). Le verrou produit reconnu par REGLE-VOICE-FIRST :
