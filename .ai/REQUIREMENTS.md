@@ -48,6 +48,9 @@
 - Récoltes : produit, quantité, unité, qualite, statut, prix unitaire
 - Publications : produit, quantité, prix, qualité, localisation, type marché
 - Commandes : négociation, paiement, livraison
+- Quantités distinctes : produit/récolté, stock disponible, volume commandé,
+  volume vendu et volume effectivement livré ; une livraison ne doit pas être
+  déduite d'un simple changement de statut côté interface.
 
 ### Marchands par sous-profil
 - **Demi-grossiste** : caisse de négoce, stock, expression des besoins, marché

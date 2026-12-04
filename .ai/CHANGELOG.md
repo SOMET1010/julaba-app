@@ -548,6 +548,18 @@ d'exécution, pas comme corrections de code.
 
 - **Backend absent sur le port proxy `3001`** : les réponses `500` vides de `/api/v1/health`, `/auth/check-phone` et `/auth/login` venaient du proxy Vite sans backend actif. Backend relancé et vérifié : health `200`, check-phone `200`, login `401` JSON pour identifiants invalides. Aucun fichier backend modifié.
 
+### Producteur — quantités de marché
+
+- Les statistiques producteur exposent désormais séparément `commandesKg`,
+  `stockLivreKg` et `livreesKg`, en complément de la production, du stock
+  disponible et du vendu. Le KPI production ne présente plus les offres actives
+  à la place du volume livré.
+- La source serveur agrège les commandes hors annulation/litige et conserve
+  `recoltes.stock_livre` comme vérité de la remise effective ; la livraison
+  reste donc distincte de la vente confirmée.
+- Vérifications : `frontend npm run typecheck`, `backend npm run build`,
+  `git diff --check`.
+
 ## Historique antérieur
 
 Voir `git log` pour le détail des 780 commits (780 commits au total, ~51% signés Claude, contributeurs : Claude 396 / PATRICK 198 / SOMET1010 132 / claude[bot] 35 / Pascal Somet 14 / ABOA AKOUN BERNARD 3).

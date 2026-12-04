@@ -34,7 +34,8 @@ export class ProducteurStatsController {
          COALESCE(SUM(CASE WHEN date_recolte = CURRENT_DATE THEN quantite ELSE 0 END), 0) AS kg_jour,
          COUNT(*)                                                                     AS recoltes_count,
          COALESCE(SUM(stock_disponible), 0)                                           AS stock_disponible,
-         COALESCE(SUM(stock_vendu), 0)                                                AS stock_vendu
+         COALESCE(SUM(stock_vendu), 0)                                                AS stock_vendu,
+         COALESCE(SUM(stock_livre), 0)                                                AS stock_livre
        FROM recoltes
        WHERE user_id = $1`,
       [user.id],
@@ -57,6 +58,18 @@ export class ProducteurStatsController {
       [user.id],
     );
 
+    // Volumes commandés et livrés : les commandes annulées/litigieuses ne
+    // représentent plus un engagement de vente. La livraison reste exposée
+    // séparément car « vendu » signifie réservation confirmée, pas remise.
+    const [volumes] = await this.dataSource.query(
+      `SELECT
+         COALESCE(SUM(quantite) FILTER (WHERE statut NOT IN ('annulee', 'litige')), 0) AS commandes_kg,
+         COALESCE(SUM(quantite) FILTER (WHERE statut = 'livree'), 0) AS livrees_kg
+       FROM commandes
+       WHERE vendeur_id = $1`,
+      [user.id],
+    );
+
     // Publications actives sur le marché.
     const [pub] = await this.dataSource.query(
       `SELECT COUNT(*) AS n
@@ -73,6 +86,9 @@ export class ProducteurStatsController {
       recoltesCount: n(rec?.recoltes_count),
       stockDisponibleKg: n(rec?.stock_disponible),
       stockVenduKg: n(rec?.stock_vendu),
+      stockLivreKg: n(rec?.stock_livre),
+      commandesKg: n(volumes?.commandes_kg),
+      livreesKg: n(volumes?.livrees_kg),
       // Revenus (FCFA) — source de vérité = commandes du vendeur ENCAISSÉES.
       revenusTotal: n(rev?.revenus_total),
       revenusJour: n(rev?.revenus_jour),

@@ -66,7 +66,8 @@ export function ProductionKPIBar({ activeTab, historiqueTab = 'ventes', onKPICli
       { label: 'Récolté', value: fmt(stats?.recoltesKgTotal ?? 0), suffix: 'kg', icon: Layers, color: '#2E8B57', iconAnimation: 'float' as const },
       { label: 'Disponible', value: fmt(stats?.stockDisponibleKg ?? 0), suffix: 'kg', icon: Package, color: '#3b82f6', iconAnimation: 'bounce' as const },
       { label: 'Vendu', value: fmt(stats?.stockVenduKg ?? 0), suffix: 'kg', icon: TrendingUp, color: '#8b5cf6', iconAnimation: 'float' as const },
-      { label: 'Offres actives', animatedTarget: stats?.publicationsActives ?? 0, icon: ShoppingBag, color: '#f59e0b', iconAnimation: 'spin' as const },
+      { label: 'Commandé', value: fmt(stats?.commandesKg ?? 0), suffix: 'kg', icon: ShoppingBag, color: '#f59e0b', iconAnimation: 'spin' as const },
+      { label: 'Livré', value: fmt(stats?.stockLivreKg ?? stats?.livreesKg ?? 0), suffix: 'kg', icon: CheckCircle, color: '#10b981', iconAnimation: 'float' as const },
     ],
     publications: [
       { label: 'Commandes', animatedTarget: cmdActives, icon: ShoppingBag, color: '#3b82f6', iconAnimation: 'bounce' as const },

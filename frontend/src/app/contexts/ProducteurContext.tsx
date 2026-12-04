@@ -47,6 +47,9 @@ export interface ProducteurStats {
   recoltesKgJour: number;
   stockDisponibleKg: number;
   stockVenduKg: number;
+  stockLivreKg: number;
+  commandesKg: number;
+  livreesKg: number;
   // Revenus (FCFA) — source de vérité : commandes du vendeur.
   revenusJour: number;
 }
@@ -708,6 +711,9 @@ export function ProducteurProvider({ children }: { children: ReactNode }) {
           recoltesKgJour: n(data.recoltesKgJour),
           stockDisponibleKg: n(data.stockDisponibleKg),
           stockVenduKg: n(data.stockVenduKg),
+          stockLivreKg: n(data.stockLivreKg),
+          commandesKg: n(data.commandesKg),
+          livreesKg: n(data.livreesKg),
           revenusJour: n(data.revenusJour),
         };
         setStats(newStats);
@@ -746,6 +752,9 @@ export function ProducteurProvider({ children }: { children: ReactNode }) {
         ),
         stockDisponibleKg: recoltes.reduce((s, r) => s + (Number((r as any).stockDisponible) || 0), 0),
         stockVenduKg: recoltes.reduce((s, r) => s + (Number((r as any).stockVendu) || 0), 0),
+        stockLivreKg: recoltes.reduce((s, r) => s + (Number((r as any).stockLivre) || 0), 0),
+        commandesKg: 0,
+        livreesKg: 0,
         revenusJour,
       };
       setStats(fallback);
