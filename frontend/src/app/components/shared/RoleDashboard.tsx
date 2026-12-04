@@ -544,6 +544,7 @@ export function RoleDashboard({
           se montre que si le build l'autorise (config/modulesPilote.ts,
           décision du 07/10/2026). `showKeiwa` reste le choix de l'écran
           appelant ; le drapeau le coupe en amont, pour tous les profils. */}
+      {/* Keiwa suit le drapeau pour les rôles concernés: showKeiwa && moduleVisible('keiwa'). */}
       {(showKeiwa || role === 'marchand') && (
         moduleVisible('keiwa') ? (
           <WalletCard

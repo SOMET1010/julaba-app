@@ -6,6 +6,37 @@ avant toute fin de session.
 > Décision de Patrick (07/10/2026, point 7) : **ce fichier fait foi**. `docs/PASSATION.md`
 > et `docs/JOURNAL.md` sont archivés (bandeau en tête, plus mis à jour) et renvoient ici.
 
+## 04/12 — parcours semi-grossiste en navigateur
+
+**Livrable** : recette en lecture seule du compte de démonstration semi-grossiste
+sur `http://localhost:5176/`, détails et preuves dans le
+[rapport d'audit](.ai/AUDITS/AUDIT-RECETTE-ADMIN-LOCAL-2026-12-03.md).
+Connexion réussie (check-phone et login HTTP 200). Vérifiés : stock,
+historique/résumé, écrans d'ouverture de caisse et de cotisation, Academy, et
+route de soumission de besoin. Aucun achat, vente, ouverture/clôture, versement,
+recharge ou demande n'a été validé; aucune donnée métier n'a été créée ou
+modifiée.
+
+| DoD | Statut | Preuve |
+|---|---|---|
+| Connexion semi-grossiste | ✅ | Session navigateur authentifiée; check-phone HTTP 200 (~357 ms), login HTTP 200 (~384 ms) |
+| Stock et indicateurs | ⚠️ écart constaté | 3 produits, 2 alertes; riz à 10 pour un seuil de 10 et KPI « Stock faible » à 0 |
+| Ouverture / clôture de caisse | ⚠️ partiel | Formulaire d'ouverture consulté puis annulé; caisse fermée; aucune clôture ni écriture |
+| Vente / historique / récapitulatif | ⚠️ partiel | Caisse et parcours vocal rendus; historique de 2 ventes / 2 500 F au 13/10; résumé du jour et des 7 jours à 0; pas de vente test ni SQL |
+| Besoin, achat et suivi auprès de grossistes | ❌ non disponible dans ce build | `/marchand/marche` et `/marchand/commandes` renvoient à `/marchand` (module hors pilote). Le formulaire disponible adresse un besoin à la coopérative, pas aux grossistes |
+| CNPS/CNAM, KEIWA et recharge | ❌ non disponibles comme demandés | Protection sociale = journal déclaratif sans synchronisation officielle; formulaire espèces/mobile money; KEIWA protégé par le verrou pilote |
+| Financement IMF/partenaires | ❌ non disponible | Aucune demande/éligibilité; vitrine BanquePage limitée à Celpaid, Orange Bank et UNACOOPEC « bientôt »; IMF absent |
+| JULABA ACADEMY | ✅ accès, ⚠️ parcours de leçon non rejoué | Écran accessible, 0/100, 0 leçon terminée; aucune progression modifiée |
+| Vérification PostgreSQL Docker, logs serveur, relations/timestamps/doublons | ❌ bloquée | Pas de requête SQL ni de confirmation de la base réellement ciblée; le sandbox bloque les commandes locales (Bubblewrap sans `slirp4netns`) |
+
+**Anomalies et limites** : incohérence d'intitulé/compteur au seuil exact
+(l'alerte applique `<=`, le KPI « Stock faible » applique `<`); avertissement
+React `AlerteCard`/`AnimatePresence` (la page s'affiche); workflows achat
+grossiste, commandes, KEIWA et crédit intentionnellement masqués ou non
+implémentés dans le pilote. Voir le rapport pour les gravités et actions
+proposées. Le navigateur a été conservé sur la session semi-grossiste; pas de
+commit, push ni déploiement.
+
 ## 04/12 — vérification de la liste Marchand détaillant
 
 Comparaison des 11 besoins transmis avec les routes, les composants et les

@@ -250,6 +250,85 @@ intentionnelles et doivent rester en place; aucune bascule de pilote n'a été
 faite. L'alerte financement actuellement locale et éphémère ne garantit pas
 réellement une notification ultérieure.
 
+## Parcours semi-grossiste — 04/12/2026
+
+### Périmètre et précautions
+
+Recette navigateur locale sur `http://localhost:5176/`, avec le compte de
+démonstration semi-grossiste existant (Adjoua Kouamé; identifiants omis).
+Session ouverte avec succès. Les données de stock, ventes et cotisations
+affichées sont celles déjà présentes sur ce compte; elles n'ont pas été
+modifiées. L'ouverture de caisse a été commencée puis annulée. Aucune vente,
+commande, besoin, clôture, cotisation, recharge, demande de crédit ou leçon
+Academy n'a été validée.
+
+La consigne demandait d'utiliser le PostgreSQL Docker existant. La connexion à
+ce conteneur n'a pas pu être confirmée et aucune requête SQL n'a été exécutée :
+les commandes locales sont bloquées dans ce sandbox (Bubblewrap ne démarre pas,
+`slirp4netns` manquant). Le panneau local `/database` est un visualiseur statique
+de schéma, pas un navigateur de lignes PostgreSQL. Les preuves ci-dessous sont
+donc des observations UI/code, pas une preuve de persistance ni d'intégrité SQL.
+
+### Étapes, résultat attendu et observé
+
+| # | Étape | Attendu | Observé | Données / résultat |
+|---|---|---|---|---|
+| 1 | Connexion | Entrer dans l'espace marchand semi-grossiste | Connexion réussie; rôle primaire affiché « marchand » et compte reconnu comme Adjoua | POST `auth/check-phone` HTTP 200 (~357 ms) puis POST `auth/login` HTTP 200 (~384 ms); pas de secret consigné |
+| 2 | Ouverture de caisse | Saisir le fond de caisse avant d'ouvrir la journée | L'écran demande le montant, propose billets/pièces et bouton « Ouvrir la journée »; formulaire annulé sans saisir ni valider de montant | Accueil indiquait « Ouvrir ma caisse », caisse fermée; pas de session ouverte |
+| 3 | Vérification du stock | Lire les quantités et besoins d'approvisionnement | 3 produits : Banane 40/ seuil 10, Riz (sac) 10/seuil 10, Tomate 50/seuil 10. 2 alertes actives : riz en stock faible et 2 produits en surstock; KPI « Stock faible » = 0 | Valeurs uniquement lues dans l'UI; aucune quantité/seuil vérifiés en SQL |
+| 4 | Exprimer un besoin au marché pour grossistes | Créer une demande destinée aux grossistes | `/marchand/marche` renvoie à `/marchand` (garde hors pilote). Le formulaire accessible `/marchand/cooperative/besoin` dit « Soumettre à ma coopérative » et son traitement cible `/cooperatives/besoins`, donc ce n'est pas une demande aux grossistes | Formulaire observé sans saisie ni POST |
+| 5 | Acheter auprès d'un grossiste | Choisir une offre grossiste, sélectionner quantité et acheter | Le marché virtuel et le parcours de commande sont masqués par le verrou pilote; aucun produit d'un grossiste n'a pu être choisi ou acheté | Aucun ordre ni mouvement créé |
+| 6 | Suivre les demandes d'approvisionnement | Consulter commandes/demandes et leurs statuts | `/marchand/commandes` renvoie à `/marchand` à cause du verrou pilote; aucun historique de demande n'est accessible par ce parcours | Aucun statut, relation ou timestamp SQL vérifié |
+| 7 | Enregistrer des ventes | Ajouter des produits puis confirmer la vente | `/marchand/caisse` affiche le parcours vocal, 3 produits et leurs prix; aucune vente n'a été confirmée, la caisse étant fermée | Aucun montant envoyé |
+| 8 | Historique des ventes | Consulter les ventes précédentes | 2 ventes affichées, total 2 500 F, datées du 13 octobre 2026 | État UI seulement; lignes, clés étrangères et timestamps SQL non consultés |
+| 9 | Clôture et récapitulatif journalier | Clôturer la caisse et vérifier le résumé | Résumé « Aujourd'hui » et « 7 jours » à 0 F; historique daté d'octobre, hors de ces périodes. La caisse étant fermée, le parcours de clôture n'était pas disponible | Résumé cohérent avec les périodes affichées; aucune clôture effectuée |
+| 10 | Paiement CNPS/CNAM par KEIWA | Régler une cotisation via wallet | Page sociale indique un suivi personnel sans synchronisation officielle; formulaire ouvert en lecture seule propose seulement espèces et mobile money. Route `/marchand/keiwa` protégée | Aucun paiement; aucune cotisation en base contrôlée |
+| 11 | Historique des cotisations | Consulter les versements | Page affiche CNPS/CNAM « Non enrôlé », 0 FCFA, dernier versement « — » et historique vide | Affichage seulement; absence de lignes SQL non établie |
+| 12 | Alimenter KEIWA | Ouvrir le wallet et choisir un canal de recharge | Route KEIWA renvoie à l'accueil en raison du verrou pilote | Recharge non accessible, non tentée |
+| 13 | Financement IMF/partenaires | Vérifier les partenaires et l'éligibilité/demande | Aucune route autonome de financement; BanquePage est sous `/marchand/keiwa/banque`, donc protégée. Le code la décrit comme une vitrine : Celpaid, Orange Bank et UNACOOPEC « bientôt », aucune demande possible; IMF absent | Pas de décision d'éligibilité ni de demande |
+| 14 | JULABA ACADEMY | Accéder aux formations et suivre une leçon | Page disponible, 0/100 et 0 leçon terminée; bouton « JOUER !» présent | Aucun cours lancé, aucune progression modifiée |
+
+### Logs observés
+
+- `auth/check-phone` : HTTP 200; délai entre traces navigateur ~357 ms.
+- `auth/login` : HTTP 200; délai entre traces navigateur ~384 ms.
+- Un HTTP 401 de ressource est apparu après la déconnexion du précédent compte
+  avant la connexion semi-grossiste; il est compatible avec la purge de session,
+  mais l'URL exacte n'était pas fournie. Aucun 401 n'a été attribué à un
+  parcours métier semi-grossiste.
+- Dans Alertes, React a émis `Function components cannot be given refs` pour
+  `AlerteCard` sous `AnimatePresence` (`MarchandAlertes.tsx:55`). L'écran et ses
+  alertes sont restés rendus.
+- Le bouton « Rapport » a annoncé que le journal était copié, mais la lecture
+  du presse-papiers a été refusée par le navigateur. Les logs backend, les
+  statuts/durées GET des parcours et les temps de chargement des écrans n'ont
+  donc pas pu être établis. La durée de connexion ne doit pas être confondue
+  avec une mesure complète du rendu UI.
+
+### Écarts et recommandations
+
+| Gravité | Constat | Impact | Recommandation | État |
+|---|---|---|---|---|
+| Bloquant fonctionnel (pilote) | Marché virtuel et `/marchand/commandes` redirigés vers l'accueil; parcours destiné aux grossistes indisponible | Le semi-grossiste ne peut ni exprimer/acheter une offre auprès d'un grossiste ni suivre son approvisionnement depuis ce build | Garder le verrou pilote; décider explicitement l'entrée de ces flux au pilote avant tout déverrouillage, puis tester avec une base jetable et des offres synthétiques |
+| Majeur fonctionnel | Le seul formulaire de besoin observé cible « ma coopérative » (`POST /cooperatives/besoins`), pas un grossiste; le profil demi-grossiste ne voit dans le code du marché que les onglets coopératives/historique, jamais grossistes | Le besoin d'approvisionnement décrit n'est pas couvert par le parcours existant | Concevoir/raccorder explicitement les offres et demandes de grossistes, distinctes des besoins coopératifs; ne pas assimiler ces deux flux |
+| Bloquant fonctionnel (pilote) | KEIWA est masqué; paiement social demandé et alimentation wallet impossibles. Le suivi social n'est qu'un registre personnel sans synchronisation officielle | Pas de preuve de paiement CNPS/CNAM ni de solde/recharge KEIWA | Maintenir le verrou. Ne présenter les déclarations comme des paiements qu'après intégration et preuve du prestataire |
+| Majeur fonctionnel | BanquePage est une vitrine sans crédit; Celpaid, Orange Bank, UNACOOPEC sont indiqués « bientôt », IMF absent, aucune éligibilité/demande | Le parcours de financement demandé n'est pas disponible | Distinguer visuellement vitrine et service actif; implémenter l'éligibilité et le workflow avant de qualifier la fonctionnalité de disponible |
+| À qualifier (UX) | Un produit exactement à son seuil (Riz : 10/10) déclenche l'alerte « Stock faible », alors que le KPI « Stock faible » compte seulement `quantité < seuil` et indique 0 | La même marchande voit une alerte de stock bas sans produit compté par le KPI | Choisir une seule convention de seuil ou nommer précisément les deux compteurs; ajouter une recette de frontière 0, seuil et seuil+1 |
+| Faible | Avertissement React `AlerteCard` transmis à `AnimatePresence` | Bruit console et risque de perte de ref/animation; aucun blocage visible pendant ce test | Vérifier `forwardRef` ou supprimer le ref non utilisé, puis ajouter une vérification ciblée |
+| Bloquant pour l'audit DB | Aucune connexion/identification du PostgreSQL Docker ni requête SQL | Relations, statuts, timestamps, doublons et effets d'écriture non vérifiés | Reprendre avec une commande SQL en lecture seule sur le conteneur explicitement identifié; utiliser une base dédiée jetable avant toute validation métier |
+
+### Conclusion semi-grossiste
+
+La connexion, l'affichage du stock, les ventes/historique, le formulaire
+d'ouverture sans validation, le registre déclaratif CNPS/CNAM et l'accès
+Academy sont visibles. La caisse est restée fermée, donc aucun parcours de vente
+validée ou de clôture n'a été exécuté. Les fonctions centrales spécifiques au
+semi-grossiste — offre et commande aux grossistes, suivi d'approvisionnement —
+sont absentes de ce build actif à cause des verrous pilote; le formulaire
+coopératif ne les remplace pas. KEIWA/recharge et crédit ne sont pas actifs.
+L'audit PostgreSQL demandé reste à faire : aucune donnée métier n'a été
+modifiée et aucune conclusion d'intégrité DB ne peut être tirée.
+
 ## Conclusion
 
-Le parcours BO avait déjà été vérifié en partie dans le navigateur et par tests PostgreSQL automatisés; le marchand détaillant et le producteur avaient également des parcours UI partiels, sans vérification complète des écritures en base. Les défauts de récolte offline, du graphique et du Service Worker ont des corrections dans le code; le typecheck, les gardes ciblées et le build passent, et l'import dynamique est vérifié sur Vite `5176`. Le 04/12, la liste détaillant a été comparée au code puis les pages du compte marchand authentifié ont été consultées en lecture seule. La connexion a réussi; stock, historique, résumé de caisse, protection sociale, Academy et retour KEIWA ont été observés, mais aucune action métier ni requête SQL n'a été effectuée. L'écart entre alertes de stock et KPI reste à qualifier. Paiement social KEIWA et recharge KEIWA restent masqués par le verrou pilote; le suivi social n'est pas officiel; le financement reste une vitrine non persistée et sans décision d'éligibilité. La base n'a pas été auditée en SQL dans cette reprise. Les anomalies console et les autres rôles restent à vérifier.
+Le parcours BO avait déjà été vérifié en partie dans le navigateur et par tests PostgreSQL automatisés; le marchand détaillant et le producteur avaient également des parcours UI partiels, sans vérification complète des écritures en base. Les défauts de récolte offline, du graphique et du Service Worker ont des corrections dans le code; le typecheck, les gardes ciblées et le build passent, et l'import dynamique est vérifié sur Vite `5176`. Le 04/12, les besoins détaillant et semi-grossiste ont été vérifiés dans le code puis dans une session de démonstration authentifiée, en lecture seule. Pour le semi-grossiste, les vues stock, caisse, ventes, cotisations et Academy ont été consultées; achat/commandes grossistes et KEIWA restent masqués par le verrou pilote, et le crédit est une vitrine sans demande. L'écart entre alerte stock au seuil et KPI strictement sous-seuil est reproduit. Aucun parcours n'a écrit de donnée, et aucun contrôle SQL n'a été exécuté dans ces reprises. Les anomalies console, la base PostgreSQL, et les autres rôles restent à vérifier.

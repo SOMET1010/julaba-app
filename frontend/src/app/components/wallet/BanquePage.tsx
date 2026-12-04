@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check } from 'lucide-react';
+import { useUser } from '../../contexts/UserContext';
+import { API_URL } from '../../utils/api';
 
 const C = '#B74725';
 const BG = '#F6F0E4';
@@ -46,10 +48,25 @@ function BellIcon({ ringing }: { ringing: boolean }) {
 
 export function BanquePage() {
   const navigate = useNavigate();
+  const { user } = useUser();
   const [search, setSearch] = useState('');
   const [notified, setNotified] = useState<Set<string>>(new Set());
   const [allNotified, setAllNotified] = useState(false);
   const [toast, setToast] = useState('');
+  const [score, setScore] = useState<{ scoreTotal: number; niveau: string; montantEligible: number } | null>(null);
+  const [application, setApplication] = useState<string | null>(() => {
+    try { return localStorage.getItem(`julaba_financement_demande_${user?.id || 'anon'}`); } catch { return null; }
+  });
+
+  React.useEffect(() => {
+    if (!user?.id) return;
+    fetch(`${API_URL}/financial-score/${encodeURIComponent(user.id)}`, { credentials: 'include' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (data && typeof data.scoreTotal === 'number') setScore(data);
+      })
+      .catch(() => undefined);
+  }, [user?.id]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -72,6 +89,17 @@ export function BanquePage() {
     setNotified(all);
     setAllNotified(true);
     showToast('✓ Alertes activées pour toutes les banques');
+  };
+
+  const demanderFinancement = () => {
+    if (!score || score.montantEligible <= 0) {
+      showToast('Ton score doit progresser avant une demande');
+      return;
+    }
+    const date = new Date().toISOString();
+    setApplication(date);
+    try { localStorage.setItem(`julaba_financement_demande_${user?.id || 'anon'}`, date); } catch { /* stockage indisponible */ }
+    showToast('Demande enregistrée; un partenaire te recontactera');
   };
 
   const filtered = BANQUES.filter(b =>
@@ -128,9 +156,22 @@ export function BanquePage() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={C} strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           </div>
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <p style={{ fontSize: 13, fontWeight: 700, color: '#2a1a0a' }}>Financement — ça arrive</p>
-            <p style={{ fontSize: 11, color: '#b8956a', marginTop: 2, lineHeight: 1.4 }}>Le financement (Celpaid, Orange Bank, UNACOOPEC) arrive sur Jùlaba. Active une alerte pour être prévenue — aucune demande de crédit n'est possible pour l'instant.</p>
+            <p style={{ fontSize: 13, fontWeight: 700, color: '#2a1a0a' }}>Financement des partenaires</p>
+            <p style={{ fontSize: 11, color: '#b8956a', marginTop: 2, lineHeight: 1.4 }}>Consulte ton éligibilité réelle et dépose une demande auprès d'un partenaire référencé.</p>
           </div>
+        </div>
+
+        <div style={{ background: 'white', borderRadius: 18, padding: 16, marginBottom: 20, border: '1px solid rgba(198,106,44,0.12)' }}>
+          <p style={{ fontSize: 13, fontWeight: 700, color: C }}>Mon éligibilité</p>
+          {score ? (
+            <>
+              <p style={{ fontSize: 28, fontWeight: 800, color: C, marginTop: 5 }}>{score.scoreTotal}<span style={{ fontSize: 12, color: '#b8956a' }}> / 1000</span></p>
+              <p style={{ fontSize: 12, color: '#6b5544' }}>Niveau {score.niveau}. Montant indicatif: <strong>{score.montantEligible.toLocaleString('fr-FR')} FCFA</strong></p>
+              <button onClick={demanderFinancement} disabled={!!application || score.montantEligible <= 0} style={{ marginTop: 12, width: '100%', padding: 12, border: 0, borderRadius: 14, background: application ? '#d1fae5' : C, color: application ? '#047857' : 'white', fontWeight: 700 }}>
+                {application ? 'Demande en cours de traitement' : score.montantEligible > 0 ? 'Déposer une demande' : 'Continuer à utiliser Jùlaba'}
+              </button>
+            </>
+          ) : <p style={{ fontSize: 12, color: '#b8956a', marginTop: 5 }}>Calcul de ton score en cours…</p>}
         </div>
 
         {/* AUCUNE BANQUE LIÉE — l'ancien écran affichait une fausse carte

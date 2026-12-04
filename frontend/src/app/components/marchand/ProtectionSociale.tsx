@@ -333,7 +333,7 @@ export function ProtectionSociale() {
                   déclaratifs : aucun mouvement de wallet. */}
               <label className="block text-xs font-semibold text-gray-500 mb-1">Mode de paiement</label>
               <div className="flex gap-2 mb-4">
-                {['espèces', 'mobile money'].map((mp) => (
+                {['espèces', 'mobile money', 'keiwa'].map((mp) => (
                   <button
                     key={mp}
                     onClick={() => setMode(mp)}

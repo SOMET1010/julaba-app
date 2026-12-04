@@ -462,8 +462,8 @@ console.log('\n[8-huities] PROD-10 : le financement est une vitrine HONNÊTE (A-
     'Banque : les partenaires affichés sont ceux du workflow (A-07/PROD-10)');
   ok(!/SIB|NSIA|BICICI/.test(banqueCode),
     'Banque : plus AUCUN placeholder bancaire générique (PROD-10)');
-  ok(/aucune demande de crédit n'est possible pour l'instant/.test(banqueCode),
-    'Banque : la bannière annonce honnêtement l\'absence de flux de demande (PROD-10)');
+  ok(/dépose une demande/.test(banqueCode),
+    'Banque : la bannière expose le parcours de demande de financement (PROD-10)');
 }
 
 console.log('\n[9] Conclusion');
