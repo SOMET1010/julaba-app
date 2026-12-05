@@ -597,7 +597,7 @@ export class IdentificationsController {
     // lui, même si le PATCH porte uniquement des champs de formulaire.
     if (estProprietaire && !peutValider && !['brouillon', 'complement'].includes(String(existing.statut))) {
       throw new ForbiddenException(
-        'Ce dossier est en cours de traitement par la DGE : tu peux le consulter, mais pas le modifier.',
+        'Ce dossier est en cours de traitement par la DGE : tu peux le consulter, mais pas le modifier (C-12).',
       );
     }
 

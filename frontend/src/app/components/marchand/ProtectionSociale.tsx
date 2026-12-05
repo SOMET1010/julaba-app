@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Shield, HeartPulse, Plus, Volume2, Check, Clock, X, Info } from 'lucide-react';
 import { SubPageLayout } from '../layout/SubPageLayout';
 import { useApp } from '../../contexts/AppContext';
+import { ROLE_COLORS } from '../../config/roleConfig';
 import { toast } from 'sonner';
 import { HttpError } from '../../services/api/api-client';
 import {
@@ -33,7 +34,7 @@ import { nombreEnMotsFr } from '../../i18n/voice/argent/deuxFormes';
 // (CNPS/CNAM, modes de paiement) est identique — le backend est role-agnostique.
 const COLOR_MARCHAND = 'var(--herite-orange)';
 const COLOR_PRODUCTEUR = 'var(--herite-verte)';
-const COLOR_IDENTIFICATEUR = '#9F8170';
+const COLOR_IDENTIFICATEUR = ROLE_COLORS.identificateur;
 const ORG_STYLE: Record<Organisme, { color: string; icon: React.ElementType }> = {
   CNPS: { color: '#2E7D32', icon: Shield },
   CNAM: { color: '#1565C0', icon: HeartPulse },

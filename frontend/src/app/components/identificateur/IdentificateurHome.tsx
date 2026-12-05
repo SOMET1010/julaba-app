@@ -409,20 +409,21 @@ export function IdentificateurHome() {
           type="button"
           aria-label="Ouvrir mon portefeuille KEIWA"
           onClick={() => navigate('/identificateur/keiwa')}
-          className="relative mb-6 flex w-full items-center justify-between rounded-3xl border-2 border-[#9F8170]/30 bg-white p-4 text-left shadow-md"
+          className="relative mb-6 flex w-full items-center justify-between rounded-3xl border-2 border-stone-300 bg-white p-4 text-left shadow-md"
+          style={{ borderColor: ROLE_COLORS.identificateur }}
           whileHover={ctaHover}
           whileTap={ctaTap}
         >
           <span className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#9F8170]/15">
-              <Wallet className="h-6 w-6 text-[#9F8170]" aria-hidden="true" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100">
+              <Wallet className="h-6 w-6 text-stone-600" aria-hidden="true" />
             </span>
             <span>
               <span className="block text-base font-black text-gray-900">Mon portefeuille KEIWA</span>
               <span className="block text-sm text-gray-600">Recharger et payer mes cotisations sociales</span>
             </span>
           </span>
-          <ArrowRight className="h-5 w-5 text-[#9F8170]" aria-hidden="true" />
+          <ArrowRight className="h-5 w-5 text-stone-600" aria-hidden="true" />
         </motion.button>
 
         <motion.div
