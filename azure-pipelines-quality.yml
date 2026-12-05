@@ -1,0 +1,56 @@
+# Pipeline Azure DevOps « julaba-app-quality » — CONTRÔLE QUALITÉ, aucun déploiement.
+# Modèle : maestro-quality (pipeline n° 44, DevOps-ANSUT/PASS-Patrick-Dev).
+# Reprend les étapes de .github/workflows/ci.yml et check.yml, déclenché à la main.
+# `azure-pipelines.yml` (déploiement, désactivé — ADR-0004) n'est pas concerné.
+
+trigger: none
+pr: none
+
+name: julaba-app-quality-$(Date:yyyyMMdd)$(Rev:.r)
+
+pool:
+  vmImage: ubuntu-22.04
+
+variables:
+  - name: CI
+    value: 'true'
+
+jobs:
+  - job: quality
+    displayName: 'Install, NestJS, TypeScript, lint, tests, build, check'
+    timeoutInMinutes: 30
+    steps:
+      - checkout: self
+        clean: true
+
+      - task: NodeTool@0
+        displayName: 'Node.js 22'
+        inputs:
+          versionSpec: '22.x'
+
+      - script: npm ci --no-audit --no-fund
+        displayName: 'Install locked dependencies (npm ci, workspaces)'
+
+      - script: npm run check:nest-versions
+        displayName: 'Cohérence versions NestJS (anti-500)'
+
+      - script: node ci/check-tsc-baseline.mjs
+        displayName: 'TypeScript (gate baseline, cliquet)'
+
+      - script: npm run lint
+        displayName: 'ESLint'
+
+      - script: npm run test:unit -w backend
+        displayName: 'Tests unitaires backend'
+
+      - script: npm run test:ci -w frontend_src
+        displayName: 'Tests frontend (test:ci, 44 maillons)'
+
+      - script: npm run build -w frontend_src
+        displayName: 'Build frontend'
+
+      - script: npm run build -w backend
+        displayName: 'Build backend'
+
+      - script: npm run check
+        displayName: 'Garde-fous anti-spaghetti (npm run check)'
