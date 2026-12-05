@@ -171,3 +171,14 @@ les transactions coopératives associées sont conservées par les APIs existant
   wallet de l'acteur connecté.
 - `npm run typecheck`, `npm run build` backend et le test `modules-pilote`
   passent ; les invariants HTTP nécessitent PostgreSQL (`127.0.0.1:55432`).
+
+## 14. Institution DGE — état courant
+
+- L'espace `/institution` expose maintenant les enrôlements scopés, les groupes
+  (marchés, marchands, producteurs, identificateurs) et les ventes agrégées par
+  acteur en jour/mois/année.
+- Le backend réutilise les transitions/audits d'identification et applique
+  `InstitutionScopeGuard` sur la zone de l'institution. Les admins plateforme
+  conservent leur vue nationale.
+- Une institution ne peut créer que des identificateurs de sa zone, affectés à
+  un marché de cette même zone ; le `marcheId` est vérifié côté serveur.

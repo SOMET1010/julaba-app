@@ -576,6 +576,19 @@ d'exécution, pas comme corrections de code.
 - JULABA ACADEMY décrit maintenant le portefeuille personnel et les cotisations
   sans confondre ce droit financier avec la validation DGE.
 
+### Institution DGE — back-office scopé
+
+- Les comptes `institution` peuvent consulter les enrôlements de leur zone,
+  approuver, demander un complément ou refuser avec motif via les transitions
+  serveur existantes et l'audit associé.
+- Ajout des vues institutionnelles Groupes & marchés, Enrôlements DGE et
+  Ventes par acteur (jour/mois/année). Les listes marchés, marchands,
+  producteurs et identificateurs sont filtrées par le périmètre de l'institution.
+- La création back-office d'un identificateur est autorisée pour une institution
+  uniquement avec `zoneId` égal à sa zone et `marcheId` appartenant à cette zone.
+- Vérifications DGE : 4 suites, 18 tests d'invariants passés ; build backend et
+  typecheck frontend passés.
+
 ## Historique antérieur
 
 Voir `git log` pour le détail des 780 commits (780 commits au total, ~51% signés Claude, contributeurs : Claude 396 / PATRICK 198 / SOMET1010 132 / claude[bot] 35 / Pascal Somet 14 / ABOA AKOUN BERNARD 3).

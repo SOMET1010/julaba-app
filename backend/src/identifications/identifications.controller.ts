@@ -6,6 +6,8 @@ import { DataSource } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { InstitutionScopeGuard } from '../institutions/guards/institution-scope.guard';
+import { RequireInstitutionModule } from '../institutions/decorators/institution-required-module.decorator';
 import { Identification } from './identification.entity';
 import { Repository } from 'typeorm';
 import { FeedbakSmsService } from '../feedbak-sms/feedbak-sms.service';
@@ -19,7 +21,8 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { aPermissionBO } from '../auth/bo-autorisation';
 import { exigerTransitionStatut } from './statuts-identification';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, InstitutionScopeGuard)
+@RequireInstitutionModule('acteurs')
 @SkipThrottle()
 @Controller('identifications')
 export class IdentificationsController {
@@ -32,6 +35,13 @@ export class IdentificationsController {
     private readonly notificationsService: NotificationsService,
     private readonly activationService: ActivationService,
   ) {}
+
+  private zoneInstitution(req: any): string | null {
+    if (req.user?.role !== 'institution') return null;
+    const zoneId = req.institutionScope?.zoneId;
+    if (!zoneId) throw new ForbiddenException('Périmètre institutionnel non configuré');
+    return String(zoneId);
+  }
 
 
   @Get('geo')
@@ -56,7 +66,8 @@ export class IdentificationsController {
     // SCOPÉ À SA ZONE : il ne voit la carte que des dossiers de SA zone
     // (fail-closed : sans zone affectée, il ne voit que les siens — aucun).
     const zoneGZ = user?.role === 'gestionnaire_zone' ? (user?.zoneId ?? null) : null;
-    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national'].includes(user?.role) || !!zoneGZ;
+    const zoneInstitution = this.zoneInstitution(req);
+    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national', 'institution'].includes(user?.role) || !!zoneGZ;
     const conditions: string[] = ['i.latitude IS NOT NULL', 'i.longitude IS NOT NULL'];
     const params: unknown[] = [];
     let p = 1;
@@ -64,9 +75,9 @@ export class IdentificationsController {
       conditions.push(`i.identificateur_id = $${p}`);
       params.push(String(user.id));
       p += 1;
-    } else if (zoneGZ) {
+    } else if (zoneGZ || zoneInstitution) {
       conditions.push(`i.zone_id::text = $${p}`);
-      params.push(String(zoneGZ));
+      params.push(String(zoneGZ || zoneInstitution));
       p += 1;
     }
     if (filters.region) {
@@ -111,9 +122,11 @@ export class IdentificationsController {
     // et sa liste d'enrôlements à traiter était VIDE. Fail-closed : sans zone
     // affectée, la liste reste vide plutôt que de lui donner tout le pays.
     const zoneGZ = user?.role === 'gestionnaire_zone' ? (user?.zoneId ?? null) : null;
-    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national'].includes(user?.role) || !!zoneGZ;
+    const zoneInstitution = this.zoneInstitution(req);
+    const zoneScope = zoneGZ || zoneInstitution;
+    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national', 'institution'].includes(user?.role) || !!zoneScope;
     if (isAdmin) {
-      const filtreZone = zoneGZ ? `WHERE i.zone_id::text = $3::text` : '';
+      const filtreZone = zoneScope ? `WHERE i.zone_id::text = $3::text` : '';
       // IDENT-11 (20/10/2026) : JOIN sur l'ACTEUR (l'utilisateur enrôlé) — la
       // liste embarque téléphone/photo/activité/marché du dossier. Avant : le
       // front re-consultait GET /users/:id pour CHAQUE dossier (N+1 rejoué par
@@ -133,7 +146,7 @@ export class IdentificationsController {
         ${filtreZone}
         ORDER BY i.created_at DESC
         LIMIT $1 OFFSET $2
-      `, zoneGZ ? [limit, skip, String(zoneGZ)] : [limit, skip]);
+      `, zoneScope ? [limit, skip, String(zoneScope)] : [limit, skip]);
       const total = rows.length > 0 ? parseInt(rows[0].total_count) : 0;
       const data = rows.map(({ total_count, ...r }: any) => r);
       return { data, meta: buildMeta(page, limit, total) };
@@ -162,9 +175,13 @@ export class IdentificationsController {
   @Get(':id')
   async findOne(@Param('id') id: string, @Request() req: any) {
     const user = req.user;
-    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national'].includes(user?.role);
+    const zoneInstitution = this.zoneInstitution(req);
+    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national', 'institution'].includes(user?.role);
     const identification = await this.repo.findOne({ where: { id } });
     if (!identification) throw new NotFoundException('Identification introuvable');
+    if (zoneInstitution && String((identification as any).zone_id ?? '') !== zoneInstitution) {
+      throw new ForbiddenException('Dossier hors périmètre institutionnel');
+    }
     // IDENT-01 : un gestionnaire de zone lit le dossier SI et SEULEMENT s'il
     // est de sa zone (scopage identique au GET de liste).
     const dansSaZoneGZ = user?.role === 'gestionnaire_zone'
@@ -561,9 +578,13 @@ export class IdentificationsController {
   @Patch(':id')
   async update(@Param('id') id: string, @Body() body: any, @Request() req: any) {
     const user = req.user;
-    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national'].includes(user?.role);
+    const zoneInstitution = this.zoneInstitution(req);
+    const isAdmin = ['admin_general', 'super_admin', 'operateur_terrain', 'admin_national', 'institution'].includes(user?.role);
     const existing = await this.repo.findOne({ where: { id } });
     if (!existing) throw new NotFoundException('Identification introuvable');
+    if (zoneInstitution && String((existing as any).zone_id ?? '') !== zoneInstitution) {
+      throw new ForbiddenException('Dossier hors périmètre institutionnel');
+    }
     const estProprietaire = String(existing.identificateur_id) === String(user?.id);
     // IDENT-01 / DGE-12 : le gestionnaire de zone passe la porte d'entrée
     // SCOPÉ À SA ZONE uniquement. La validation elle-même reste ensuite régie
@@ -588,7 +609,7 @@ export class IdentificationsController {
     // La permission seule ne suffit pas : une configuration BO accidentelle
     // ne doit jamais transformer un identificateur/opérateur en valideur. La
     // décision reste réservée aux rôles DGE, puis à leur permission serveur.
-    const estDGE = ['super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone'].includes(user?.role);
+    const estDGE = ['super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone', 'institution'].includes(user?.role);
     const peutValider = estDGE && aPermissionBO(user, 'enrolement.validate');
 
     // Un identificateur peut créer, soumettre et consulter ses dossiers. Il

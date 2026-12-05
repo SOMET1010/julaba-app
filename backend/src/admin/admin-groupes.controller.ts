@@ -1,9 +1,11 @@
-import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, Query, Request, UseGuards } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { InstitutionScopeGuard } from '../institutions/guards/institution-scope.guard';
+import { RequireInstitutionModule } from '../institutions/decorators/institution-required-module.decorator';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,11 +27,19 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Lecture seule, sanitisation des colonnes sensibles (jamais de
  * password_hash dans une liste).
  */
-@Roles('ADMIN')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'institution')
+@UseGuards(JwtAuthGuard, RolesGuard, InstitutionScopeGuard)
+@RequireInstitutionModule('acteurs')
 @Controller('admin/groupes')
 export class AdminGroupesController {
   constructor(@InjectDataSource() private dataSource: DataSource) {}
+
+  private zoneInstitution(@Request() req: any): string | null {
+    if (req.user?.role !== 'institution') return null;
+    const zoneId = req.institutionScope?.zoneId;
+    if (!zoneId) throw new ForbiddenException('Périmètre institutionnel non configuré');
+    return String(zoneId);
+  }
 
   private exigerUuid(valeur: string | undefined, nom: string): string {
     if (!valeur || !UUID_RE.test(valeur)) {
@@ -38,39 +48,68 @@ export class AdminGroupesController {
     return valeur;
   }
 
+  @Get('cooperatives')
+  async cooperatives(@Request() req: any) {
+    const zoneId = this.zoneInstitution(req);
+    const params: unknown[] = [];
+    const where = zoneId ? `WHERE c.zone_id::text = $1` : '';
+    if (zoneId) params.push(zoneId);
+    const rows = await this.dataSource.query(
+      `SELECT c.id::text, c.nom, c.region, c.commune, c.zone_id::text AS zone_id,
+              z.nom AS zone_nom,
+              COUNT(cm.id)::int AS membres_count
+         FROM cooperatives c
+         LEFT JOIN zones z ON z.id::text = c.zone_id::text
+         LEFT JOIN cooperative_membres cm ON cm.cooperative_id::text = c.id::text AND cm.actif = true
+         ${where}
+        GROUP BY c.id, z.nom
+        ORDER BY c.nom ASC`,
+      params,
+    );
+    return { data: rows, total: rows.length };
+  }
+
   @Get('marches')
-  async marchesParCooperative(@Query('cooperative_id') cooperativeId?: string) {
+  async marchesParCooperative(@Query('cooperative_id') cooperativeId?: string, @Request() req?: any) {
     const id = this.exigerUuid(cooperativeId, 'cooperative_id');
+    const zoneId = this.zoneInstitution(req);
+    const scope = zoneId ? 'AND c.zone_id::text = $2' : '';
     const rows = await this.dataSource.query(
       `SELECT m.id::text, m.nom, m.type, m.commune, m.statut, m.actif,
               m.latitude, m.longitude, m.cooperative_id::text,
               c.nom AS cooperative_nom
          FROM marches m
          LEFT JOIN cooperatives c ON c.id::text = m.cooperative_id::text
-        WHERE m.cooperative_id::text = $1
-        ORDER BY m.nom ASC`,
-      [id],
+         WHERE m.cooperative_id::text = $1 ${scope}
+         ORDER BY m.nom ASC`,
+      zoneId ? [id, zoneId] : [id],
     );
     return { data: rows, total: rows.length };
   }
 
   @Get('membres')
-  async membresParCooperative(@Query('cooperative_id') cooperativeId?: string, @Query('role') role?: string) {
+  async membresParCooperative(@Query('cooperative_id') cooperativeId?: string, @Query('role') role?: string, @Request() req?: any) {
     const id = this.exigerUuid(cooperativeId, 'cooperative_id');
+    const zoneId = this.zoneInstitution(req);
     const rolesOk = ['marchand', 'producteur', 'cooperateur'];
     const conditions: string[] = ['cm.cooperative_id::text = $1', 'cm.actif = true'];
     const params: unknown[] = [id];
+    if (zoneId) {
+      conditions.push('c.zone_id::text = $2');
+      params.push(zoneId);
+    }
     if (role) {
       if (!rolesOk.includes(role)) throw new BadRequestException('role invalide');
-      conditions.push('u.role = $2');
+      conditions.push(`u.role = $${params.length + 1}`);
       params.push(role);
     }
     const rows = await this.dataSource.query(
       `SELECT cm.id::text AS adhesion_id, cm.statut AS statut_adhesion, cm.role AS role_membre,
               cm.date_adhesion, cm.cotisation_payee,
               u.id::text AS membre_id, u.first_name, u.last_name, u.phone, u.role, u.region
-         FROM cooperative_membres cm
-         JOIN users u ON u.id::text = cm.membre_id::text
+          FROM cooperative_membres cm
+          JOIN cooperatives c ON c.id::text = cm.cooperative_id::text
+          JOIN users u ON u.id::text = cm.membre_id::text
         WHERE ${conditions.join(' AND ')}
         ORDER BY cm.date_adhesion ASC NULLS LAST, u.last_name ASC`,
       params,
@@ -79,7 +118,12 @@ export class AdminGroupesController {
   }
 
   @Get('identificateurs')
-  async identificateursParZoneMarche(@Query('zone_id') zoneId?: string, @Query('marche_id') marcheId?: string) {
+  async identificateursParZoneMarche(@Query('zone_id') zoneId?: string, @Query('marche_id') marcheId?: string, @Request() req?: any) {
+    const zoneInstitution = this.zoneInstitution(req);
+    if (zoneInstitution && zoneId && zoneId !== zoneInstitution) {
+      throw new ForbiddenException('Zone hors périmètre institutionnel');
+    }
+    zoneId = zoneInstitution || zoneId;
     const conditions: string[] = ["u.role = 'identificateur'"];
     const params: unknown[] = [];
     let p = 1;
@@ -111,17 +155,20 @@ export class AdminGroupesController {
   }
 
   @Get('producteurs')
-  async producteursParCooperative(@Query('cooperative_id') cooperativeId?: string) {
+  async producteursParCooperative(@Query('cooperative_id') cooperativeId?: string, @Request() req?: any) {
     const id = this.exigerUuid(cooperativeId, 'cooperative_id');
+    const zoneId = this.zoneInstitution(req);
+    const scope = zoneId ? 'AND c.zone_id::text = $2' : '';
     const rows = await this.dataSource.query(
       `SELECT u.id::text AS membre_id, u.first_name, u.last_name, u.phone, u.region,
               cm.date_adhesion, cm.cotisation_payee,
               (SELECT COUNT(*) FROM recoltes r WHERE r.user_id::text = u.id::text) AS recoltes
-         FROM cooperative_membres cm
-         JOIN users u ON u.id::text = cm.membre_id::text
-        WHERE cm.cooperative_id::text = $1 AND cm.actif = true AND u.role = 'producteur'
-        ORDER BY u.last_name ASC`,
-      [id],
+          FROM cooperative_membres cm
+          JOIN cooperatives c ON c.id::text = cm.cooperative_id::text
+          JOIN users u ON u.id::text = cm.membre_id::text
+         WHERE cm.cooperative_id::text = $1 AND cm.actif = true AND u.role = 'producteur' ${scope}
+         ORDER BY u.last_name ASC`,
+      zoneId ? [id, zoneId] : [id],
     );
     return { data: rows, total: rows.length };
   }

@@ -16,10 +16,12 @@ import { NotificationsModule } from '../notifications/notifications.module';
 // dépend lui-même de UsersModule → importer AuthModule ici créerait un cycle.
 // ActivationModule est autonome (P0.0, cf. activation.module.ts).
 import { ActivationModule } from '../auth/activation.module';
+import { Institution } from '../institutions/institution.entity';
+import { InstitutionScopeGuard } from '../institutions/guards/institution-scope.guard';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Identification, MarchandSousProfilHistorique]),
+    TypeOrmModule.forFeature([User, Identification, MarchandSousProfilHistorique, Institution]),
     FeedbakSmsModule,
     AuditModule,
     NotificationsModule,
@@ -36,6 +38,7 @@ import { ActivationModule } from '../auth/activation.module';
     // l'environnement à l'init) — on le fournit ici plutôt que d'importer
     // AuthModule, qui créerait un cycle avec UsersModule.
     PinCryptoService,
+    InstitutionScopeGuard,
   ],
   exports: [
     UsersService,

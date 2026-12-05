@@ -128,6 +128,14 @@
 - Reste à exécuter sur environnement équipé : invariants HTTP avec PostgreSQL
   et recette navigateur du wallet/protection sociale.
 
+### Lot courant — Institution DGE
+
+- Enrôlements, décisions DGE, listes par coopérative/zone/marché et ventes
+  agrégées sont implémentés sous `/institution`.
+- Création institutionnelle d'identificateur contrôlée par `zoneId` et
+  `marcheId` côté serveur.
+- Invariants DGE ciblés : verts ; une recette navigateur reste à effectuer.
+
 - **Back** : En attente feature
 - **Front** : Corriger BUG-005/006/007 des lots UX
 - **DevOps** : Trancher cible de prod (Render vs OVH vs Azure)

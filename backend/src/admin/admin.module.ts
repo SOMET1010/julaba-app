@@ -12,15 +12,17 @@ import { AuditLog } from '../audit-rest/audit-log.entity';
 import { WalletsModule } from '../wallets/wallets.module';
 import { FeedbakSmsModule } from '../feedbak-sms/feedbak-sms.module';
 import { VoiceModule } from '../voice/voice.module';
+import { Institution } from '../institutions/institution.entity';
+import { InstitutionScopeGuard } from '../institutions/guards/institution-scope.guard';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Cooperative, AuditLog]),
+    TypeOrmModule.forFeature([User, Cooperative, AuditLog, Institution]),
     WalletsModule,
     FeedbakSmsModule,
     VoiceModule,
   ],
   controllers: [AdminController, AdminAnalyticsController, AdminGroupesController, AdminWalletsController],
-  providers: [AdminService, AdminWalletsService],
+  providers: [AdminService, AdminWalletsService, InstitutionScopeGuard],
 })
 export class AdminModule {}

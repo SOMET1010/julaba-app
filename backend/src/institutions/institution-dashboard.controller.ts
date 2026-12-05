@@ -1,6 +1,7 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { Controller, Get, Query, UseGuards, BadRequestException } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, SelectQueryBuilder } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -70,6 +71,8 @@ export class InstitutionDashboardController {
     private usersRepo: Repository<User>,
     @InjectRepository(CaisseTransaction)
     private ventesRepo: Repository<CaisseTransaction>,
+    @InjectDataSource()
+    private dataSource: DataSource,
   ) {}
 
   private acteursDuPerimetre(user: User, scope?: InstitutionScope): Promise<User[]> {
@@ -311,5 +314,68 @@ export class InstitutionDashboardController {
       created_at: t.created_at,
     }));
     return { data, total: data.length };
+  }
+
+  @Get('enrolements')
+  @RequireInstitutionModule('acteurs')
+  async getEnrolements(@CurrentUser() user: User, @CurrentInstitutionScope() scope?: InstitutionScope, @Query('statut') statut?: string) {
+    const allowed = ['brouillon', 'en_attente', 'complement', 'approuve', 'rejete'];
+    if (statut && !allowed.includes(statut)) throw new BadRequestException('statut invalide');
+    const params: unknown[] = [];
+    const conditions = statut ? ['i.statut = $1'] : [];
+    if (statut) params.push(statut);
+    if (user.role === 'institution') {
+      conditions.push(`COALESCE(i.zone_id::text, a.zone_id::text) = $${params.length + 1}`);
+      params.push(String(scope!.zoneId));
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const rows = await this.dataSource.query(
+      `SELECT i.id::text, i.statut, i.type_acteur, i.created_at, i.updated_at,
+              i.zone_id::text AS zone_id, i.acteur_id::text,
+              COALESCE(NULLIF(i.acteur_nom, ''), TRIM(CONCAT(a.first_name, ' ', a.last_name))) AS acteur_nom,
+              a.phone AS acteur_telephone, a.region, a.commune,
+              TRIM(CONCAT(COALESCE(ident.first_name, ''), ' ', COALESCE(ident.last_name, ''))) AS identificateur_nom
+         FROM identifications i
+         LEFT JOIN users a ON a.id::text = i.acteur_id::text
+         LEFT JOIN users ident ON ident.id::text = i.identificateur_id::text
+         ${where}
+        ORDER BY i.created_at DESC
+        LIMIT 5000`,
+      params,
+    );
+    const stats = allowed.reduce<Record<string, number>>((acc, key) => {
+      acc[key] = rows.filter((row: any) => row.statut === key).length;
+      return acc;
+    }, {});
+    return { data: rows, total: rows.length, stats };
+  }
+
+  @Get('ventes-par-acteur')
+  @RequireInstitutionModule('transactions')
+  async getVentesParActeur(@CurrentUser() user: User, @CurrentInstitutionScope() scope?: InstitutionScope, @Query('bucket') bucket = 'jour') {
+    const buckets: Record<string, string> = { jour: 'day', mois: 'month', annee: 'year' };
+    const datePart = buckets[bucket];
+    if (!datePart) throw new BadRequestException('bucket doit être jour, mois ou annee');
+    const params: unknown[] = [];
+    let scopeSql = '';
+    if (user.role === 'institution') {
+      scopeSql = 'AND u.zone_id::text = $1';
+      params.push(String(scope!.zoneId));
+    }
+    const rows = await this.dataSource.query(
+      `SELECT t.user_id::text AS acteur_id,
+              TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS acteur_nom,
+              u.role AS acteur_type,
+              date_trunc('${datePart}', t.created_at)::date AS periode,
+              COUNT(*)::int AS ventes,
+              COALESCE(SUM(t.montant), 0)::float AS volume_total
+         FROM caisse_transactions t
+         JOIN users u ON u.id::text = t.user_id::text
+        WHERE t.type = 'vente' AND t.statut <> 'annulee' ${scopeSql}
+        GROUP BY t.user_id, u.first_name, u.last_name, u.role, date_trunc('${datePart}', t.created_at)
+        ORDER BY periode DESC, acteur_nom ASC`,
+      params,
+    );
+    return { data: rows, total: rows.length, bucket };
   }
 }

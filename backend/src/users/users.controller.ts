@@ -25,6 +25,8 @@ import { CreateBackofficeUserDto } from './dto/create-backoffice-user.dto';
 import { CreateBackofficeAccountDto, CREATABLE_BO_ACCOUNT_ROLES } from './dto/create-backoffice-account.dto';
 import { UpdateSousProfilMarchandDto } from './dto/update-sous-profil-marchand.dto';
 import { RejectAdminUserDto } from './dto/reject-admin-user.dto';
+import { InstitutionScopeGuard } from '../institutions/guards/institution-scope.guard';
+import { RequireInstitutionModule } from '../institutions/decorators/institution-required-module.decorator';
 
 @UseGuards(JwtAuthGuard)
 @SkipThrottle()
@@ -257,8 +259,9 @@ export class UsersController {
   }
 
   @Post('backoffice/create')
-  @UseGuards(RolesGuard)
-  @Roles('super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone')
+  @UseGuards(RolesGuard, InstitutionScopeGuard)
+  @RequireInstitutionModule('acteurs')
+  @Roles('super_admin', 'admin_general', 'admin_national', 'gestionnaire_zone', 'institution')
   async createBackofficeUser(
     @Body() dto: CreateBackofficeUserDto,
     @Request() req: any,
@@ -266,9 +269,12 @@ export class UsersController {
     const ip = Array.isArray(req.headers['x-forwarded-for'])
       ? req.headers['x-forwarded-for'][0]
       : req.headers['x-forwarded-for'] || req.ip;
+    const zoneId = req.user.role === 'institution'
+      ? req.institutionScope?.zoneId
+      : req.user.zoneId;
     return this.backofficeUsersService.createUser(
       dto,
-      { id: req.user.id, role: req.user.role, zoneId: req.user.zoneId },
+      { id: req.user.id, role: req.user.role, zoneId },
       typeof ip === 'string' ? ip : undefined,
     );
   }

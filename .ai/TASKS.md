@@ -131,6 +131,14 @@ Revue indépendante du code après `060c333` : les corrections UX-1 et une parti
 - ✅ Mettre à jour Academy, les invariants concernés et la documentation métier.
 - ⚠️ Recette HTTP/PostgreSQL à rejouer dès qu'une base de test est disponible.
 
+## Lot Institution DGE — livré dans le workspace
+
+- ✅ Ajouter les écrans institutionnels enrôlements, groupes/marchés et ventes
+  par acteur avec agrégations jour/mois/année.
+- ✅ Scoper les listes, décisions et créations d'identificateurs à la zone de
+  l'institution ; vérifier le marché côté serveur.
+- ✅ Rejouer les invariants DGE existants : 4 suites, 18 tests verts.
+
 ## Règle de validation finale
 
 Aucune tâche ne peut être marquée TERMINÉE sans :

@@ -65,6 +65,18 @@
 - Historique des cotisations CNPS/CNAM et formation JULABA ACADEMY sur
   l'identification, la qualité des dossiers et les outils numériques.
 
+### Institution DGE — Back Office
+- Connexion à un espace d'administration institutionnel, avec périmètre
+  strictement limité à la zone affectée et aux modules autorisés.
+- Statistiques d'enrôlement et traitement des dossiers en attente : approbation,
+  demande de complément ou refus motivé, chaque décision étant auditée.
+- Historique des ventes par acteur avec agrégation journalière, mensuelle et
+  annuelle.
+- Consultation des marchés par coopérative, des marchands par coopérative,
+  des producteurs par coopérative et des identificateurs par zone/marché.
+- Création d'un identificateur uniquement dans la zone institutionnelle et avec
+  un `marcheId` appartenant à cette zone.
+
 ### Marchands par sous-profil
 - **Demi-grossiste** : caisse de négoce, stock, expression des besoins, marché
   des offres grossiste, achat et suivi des demandes d'approvisionnement.

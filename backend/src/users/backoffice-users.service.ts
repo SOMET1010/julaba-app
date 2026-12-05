@@ -81,11 +81,18 @@ export class BackofficeUsersService {
       UserRole.ADMIN_GENERAL,
       UserRole.ADMIN_NATIONAL,
       UserRole.GESTIONNAIRE_ZONE,
+      UserRole.INSTITUTION,
     ];
 
     if (!CREATOR_ROLES_ALLOWED.includes(creator.role as UserRole)) {
       throw new ForbiddenException(
         'Vous n\'êtes pas autorisé à créer des utilisateurs depuis le back-office',
+      );
+    }
+
+    if (creator.role === UserRole.INSTITUTION && dto.role !== UserRole.IDENTIFICATEUR) {
+      throw new ForbiddenException(
+        'Une institution DGE ne peut créer que des identificateurs',
       );
     }
 
@@ -129,6 +136,25 @@ export class BackofficeUsersService {
         throw new ForbiddenException(
           'Vous ne pouvez créer que dans votre zone assignée',
         );
+      }
+    }
+
+    if (creator.role === UserRole.INSTITUTION) {
+      if (!creator.zoneId) {
+        throw new ForbiddenException('Votre institution n\'est associée à aucune zone');
+      }
+      if (dto.zoneId !== creator.zoneId) {
+        throw new ForbiddenException('Vous ne pouvez créer que dans votre zone institutionnelle');
+      }
+      if (!dto.marcheId) {
+        throw new BadRequestException('marcheId obligatoire pour affecter un identificateur');
+      }
+      const marche = await this.dataSource.query(
+        `SELECT id FROM marches WHERE id = $1::uuid AND zone_id = $2::uuid LIMIT 1`,
+        [dto.marcheId, creator.zoneId],
+      );
+      if (marche.length === 0) {
+        throw new ForbiddenException('Le marché ne relève pas de votre zone institutionnelle');
       }
     }
 

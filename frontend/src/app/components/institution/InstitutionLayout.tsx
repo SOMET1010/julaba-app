@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Home, Users, BarChart3, Eye, FileText, User,
+  Home, Users, BarChart3, Eye, FileText, User, FileCheck2, Network,
   Lock, ShieldOff,
 } from 'lucide-react';
 import { useInstitutionAccess } from '../../contexts/InstitutionAccessContext';
@@ -24,7 +24,10 @@ const PRIMARY_COLOR = '#712864';
 const ALL_NAV_ITEMS = [
   { label: 'Accueil', path: '/institution', icon: Home, module: 'dashboard' as keyof ModuleAcces, exact: true },
   { label: 'Acteurs', path: '/institution/acteurs', icon: Users, module: 'acteurs' as keyof ModuleAcces },
+  { label: 'Enrôlements DGE', path: '/institution/enrolements', icon: FileCheck2, module: 'acteurs' as keyof ModuleAcces },
+  { label: 'Groupes & marchés', path: '/institution/groupes', icon: Network, module: 'acteurs' as keyof ModuleAcces },
   { label: 'Supervision', path: '/institution/supervision', icon: Eye, module: 'acteurs' as keyof ModuleAcces },
+  { label: 'Ventes par acteur', path: '/institution/ventes-acteurs', icon: BarChart3, module: 'transactions' as keyof ModuleAcces },
   { label: 'Analytics', path: '/institution/analytics', icon: BarChart3, module: 'dashboard' as keyof ModuleAcces },
   { label: 'Audit', path: '/institution/audit-trail', icon: FileText, module: 'audit' as keyof ModuleAcces },
   { label: 'Moi', path: '/institution/profil', icon: User, module: null },
