@@ -35,7 +35,6 @@ export function BottomBar({ role, onMicClick }: BottomBarProps) {
   // Il devient un bouton rond flottant au-dessus de la barre (audit
   // accueil/profil), visuellement distinct de la navigation.
   const isB2B = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(appUser.sousProfilMarchand || '');
-  const isGrossiste = appUser?.role === 'marchand' && appUser.sousProfilMarchand === 'grossiste';
   const isMarchandActor = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste', 'detaillant'].includes(appUser.sousProfilMarchand || '');
   const baseItems = roleConfig.bottomBar.items;
   const merchantItems = isMarchandActor
@@ -45,11 +44,10 @@ export function BottomBar({ role, onMicClick }: BottomBarProps) {
     ...merchantItems,
     ...(isB2B ? [
       { label: 'Marché', path: '/marchand/marche', icon: 'Store' },
-      ...(!isGrossiste ? [{ label: 'Besoins', path: '/marchand/besoins', icon: 'Package' }] : []),
-      ...(!isGrossiste && !merchantItems.some(item => item.path === '/marchand/commandes') ? [{ label: 'Commandes', path: '/marchand/commandes', icon: 'ShoppingBag' }] : []),
+      // Besoins, Marché et Commandes sont des cartes d'accueil B2B.
     ] : []),
     ...(isMarchandActor ? [{ label: 'Moi', path: '/marchand/profil', icon: 'User' }] : []),
-  ].filter((item, index, all) => all.findIndex(candidate => candidate.path === item.path) === index && !(isGrossiste && item.path === '/marchand/commandes') && !cheminMasque(item.path, undefined, appUser?.sousProfilMarchand));
+  ].filter((item, index, all) => all.findIndex(candidate => candidate.path === item.path) === index && !(isB2B && ['/marchand/commandes', '/marchand/besoins'].includes(item.path)) && !cheminMasque(item.path, undefined, appUser?.sousProfilMarchand));
   const tabs = configItems.map(item => ({
     id: item.path.split('/').pop() || 'home',
     label: item.label,

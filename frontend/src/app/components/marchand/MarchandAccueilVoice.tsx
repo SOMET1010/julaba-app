@@ -82,7 +82,6 @@ function MarchandAccueilVoiceInner() {
   const caisseAffichable = etatCaisse.type === 'connue' || etatCaisse.type === 'partielle';
   const prenom = user?.firstName || user?.prenoms || user?.prenom || user?.nom || '';
   const isB2B = user?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(user.sousProfilMarchand || '');
-  const isGrossiste = user?.role === 'marchand' && user.sousProfilMarchand === 'grossiste';
   // Le nom qu'elle a choisi dans sa fiche, sinon son prénom seul (voir
   // utils/appellation) : un marchand était accueilli par « Bonjour Maman ».
   const accueil = salutation((user as { appellation?: string } | undefined)?.appellation, prenom);
@@ -263,10 +262,8 @@ function MarchandAccueilVoiceInner() {
     { icon: svg(<><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="9"/><line x1="18" y1="20" x2="18" y2="4"/></>), label: 'Mes ventes',   go: () => navigate('/marchand/resume-caisse'), teinte: 'var(--caisse-vert-fonce)' },
     ...(isB2B ? [
       { icon: svg(<><path d="M3 7h18v13H3z"/><path d="M7 7V4h10v3M7 12h10M7 16h6"/></>), label: 'Besoins', go: () => navigate('/marchand/besoins'), teinte: 'var(--commerce-action)' },
-      ...(isGrossiste ? [
-        { icon: svg(<><path d="M3 10 12 3l9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>), label: 'Marché', go: () => navigate('/marchand/marche'), teinte: 'var(--caisse-vert)' },
-        { icon: svg(<><path d="M6 2h12l3 5v13H3V7z"/><path d="M3 7h18M8 11h8M8 15h5"/></>), label: 'Commandes', go: () => navigate('/marchand/commandes'), teinte: 'var(--commerce-action)' },
-      ] : []),
+      { icon: svg(<><path d="M3 10 12 3l9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>), label: 'Marché', go: () => navigate('/marchand/marche'), teinte: 'var(--caisse-vert)' },
+      { icon: svg(<><path d="M6 2h12l3 5v13H3V7z"/><path d="M3 7h18M8 11h8M8 15h5"/></>), label: 'Commandes', go: () => navigate('/marchand/commandes'), teinte: 'var(--commerce-action)' },
     ] : []),
     // « MES VENTES » OUVRE LE RÉSUMÉ DU JOUR, PAS LA LISTE — 24/09/2026.
     //
