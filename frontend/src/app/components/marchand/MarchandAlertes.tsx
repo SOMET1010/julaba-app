@@ -287,7 +287,7 @@ export function MarchandAlertes() {
           // Le marché virtuel paie (keiwa, mobile money) : hors pilote, il est
           // masqué hors drapeau. L'alerte reste — elle dit vrai — mais sans
           // bouton qui rebondirait sur l'accueil (config/modulesPilote.ts).
-          ...(cheminMasque('/marchand/marche') ? {} : {
+          ...(cheminMasque('/marchand/marche', undefined, user?.sousProfilMarchand as 'grossiste' | 'demi_grossiste' | 'detaillant' | null | undefined) ? {} : {
             actionLabel: 'Voir le marché',
             onAction: () => navigate('/marchand/marche'),
           }),

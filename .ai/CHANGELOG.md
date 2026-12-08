@@ -18,6 +18,30 @@
 - Reste : migration versionnée de `grossiste_besoins` et recette PostgreSQL de
   persistance, doublons, relations et timestamps.
 
+### Correctif — Parcours B2B semi-grossiste/grossiste (2026-12-08)
+
+- Le sous-profil `demi_grossiste` dispose maintenant d'un écran
+  `/marchand/besoins` pour exprimer ses besoins aux grossistes, avec persistance
+  et statut de consolidation.
+- Le flux grossiste agrège ces demandes dédiées avec ses besoins propres ; la
+  consolidation met à jour les deux sources sans ouvrir le flux au détaillant.
+- Les routes marché virtuel et commandes sont branchées dans la navigation des
+  seuls sous-profils B2B, même hors drapeau global de pilote ; le détaillant
+  reste redirigé et refusé côté backend.
+- Vérifications : typecheck frontend, build backend/frontend, tests de garde
+  modules et 29 invariants commandes/paiement/traçabilité réussis.
+
+### Migration — Besoins B2B (2026-12-08)
+
+- Ajout de `1782500000000-BesoinsB2B` pour versionner `grossiste_besoins` et
+  `semi_grossiste_besoins`, avec index propriétaire/statut et index de file de
+  consolidation.
+- Ajout des entités miroir `GrossisteBesoin` et `SemiGrossisteBesoin` afin que
+  les bases neuves construites par `synchronize` disposent du même schéma.
+- Test isolé migration : `up` crée les deux tables et trois index, `down` les
+  supprime, puis `up` les recrée. La chaîne historique complète reste bloquée
+  localement par `P0ActivationEnrolement` avant cette migration.
+
 ### Ajouté — Consolidation des besoins coopérative (2026-12-04)
 
 - L'onglet « Besoins membres » affiche désormais l'agrégation par produit et

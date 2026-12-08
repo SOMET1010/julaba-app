@@ -39,17 +39,23 @@
 
 Les parcours d'approvisionnement des sous-profils marchands sont désormais
 ouverts dans les builds locaux et de production. Le demi-grossiste accède au
-marché des offres de grossistes et au suivi des commandes. Le grossiste dispose
-en plus de la consolidation des besoins des semi-grossistes et de ses besoins
-propres via `/marchand/besoins-grossiste`, puis peut approvisionner les
+marché des offres de grossistes, à l'expression de besoins via `/marchand/besoins`
+et au suivi des commandes. Le grossiste dispose en plus de la consolidation des
+besoins des semi-grossistes et de ses besoins propres via `/marchand/besoins`,
+puis peut approvisionner les
 coopératives et producteurs depuis le marché virtuel. La caisse de négoce,
 les ventes vers les semi-grossistes, l'historique, la clôture, KEIWA, les
 cotisations sociales et Academy réutilisent les parcours existants.
 
 La consolidation grossiste est servie par les routes authentifiées
 `/cooperatives/besoins/grossiste*`. Les besoins propres sont persistés dans la
-table `grossiste_besoins`, créée idempotemment par le contrôleur en attendant
-la convergence complète des migrations.
+table `grossiste_besoins`, formalisée avec `semi_grossiste_besoins` par la
+migration `1782500000000-BesoinsB2B`. Les gardes `IF NOT EXISTS` du contrôleur
+restent un filet de compatibilité pour les environnements qui n'ont pas encore
+activé `DB_MIGRATIONS_RUN`.
+Les demandes semi-grossistes sont persistées dans `semi_grossiste_besoins` et
+exposées par `/cooperatives/besoins/semi-grossiste`; la navigation B2B est
+profile-aware et ne réintroduit pas ces modules chez le détaillant.
 
 Le parcours coopérative expose dans « Commandes » la consolidation des besoins
 des membres et le workflow marché producteur: commande formalisée, confirmation,

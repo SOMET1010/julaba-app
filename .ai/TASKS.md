@@ -8,6 +8,7 @@
 |---|---|---|---|---|---|
 | GROSSISTE-001 | Approvisionnement | Ouvrir le marché et le suivi aux sous-profils marchands selon le circuit fournisseur | Fullstack | **TERMINÉ** — routes et filtres serveur existants activés dans les builds applicatifs | P0 |
 | GROSSISTE-002 | Approvisionnement | Consolider les besoins des demi-grossistes et les besoins propres du grossiste | Fullstack | **TERMINÉ** — page `/marchand/besoins-grossiste` + endpoints dédiés | P0 |
+| GROSSISTE-004 | Approvisionnement B2B | Exprimer les besoins du demi-grossiste, ouvrir marché/commandes aux seuls B2B et tracer le suivi | Fullstack | **TERMINÉ** — `/marchand/besoins`, routes serveur et navigation profile-aware | P0 |
 | GROSSISTE-003 | Négoce | Permettre la caisse de négoce et les ventes grossiste vers semi-grossistes | Caisse / Front | **TERMINÉ** — mécanisme POS existant réutilisé pour `grossiste` | P1 |
 | COOP-001 | Approvisionnement | Afficher la consolidation des besoins membres et permettre sa validation par le président | Front | **TERMINÉ** — résumé agrégé et action `/cooperatives/besoins/consolider` dans Commandes | P0 |
 | COOP-002 | Marché | Formaliser et tracer commande producteur, livraison, clôture et transaction coopérative | Fullstack | **TERMINÉ** — workflow existant exposé dans le marché coopératif | P0 |

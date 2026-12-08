@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { redirectionHorsPilote } from '../../config/modulesPilote';
+import { useApp } from '../../contexts/AppContext';
 
 /**
  * Racine de TOUTES les routes (routes.tsx) — c'est donc ici, et une seule
@@ -17,7 +18,11 @@ import { redirectionHorsPilote } from '../../config/modulesPilote';
  */
 export function RootLayout() {
   const { pathname } = useLocation();
-  const accueil = redirectionHorsPilote(pathname);
+  const { user, loading } = useApp();
+  // Attendre la session avant de filtrer un parcours B2B : sinon un grossiste
+  // qui recharge directement /marchand/commandes est renvoyé à l'accueil avant
+  // que son sous-profil soit connu.
+  const accueil = loading ? null : redirectionHorsPilote(pathname, undefined, user?.sousProfilMarchand);
   if (accueil) return <Navigate to={accueil} replace />;
   return <Outlet />;
 }

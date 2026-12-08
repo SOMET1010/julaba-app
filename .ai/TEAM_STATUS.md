@@ -1,6 +1,6 @@
 # TEAM_STATUS.md — État de l'équipe multi-agents
 
-> Mis à jour par chaque agent après son intervention. Dernière MAJ : 2026-12-04
+> Mis à jour par chaque agent après son intervention. Dernière MAJ : 2026-12-08
 
 ## Répartition de l'équipe
 
@@ -9,14 +9,14 @@
 - **Fichiers** : `backend/` (342 fichiers TS, ~32 300 LOC)
 - **Statut API** : 361 endpoints opérationnels (339 auth-required, 22 public)
 - **Score santé backend** : 76/100
-- **Prochaine action** : Remplacer la création dynamique de `grossiste_besoins` par une migration versionnée lors de la convergence schéma
+- **Prochaine action** : Remplacer les créations dynamiques `grossiste_besoins` et `semi_grossiste_besoins` par une migration versionnée lors de la convergence schéma
 
 ### 🔵 FRONTEND (Dev Frontend)
 - **Tâche** : Parcours semi-grossiste/grossiste livré
 - **Fichiers** : `frontend/` (95 routes, 24 contexts, 16 composants UI)
 - **Statut UI** : React 18.3 + Vite 6.3 + Tailwind 4 + shadcn/Radix opérationnel
 - **Score santé frontend** : 73/100
-- **Prochaine action** : Recette navigateur et Maestro du compte grossiste
+- **Prochaine action** : Recette navigateur et Maestro des comptes grossiste et semi-grossiste
 
 ### 🟣 DEVOPS / DATA (DevOps)
 - **Tâche** : Audit initial terminé

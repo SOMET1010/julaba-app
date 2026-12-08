@@ -6,6 +6,8 @@ import { ICONES_NAVIGATION } from './iconesNavigation';
 import { useModal } from '../../contexts/ModalContext';
 import { getRoleConfig, getRoleColor } from '../../config/roleConfig';
 import tataAccueil from '../../../assets/redesign/tata-accueil.webp';
+import { cheminMasque } from '../../config/modulesPilote';
+import { useApp } from '../../contexts/AppContext';
 interface BottomBarProps {
   role: 'marchand' | 'producteur' | 'cooperative' | 'institution' | 'identificateur';
   onMicClick?: () => void;
@@ -19,6 +21,7 @@ export function BottomBar({ role, onMicClick }: BottomBarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAnyModalOpen } = useModal();
+  const { user: appUser } = useApp();
 
   // Utiliser roleConfig pour obtenir la couleur et les items
   const roleConfig = getRoleConfig(role);
@@ -31,7 +34,19 @@ export function BottomBar({ role, onMicClick }: BottomBarProps) {
   // quotidien au même titre qu'Accueil, alors que c'est un bouton d'aide.
   // Il devient un bouton rond flottant au-dessus de la barre (audit
   // accueil/profil), visuellement distinct de la navigation.
-  const tabs = roleConfig.bottomBar.items.map(item => ({
+  const isB2B = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(appUser.sousProfilMarchand || '');
+  const isMarchandActor = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste', 'detaillant'].includes(appUser.sousProfilMarchand || '');
+  const baseItems = roleConfig.bottomBar.items;
+  const configItems = [
+    ...baseItems,
+    ...(isB2B ? [
+      { label: 'Marché', path: '/marchand/marche', icon: 'Store' },
+      { label: 'Besoins', path: '/marchand/besoins', icon: 'Package' },
+      ...(baseItems.some(item => item.path === '/marchand/commandes') ? [] : [{ label: 'Commandes', path: '/marchand/commandes', icon: 'ShoppingBag' }]),
+    ] : []),
+    ...(isMarchandActor && !baseItems.some(item => item.path === '/marchand/keiwa') ? [{ label: 'KEIWA', path: '/marchand/keiwa', icon: 'Wallet' }] : []),
+  ].filter((item, index, all) => all.findIndex(candidate => candidate.path === item.path) === index && !cheminMasque(item.path, undefined, appUser?.sousProfilMarchand));
+  const tabs = configItems.map(item => ({
     id: item.path.split('/').pop() || 'home',
     label: item.label,
     icon: ICON_MAP[item.icon] || Home,

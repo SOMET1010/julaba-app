@@ -11,6 +11,7 @@ import { LogoutConfirmDialog } from '../shared/LogoutConfirmDialog';
 import { getRoleConfig, getRoleColor } from '../../config/roleConfig';
 import { IMG_LOGO_JULABA } from '../../assets/images';
 import { BrandSignature } from '../shared/BrandSignature';
+import { cheminMasque } from '../../config/modulesPilote';
 
 interface SidebarProps {
   role: 'marchand' | 'producteur' | 'cooperative' | 'institution' | 'identificateur';
@@ -50,7 +51,18 @@ export function Sidebar({ role, onMicClick }: SidebarProps) {
   };
 
   // Construire les tabs depuis roleConfig.bottomBar.items + Mic
-  const configItems = roleConfig.bottomBar.items;
+  const isB2B = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(appUser.sousProfilMarchand || '');
+  const isMarchandActor = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste', 'detaillant'].includes(appUser.sousProfilMarchand || '');
+  const baseItems = roleConfig.bottomBar.items;
+  const configItems = [
+    ...baseItems,
+    ...(isB2B ? [
+      { label: 'Marché virtuel', path: '/marchand/marche', icon: 'Store' },
+      { label: 'Approvisionnement', path: '/marchand/besoins', icon: 'Package' },
+      ...(baseItems.some(item => item.path === '/marchand/commandes') ? [] : [{ label: 'Commandes B2B', path: '/marchand/commandes', icon: 'ShoppingBag' }]),
+    ] : []),
+    ...(isMarchandActor && !baseItems.some(item => item.path === '/marchand/keiwa') ? [{ label: 'KEIWA', path: '/marchand/keiwa', icon: 'Wallet' }] : []),
+  ].filter((item, index, all) => all.findIndex(candidate => candidate.path === item.path) === index && !cheminMasque(item.path, undefined, appUser?.sousProfilMarchand));
   const tabs = [
     ...configItems.map(item => ({
       id: item.path.split('/').pop() || 'home',

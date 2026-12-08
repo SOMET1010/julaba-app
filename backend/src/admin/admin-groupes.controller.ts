@@ -55,14 +55,24 @@ export class AdminGroupesController {
     const where = zoneId ? `WHERE c.zone_id::text = $1` : '';
     if (zoneId) params.push(zoneId);
     const rows = await this.dataSource.query(
-      `SELECT c.id::text, c.nom, c.region, c.commune, c.zone_id::text AS zone_id,
+      // `cooperatives.region` / `.commune` n'existent plus : la migration
+      // AddCoordsToCommunesAndCommuneIdToCooperatives les a remplacés par
+      // `commune_id`. La région se lit commune → département → région, avec
+      // repli sur la région de la zone (certaines coopératives n'ont qu'une zone).
+      `SELECT c.id::text, c.nom,
+              COALESCE(r.nom, z.region) AS region,
+              co.nom AS commune,
+              c.zone_id::text AS zone_id,
               z.nom AS zone_nom,
               COUNT(cm.id)::int AS membres_count
          FROM cooperatives c
          LEFT JOIN zones z ON z.id::text = c.zone_id::text
+         LEFT JOIN communes co ON co.id::text = c.commune_id::text
+         LEFT JOIN departements d ON d.id::text = co.departement_id::text
+         LEFT JOIN regions r ON r.id::text = d.region_id::text
          LEFT JOIN cooperative_membres cm ON cm.cooperative_id::text = c.id::text AND cm.actif = true
          ${where}
-        GROUP BY c.id, z.nom
+        GROUP BY c.id, z.nom, z.region, co.nom, r.nom
         ORDER BY c.nom ASC`,
       params,
     );

@@ -74,7 +74,7 @@ export function MarcheVirtuel() {
   // (docs/SOUS_PROFILS_MARCHAND.md, point 4).
   const profilIncomplet = isMarchand && !sousProfil;
   const visibleTabs = React.useMemo<Array<'cooperatives' | 'producteurs' | 'historique'>>(() => {
-    if (isMarchand && isGrossiste) return ['producteurs', 'historique'];
+    if (isMarchand && isGrossiste) return ['producteurs', 'cooperatives', 'historique'];
     if (isMarchand && isDemiGrossiste) return ['cooperatives', 'historique'];
     if (isMarchand && !isGrossiste && !isDemiGrossiste) return ['historique'];
     return ['cooperatives', 'producteurs', 'historique'];
@@ -200,7 +200,11 @@ export function MarcheVirtuel() {
         const pubs = data?.publications || [];
         const mapped: Product[] = pubs.map((p: any) => ({
           id: p.id, name: p.produit, emoji: '', image: p.photo_url || getImageByNom(p.produit),
-          sellerType: (p.type_marche === 'cooperative' ? 'cooperative' : 'producteur') as 'producteur' | 'cooperative',
+          // Le canal technique ne suffit pas à distinguer un producteur d'une
+          // coopérative pour le grossiste : le rôle de l'auteur est la source
+          // canonique. Pour le demi-grossiste, le canal coopératif représente
+          // précisément les offres publiées par un grossiste.
+          sellerType: (p.user_role === 'cooperateur' || p.user_role === 'marchand' || p.type_marche === 'cooperative' ? 'cooperative' : 'producteur') as 'producteur' | 'cooperative',
           sellerName: `${p.producteur_prenom || ''} ${p.producteur_nom || ''}`.trim()
             || (p.user_role === 'marchand' ? 'Grossiste' : p.user_role === 'cooperateur' ? 'Coopérative' : 'Producteur'),
           sellerId: p.user_id,
@@ -680,7 +684,7 @@ export function MarcheVirtuel() {
         )}
         <KPIGrid cols={2}>
           <UniversalKPI
-            label={activeTab === 'cooperatives' ? 'Coopératives' : activeTab === 'producteurs' ? 'Producteurs' : 'Commandes'}
+            label={activeTab === 'cooperatives' ? (isDemiGrossiste ? 'Grossistes' : 'Coopératives') : activeTab === 'producteurs' ? 'Producteurs' : 'Commandes'}
             value={(activeTab === 'cooperatives' ? allProducts.filter(p => p.sellerType === 'cooperative').length : activeTab === 'producteurs' ? allProducts.filter(p => p.sellerType === 'producteur').length : commandesMarcheFromContext.length).toLocaleString('fr-FR')}
             icon={Users}
             color="var(--herite-bleu-vif)"
@@ -719,7 +723,7 @@ export function MarcheVirtuel() {
         <motion.div className={`grid ${visibleTabs.length === 1 ? 'grid-cols-1' : visibleTabs.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-3 mb-4`} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           {visibleTabs.includes('cooperatives') && (
           <motion.button onClick={() => { setActiveTab('cooperatives'); }} className={`flex items-center justify-center px-4 py-3.5 rounded-2xl border-2 transition-colors ${activeTab === 'cooperatives' ? 'bg-[var(--commerce-action)] border-[var(--commerce-action)] text-white' : 'bg-white border-gray-200 hover:border-[var(--commerce-action)] text-gray-700'}`} whileHover={{ scale: 1.02, y: -2 }} whileTap={{ scale: 0.98 }}>
-            <span className="font-semibold text-xs">Coopératives</span>
+            <span className="font-semibold text-xs">{isDemiGrossiste ? 'Grossistes' : 'Coopératives'}</span>
           </motion.button>
           )}
           {visibleTabs.includes('producteurs') && (
@@ -735,7 +739,7 @@ export function MarcheVirtuel() {
         </motion.div>
 
         <motion.p key={activeTab} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-4 text-sm text-gray-600 text-center">
-          {activeTab === 'cooperatives' ? 'Achète en volume auprès des coopératives agricoles' : activeTab === 'producteurs' ? 'Achète directement auprès des producteurs individuels' : 'Toutes tes commandes passées'}
+          {activeTab === 'cooperatives' ? (isDemiGrossiste ? 'Achète en volume auprès des grossistes' : 'Achète en volume auprès des coopératives agricoles') : activeTab === 'producteurs' ? 'Achète directement auprès des producteurs individuels' : 'Toutes tes commandes passées'}
         </motion.p>
 
         {isGrossiste && (

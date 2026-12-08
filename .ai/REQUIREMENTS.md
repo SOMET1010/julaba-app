@@ -79,15 +79,24 @@
 
 ### Marchands par sous-profil
 - **Demi-grossiste** : caisse de négoce, stock, expression des besoins, marché
-  des offres grossiste, achat et suivi des demandes d'approvisionnement.
+  des offres grossiste, achat, paiement mobile et suivi traçable des demandes
+  d'approvisionnement.
 - **Grossiste** : caisse de négoce, stock, ventes aux semi-grossistes,
-  historique et clôture ; accès aux offres des producteurs et coopératives.
+  historique et clôture ; accès aux offres des producteurs et coopératives,
+  avec paiement mobile et suivi des commandes amont.
 - **Consolidation grossiste** : agréger les besoins des demi-grossistes avec
   les besoins propres du grossiste par produit et unité, conserver la priorité,
   puis marquer le lot comme consolidé avant l'approvisionnement.
 - **Routes grossiste** : `GET/POST /cooperatives/besoins/grossiste` et
   `POST /cooperatives/besoins/grossiste/consolider`, réservées au sous-profil
   `grossiste` côté serveur.
+- **Routes demi-grossiste** : `GET/POST
+  /cooperatives/besoins/semi-grossiste`, réservées au sous-profil
+  `demi_grossiste`; les demandes sont ensuite visibles et consolidables par le
+  grossiste.
+- Les routes du marché virtuel et des commandes sont ouvertes aux deux
+  sous-profils B2B même lorsque le drapeau global des modules hors pilote est
+  absent ; le détaillant reste masqué et refusé côté serveur.
 
 ### Coopérative — approvisionnement et commerce
 - Le marché virtuel formalise les commandes auprès des producteurs, avec

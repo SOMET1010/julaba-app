@@ -59,6 +59,27 @@ export type ModuleHorsPilote =
   | 'marche-virtuel'
   | 'paiement-public';
 
+export type SousProfilMarchand = 'grossiste' | 'demi_grossiste' | 'detaillant' | null | undefined;
+
+function estParcoursB2BMarchand(chemin: string): boolean {
+  return chemin === '/marchand/marche'
+    || chemin.startsWith('/marchand/marche/')
+    || chemin === '/marchand/commandes'
+    || chemin.startsWith('/marchand/commandes/');
+}
+
+function estParcoursKeiwaMarchand(chemin: string): boolean {
+  return chemin === '/marchand/keiwa' || chemin.startsWith('/marchand/keiwa/');
+}
+
+/** Les parcours B2B sont une capacité métier des deux sous-profils amont.
+ * Le détaillant reste volontairement hors de ces routes, même lorsqu'un build
+ * de démonstration ouvre d'autres modules. */
+export function moduleB2BAutorise(chemin: string, sousProfil?: SousProfilMarchand): boolean {
+  if (sousProfil !== 'grossiste' && sousProfil !== 'demi_grossiste') return false;
+  return estParcoursB2BMarchand(chemin);
+}
+
 interface RegleMasque {
   module: ModuleHorsPilote;
   /** `prefixe` couvre la route ET ses sous-routes ; `exact` la seule route. */
@@ -107,12 +128,16 @@ export const MODULES_HORS_PILOTE: readonly RegleMasque[] = [
   // passer l'argent du wallet acheteur au wallet vendeur. Ce n'est PAS le
   // registre des crédits clientes de la caisse : celui-là vit dans
   // `ventes-passees` / `resume-caisse`, et reste ouvert.
+  // Exception B2B : RootLayout ouvre cette route pour grossiste et
+  // demi_grossiste ; le détaillant reste masqué hors drapeau.
   { module: 'commandes', mode: 'prefixe', chemin: '/marchand/commandes' },
   { module: 'commandes', mode: 'prefixe', chemin: '/producteur/commandes' },
   { module: 'commandes', mode: 'prefixe', chemin: '/cooperative/commandes' },
 
   // MARCHÉ VIRTUEL (marchand) — panier + « Mode de paiement » actif : keiwa
   // avec PIN contre le solde du wallet, mobile money, carte.
+  // Exception B2B : seuls les profils grossiste/demi_grossiste passent la
+  // garde hors drapeau ; le détaillant ne voit pas le marché acheteur.
   { module: 'marche-virtuel', mode: 'prefixe', chemin: '/marchand/marche' },
 
   // PAIEMENT PUBLIC — `/pay/:marchandId` est le paiement par QR d'un client
@@ -161,7 +186,20 @@ export function moduleDuChemin(chemin: string): ModuleHorsPilote | null {
 }
 
 /** Ce chemin est-il masqué dans CE build ? */
-export function cheminMasque(chemin: string, visibles: boolean = modulesHorsPiloteVisibles()): boolean {
+export function cheminMasque(chemin: string, visibles: boolean = modulesHorsPiloteVisibles(), sousProfil?: SousProfilMarchand): boolean {
+  // Le marché/les commandes sont réservés aux deux sous-profils B2B, même si
+  // le drapeau global ouvre les modules pour une recette technique.
+  if (estParcoursB2BMarchand(chemin)) {
+    // Sans sous-profil (appel legacy ou test de configuration), conserver la
+    // sémantique du drapeau global. Une session marchande chargée passe
+    // toujours par le chemin profile-aware avec une valeur explicite.
+    return sousProfil === undefined ? !visibles : !moduleB2BAutorise(chemin, sousProfil);
+  }
+  // KEIWA est un module métier des trois sous-profils marchands. Il reste
+  // fermé aux sessions sans sous-profil explicite (fail-closed).
+  if (estParcoursKeiwaMarchand(chemin)) {
+    return sousProfil === undefined ? !visibles : !['grossiste', 'demi_grossiste', 'detaillant'].includes(sousProfil || '');
+  }
   return !visibles && moduleDuChemin(chemin) !== null;
 }
 
@@ -186,8 +224,8 @@ export function accueilDuProfil(chemin: string): string {
  * LA GARDE : où renvoyer ce chemin, ou `null` s'il est ouvert. Pure — c'est
  * `RootLayout` qui en fait un `<Navigate replace>`.
  */
-export function redirectionHorsPilote(chemin: string, visibles: boolean = modulesHorsPiloteVisibles()): string | null {
-  return cheminMasque(chemin, visibles) ? accueilDuProfil(chemin) : null;
+export function redirectionHorsPilote(chemin: string, visibles: boolean = modulesHorsPiloteVisibles(), sousProfil?: SousProfilMarchand): string | null {
+  return cheminMasque(chemin, visibles, sousProfil) ? accueilDuProfil(chemin) : null;
 }
 
 /** Retire d'une liste de menu les entrées dont le chemin est masqué. */

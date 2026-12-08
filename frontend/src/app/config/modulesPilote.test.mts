@@ -38,7 +38,7 @@ if (process.argv.includes('--sonde')) {
 
 const {
   MODULES_HORS_PILOTE, modulesHorsPiloteVisibles, redirectionHorsPilote,
-  moduleDuChemin, sansModulesMasques, accueilDuProfil,
+  moduleDuChemin, cheminMasque, sansModulesMasques, accueilDuProfil,
 } = await import('./modulesPilote.js');
 
 let echecs = 0;
@@ -159,7 +159,7 @@ console.log('\n[5] Aucune route Keiwa / tontine / paiement de routes.tsx n\'éch
 console.log('\n[6] La garde est posée à la RACINE de toutes les routes');
 {
   const racine = lire('../components/layout/RootLayout.tsx');
-  ok(/redirectionHorsPilote\(pathname\)/.test(racine), 'RootLayout appelle redirectionHorsPilote(pathname)');
+  ok(/redirectionHorsPilote\(pathname/.test(racine), 'RootLayout appelle redirectionHorsPilote(pathname, sous-profil)');
   ok(/<Navigate to=\{accueil\} replace \/>/.test(racine), '… et renvoie par <Navigate replace>');
   ok(/element:\s*<RootLayout \/>/.test(lire('../routes.tsx')), 'RootLayout est bien l\'élément racine de routes.tsx');
 }
@@ -170,6 +170,10 @@ console.log('\n[7] Les entrées de menu suivent le drapeau');
   ok(sansModulesMasques(items, false).map((i) => i.path).join() === '/marchand,/marchand/profil',
     'sansModulesMasques retire « Commandes » quand c\'est masqué');
   ok(sansModulesMasques(items, true).length === 3, '… et la garde quand c\'est visible');
+  ok(!cheminMasque('/marchand/marche', false, 'demi_grossiste'), 'semi-grossiste : marché virtuel ouvert même hors pilote');
+  ok(!cheminMasque('/marchand/commandes', false, 'grossiste'), 'grossiste : commandes ouvertes même hors pilote');
+  ok(cheminMasque('/marchand/marche', false, 'detaillant'), 'détaillant : marché virtuel toujours masqué');
+  ok(!cheminMasque('/marchand/keiwa', false, 'detaillant'), 'détaillant : KEIWA reste disponible');
 
   const sonde = (env: Record<string, string | undefined>) => {
     const e = { ...process.env, ...env };

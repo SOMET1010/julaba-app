@@ -81,6 +81,7 @@ function MarchandAccueilVoiceInner() {
   });
   const caisseAffichable = etatCaisse.type === 'connue' || etatCaisse.type === 'partielle';
   const prenom = user?.firstName || user?.prenoms || user?.prenom || user?.nom || '';
+  const isB2B = user?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(user.sousProfilMarchand || '');
   // Le nom qu'elle a choisi dans sa fiche, sinon son prénom seul (voir
   // utils/appellation) : un marchand était accueilli par « Bonjour Maman ».
   const accueil = salutation((user as { appellation?: string } | undefined)?.appellation, prenom);
@@ -259,6 +260,7 @@ function MarchandAccueilVoiceInner() {
     { icon: svg(<><path d="M21 8V16a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4z"/><path d="M3.27 6.96 12 12l8.73-5.04"/><path d="M12 22V12"/></>), label: 'Mon stock',    go: () => navigate('/marchand/stock'),          teinte: 'var(--caisse-vert)' },
     { icon: svg(<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></>), label: 'Mes dépenses', go: () => navigate('/marchand/cahier'),         teinte: 'var(--caisse-alerte)' },
     { icon: svg(<><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="9"/><line x1="18" y1="20" x2="18" y2="4"/></>), label: 'Mes ventes',   go: () => navigate('/marchand/resume-caisse'), teinte: 'var(--caisse-vert-fonce)' },
+    ...(isB2B ? [{ icon: svg(<><path d="M3 7h18v13H3z"/><path d="M7 7V4h10v3M7 12h10M7 16h6"/></>), label: 'Approvisionnement B2B', go: () => navigate('/marchand/besoins'), teinte: 'var(--commerce-action)' }] : []),
     // « MES VENTES » OUVRE LE RÉSUMÉ DU JOUR, PAS LA LISTE — 24/09/2026.
     //
     // La question qu'elle pose tous les soirs est « combien j'ai fait

@@ -48,7 +48,12 @@ export class CodeRecuperation {
   @Column({ name: 'code_hash', length: 255 })
   codeHash: string;
 
-  @Column({ default: 'actif' })
+  // `type: 'varchar'` est OBLIGATOIRE : `StatutCodeRecuperation` est une union
+  // TS (`'actif' | 'consomme' | 'revoque'`), pour laquelle TypeORM ne sait pas
+  // inférer la colonne (« Data type "Object" ... not supported ») — l'entité
+  // faisait échouer le chargement de TOUTES les entités, donc le boot. Le type
+  // explicite est celui de la migration CodesRecuperation : varchar(20).
+  @Column({ type: 'varchar', length: 20, default: 'actif' })
   statut: StatutCodeRecuperation;
 
   /** Qui a fait naître le code (admin/agent — le détenteur, lui, est physique). */

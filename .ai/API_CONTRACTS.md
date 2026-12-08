@@ -60,6 +60,7 @@ GET  /wallets/public/solde/:identifier
 | `/stocks/*` | 6 | JWT | Décrément atomique (ADR-0001) |
 | `/commandes/*` | 9 | JWT | Négociation, paiement, livraison |
 | `/cooperatives/besoins/grossiste*` | 3 | JWT + sous-profil `grossiste` | Besoins propres, consolidation des demandes semi-grossistes, préparation de l'approvisionnement |
+| `/cooperatives/besoins/semi-grossiste*` | 2 | JWT + sous-profil `demi_grossiste` | Expression des besoins B2B et suivi avant consolidation grossiste |
 | `/publications/*` | 8 | JWT | |
 | `/recoltes/*` | 9 | JWT | ATTENTION **2 contrôleurs dupliqués** |
 | `/cycles/*` | 11 | JWT | ATTENTION **2 contrôleurs dupliqués** |
