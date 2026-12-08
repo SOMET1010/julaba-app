@@ -50,6 +50,7 @@ export function MaCooperative() {
   const [maCoopInfo, setMaCoopInfo] = useState<MaCooperativeInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
+  const [demandeEnvoyee, setDemandeEnvoyee] = useState(false);
   const [distributions, setDistributions] = useState<DistributionRecue[]>([]);
   // Cotisation : relecture avant l'irréversible + verrou SYNCHRONE anti
   // double-tap (le pattern caisse : l'état React ne se met à jour qu'au
@@ -136,6 +137,7 @@ export function MaCooperative() {
       });
       toast.success('Demande envoyée à la coopérative');
       speak('Ta demande a été envoyée');
+      setDemandeEnvoyee(true);
       const d = await apiRequest<MaCooperativeInfo | null>(API_URL, '/cooperatives/ma-cooperative', { method: 'GET' }).catch(() => null);
       setMaCoopInfo(d);
       setSelectedCoopId('');
@@ -345,12 +347,12 @@ export function MaCooperative() {
               </select>
               <motion.button
                 onClick={handleRejoindreListe}
-                disabled={joining || !selectedCoopId}
+                disabled={joining || !selectedCoopId || demandeEnvoyee}
                 className="h-12 w-full px-4 rounded-xl text-white text-sm font-bold disabled:opacity-50"
                 style={{ backgroundColor: COLOR }}
                 whileTap={{ scale: 0.95 }}
               >
-                {joining ? 'Envoi…' : 'Rejoindre cette coopérative'}
+                {joining ? 'Envoi…' : demandeEnvoyee ? 'Demande envoyée' : 'Rejoindre cette coopérative'}
               </motion.button>
             </motion.div>
           </>

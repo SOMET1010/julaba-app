@@ -111,7 +111,7 @@ export function Fidelite() {
         </motion.button>
       }
     >
-      <div className="pb-32 space-y-4">
+      <div className="pb-32 space-y-4 overflow-x-hidden">
         {/* Barème résumé */}
         {config && (
           <div className="rounded-3xl border-2 p-4" style={{ borderColor: `${COLOR}33`, backgroundColor: `${COLOR}0A` }}>
@@ -133,8 +133,8 @@ export function Fidelite() {
         {/* Recherche client */}
         <div className="rounded-3xl border-2 border-gray-100 bg-white p-4">
           <label className="block text-sm font-bold text-gray-700 mb-2">Numéro du client</label>
-          <div className="flex gap-2">
-            <div className="flex-1 flex items-center gap-2 px-3 rounded-2xl border-2 border-gray-200" style={{ boxSizing: 'border-box' }}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex min-w-0 w-full flex-1 items-center gap-2 px-3 rounded-2xl border-2 border-gray-200" style={{ boxSizing: 'border-box' }}>
               <Phone className="w-4 h-4 text-gray-400" />
               <input
                 type="tel" inputMode="tel" value={tel}
@@ -145,7 +145,7 @@ export function Fidelite() {
               />
             </div>
             <motion.button onClick={chercher} disabled={recherche} whileTap={{ scale: 0.95 }}
-              className="px-4 rounded-2xl text-white font-bold flex items-center gap-1.5" style={{ backgroundColor: COLOR }}>
+              className="min-h-12 w-full shrink-0 rounded-2xl px-4 text-white font-bold flex items-center justify-center gap-1.5 sm:w-auto" style={{ backgroundColor: COLOR }}>
               <Search className="w-4 h-4" /> Voir
             </motion.button>
           </div>
@@ -195,8 +195,8 @@ export function Fidelite() {
                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Historique</p>
                 {historique.length === 0 && <p className="text-xs text-gray-400">Aucun événement pour l’instant.</p>}
                 {historique.map((ev) => (
-                  <div key={ev.id} className="flex items-center justify-between text-sm">
-                    <span className="text-gray-700">
+                  <div key={ev.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                    <span className="min-w-0 flex-1 text-gray-700">
                       {ev.type === 'gain'
                         ? `Achat ${Number(ev.montant_achat).toLocaleString('fr-FR')} FCFA`
                         : `Récompense ${Number(ev.remise_fcfa).toLocaleString('fr-FR')} FCFA`}
@@ -219,12 +219,12 @@ export function Fidelite() {
               <input value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Nom du client (facultatif)"
                 className="w-full px-4 py-3 rounded-2xl border-2 border-gray-200" style={{ boxSizing: 'border-box' }} />
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input type="number" inputMode="numeric" value={montant} onChange={(e) => setMontant(e.target.value)}
                 placeholder="Montant de l'achat (FCFA)"
-                className="flex-1 px-4 py-3 rounded-2xl border-2 border-gray-200 text-lg font-semibold" style={{ boxSizing: 'border-box' }} />
+                className="min-w-0 w-full flex-1 px-4 py-3 rounded-2xl border-2 border-gray-200 text-lg font-semibold" style={{ boxSizing: 'border-box' }} />
               <motion.button onClick={enregistrerAchat} whileTap={{ scale: 0.95 }}
-                className="px-5 rounded-2xl text-white font-bold flex items-center gap-1.5" style={{ backgroundColor: COLOR }}>
+                className="min-h-12 w-full shrink-0 rounded-2xl px-5 text-white font-bold flex items-center justify-center gap-1.5 sm:w-auto" style={{ backgroundColor: COLOR }}>
                 <Plus className="w-4 h-4" /> Points
               </motion.button>
             </div>

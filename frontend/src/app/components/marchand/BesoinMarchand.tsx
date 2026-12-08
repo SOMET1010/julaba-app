@@ -30,6 +30,7 @@ export function BesoinMarchand() {
   const { cooperatives: cooperativesListe } = useCooperativesListe();
   const [coopChoisie, setCoopChoisie] = useState('');
   const [adhesionEnCours, setAdhesionEnCours] = useState(false);
+  const [demandeAdhesionEnvoyee, setDemandeAdhesionEnvoyee] = useState(false);
   const [produit, setProduit] = useState('');
   const [categorie, setCategorie] = useState('');
   const [quantite, setQuantite] = useState('');
@@ -61,6 +62,7 @@ export function BesoinMarchand() {
       toast.success('Demande envoyée à la coopérative');
       vibrerSucces();
       speak('Ta demande a été envoyée à la coopérative');
+      setDemandeAdhesionEnvoyee(true);
       const d = await apiRequest<{ id?: string; statut_membre?: string } | null>(API_URL, '/cooperatives/ma-cooperative', { method: 'GET' }).catch(() => null);
       if (d?.id) { setCooperativeId(d.id); setStatutMembre((d.statut_membre || 'en_attente').toLowerCase()); }
     } catch (e: any) {
@@ -164,10 +166,10 @@ export function BesoinMarchand() {
                       ))}
                     </select>
                   </div>
-                  <button type="button" onClick={rejoindreCoop} disabled={adhesionEnCours || !coopChoisie}
+                  <button type="button" onClick={rejoindreCoop} disabled={adhesionEnCours || !coopChoisie || demandeAdhesionEnvoyee}
                     className="w-full py-3 rounded-2xl text-white font-bold text-sm disabled:opacity-60"
                     style={{ backgroundColor: COLOR }}>
-                    {adhesionEnCours ? 'Envoi…' : 'Rejoindre cette coopérative'}
+                    {adhesionEnCours ? 'Envoi…' : demandeAdhesionEnvoyee ? 'Demande envoyée' : 'Rejoindre cette coopérative'}
                   </button>
                 </div>
               )}

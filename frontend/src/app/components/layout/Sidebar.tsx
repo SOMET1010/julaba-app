@@ -52,17 +52,21 @@ export function Sidebar({ role, onMicClick }: SidebarProps) {
 
   // Construire les tabs depuis roleConfig.bottomBar.items + Mic
   const isB2B = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(appUser.sousProfilMarchand || '');
+  const isGrossiste = appUser?.role === 'marchand' && appUser.sousProfilMarchand === 'grossiste';
   const isMarchandActor = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste', 'detaillant'].includes(appUser.sousProfilMarchand || '');
   const baseItems = roleConfig.bottomBar.items;
+  const merchantItems = isMarchandActor
+    ? baseItems.map(item => item.path === '/marchand/profil' ? { ...item, label: 'KEIWA', path: '/marchand/keiwa', icon: 'Wallet' } : item)
+    : baseItems;
   const configItems = [
-    ...baseItems,
+    ...merchantItems,
     ...(isB2B ? [
       { label: 'Marché virtuel', path: '/marchand/marche', icon: 'Store' },
-      { label: 'Approvisionnement', path: '/marchand/besoins', icon: 'Package' },
-      ...(baseItems.some(item => item.path === '/marchand/commandes') ? [] : [{ label: 'Commandes B2B', path: '/marchand/commandes', icon: 'ShoppingBag' }]),
+      ...(!isGrossiste ? [{ label: 'Besoins', path: '/marchand/besoins', icon: 'Package' }] : []),
+      ...(!isGrossiste && !merchantItems.some(item => item.path === '/marchand/commandes') ? [{ label: 'Commandes B2B', path: '/marchand/commandes', icon: 'ShoppingBag' }] : []),
     ] : []),
-    ...(isMarchandActor && !baseItems.some(item => item.path === '/marchand/keiwa') ? [{ label: 'KEIWA', path: '/marchand/keiwa', icon: 'Wallet' }] : []),
-  ].filter((item, index, all) => all.findIndex(candidate => candidate.path === item.path) === index && !cheminMasque(item.path, undefined, appUser?.sousProfilMarchand));
+    ...(isMarchandActor ? [{ label: 'Moi', path: '/marchand/profil', icon: 'User' }] : []),
+  ].filter((item, index, all) => all.findIndex(candidate => candidate.path === item.path) === index && !(isGrossiste && item.path === '/marchand/commandes') && !cheminMasque(item.path, undefined, appUser?.sousProfilMarchand));
   const tabs = [
     ...configItems.map(item => ({
       id: item.path.split('/').pop() || 'home',
