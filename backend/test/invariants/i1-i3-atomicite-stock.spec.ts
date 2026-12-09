@@ -1,10 +1,9 @@
-// Invariants I1 (atomicité vente↔stock) + I3 (survente tracée, jamais bloquée
-// ni clampée en silence). État attendu : 🟢 après le correctif (transaction
-// unique QueryRunner + FOR UPDATE + ledger stock_mouvements).
+// Invariants I1 (atomicité vente↔stock) + contrôle de disponibilité.
+// La vente hors stock doit être rejetée atomiquement.
 //
 // Trois scénarios exigés :
 //  1) vente normale → caisse + stock + mouvement cohérents ;
-//  2) stock 3 / vente 10 → vente persistée, stock 0, manquant 7 tracé ;
+//  2) stock 3 / vente 10 → vente rejetée, stock et ledger inchangés ;
 //  3) panne forcée pendant l'effet stock → NI vente NI mouvement partiel.
 
 import { INestApplication, ValidationPipe } from '@nestjs/common';
@@ -74,17 +73,13 @@ describe('Invariants I1 + I3 — atomicité vente↔stock + survente tracée (�
     expect(Number(mvts[0].manquant)).toBe(0);
   }, 30000);
 
-  it('scénario 2 (I3) — stock 3 / vente 10 : acceptée, stock 0, manquant 7 tracé', async () => {
+  it('scénario 2 — stock 3 / vente 10 : rejetée sans effet', async () => {
     await createProduit('Sucre-S', 3);
     const r = await vendre({ montant: '2000', produits: [{ nom: 'Sucre-S', quantite: 10 }], idempotency_key: 'S-2' });
-    expect([200, 201]).toContain(r.status); // JAMAIS bloquée
-    expect(await stockOf('Sucre-S')).toBe(0); // jamais négatif
-    const mvts = await mouvementsTx(r.body.transaction.id);
-    expect(mvts).toHaveLength(1);
-    expect(Number(mvts[0].stock_avant)).toBe(3);
-    expect(Number(mvts[0].quantite_demandee)).toBe(10);
-    expect(Number(mvts[0].quantite_retranchee)).toBe(3); // sorti du stock connu
-    expect(Number(mvts[0].manquant)).toBe(7); // manquant EXPLICITE (jamais silencieux)
+    expect(r.status).toBe(409);
+    expect(await stockOf('Sucre-S')).toBe(3);
+    expect(await nbTx('S-2')).toBe(0);
+    expect((await ds.query('SELECT count(*)::int n FROM stock_mouvements WHERE produit_nom=$1', ['Sucre-S']))[0].n).toBe(0);
   }, 30000);
 
   it('scénario 3 (I1) — panne pendant l\'effet stock : NI vente NI mouvement partiel', async () => {

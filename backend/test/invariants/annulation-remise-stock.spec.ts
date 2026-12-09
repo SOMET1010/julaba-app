@@ -153,17 +153,12 @@ describe('Invariant R7 — annulation vente → remise en stock (🟢)', () => {
     expect(await nbMouvements(txId)).toBe(2);           // aucune nouvelle ligne
   }, 30000);
 
-  it('survente (manquant) : on ne restitue QUE ce qui fut réellement retranché', async () => {
+  it('vente hors stock : rejetée sans mouvement ni annulation possible', async () => {
     await createProduit('Mais-R7', 5);
     const v = await vendre({ montant: '4000', produits: [{ nom: 'Mais-R7', quantite: 12 }], idempotency_key: 'R7-3' });
-    const txId = v.body.transaction.id;
-    expect(await stockOf('Mais-R7')).toBe(0);           // 5 retranchés, 7 manquants
-    expect(await netLedger(txId)).toBe(5);
-
-    const a = await annuler(txId);
-    expect(a.status).toBe(200);
-    expect(await stockOf('Mais-R7')).toBe(5);           // on rend 5 (jamais les 12)
-    expect(await netLedger(txId)).toBe(0);
+    expect(v.status).toBe(409);
+    expect(await stockOf('Mais-R7')).toBe(5);
+    expect((await ds.query('SELECT count(*)::int n FROM stock_mouvements WHERE produit_nom=$1', ['Mais-R7']))[0].n).toBe(0);
   }, 30000);
 
   it('autorité : un marchand ne peut pas annuler (403)', async () => {

@@ -322,7 +322,7 @@ export function CaisseProvider({ children }: { children: ReactNode }) {
   // (rafraîchissement, purge, rejeu) connaisse l'utilisateur ACTUELLEMENT
   // connecté — jamais une valeur figée dans une fermeture créée avant un
   // logout/login (terminal partagé).
-  const { user: appUser } = useApp();
+  const { user: appUser, accessToken } = useApp();
   const [transactions, setTransactions] = useState<CaisseTransaction[]>([]);
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<CaisseProduct[]>([]);
@@ -852,8 +852,7 @@ export function CaisseProvider({ children }: { children: ReactNode }) {
    */
   const cleCacheProduits = () => {
     try {
-      const r = localStorage.getItem('julaba_auth_user');
-      const id = r ? (JSON.parse(r).id || 'anon') : 'anon';
+      const id = appUser?.id || 'anon';
       return `julaba_cache_produits_${id}`;
     } catch { return 'julaba_cache_produits_anon'; }
   };
@@ -897,6 +896,12 @@ export function CaisseProvider({ children }: { children: ReactNode }) {
 
   const loadProducts = useCallback(async () => {
     const cacheKey = cleCacheProduits();
+    console.info('[CaisseContext] catalogue:start', {
+      userId: appUser?.id,
+      userName: `${appUser?.firstName || ''} ${appUser?.lastName || ''}`.trim(),
+      hasAccessToken: Boolean(accessToken),
+      cacheKey,
+    });
     setLectureCatalogue('chargement');
     try {
       // UN SERVEUR QUI RÉPOND MAL EST PIRE QU'UN SERVEUR ABSENT — corrigé le
@@ -907,6 +912,11 @@ export function CaisseProvider({ children }: { children: ReactNode }) {
       // Les DEUX échecs (réponse en erreur, coupure réseau) tombent maintenant
       // dans le même `catch` et servent le cache.
       const { produits } = await caisseApi.fetchProduitsCaisse();
+      console.info('[CaisseContext] catalogue:response', {
+        userId: appUser?.id,
+        count: produits.length,
+        names: produits.map((p) => p.nom),
+      });
       // DÉFAUT NOMMÉ, VOLONTAIREMENT NON CORRIGÉ DANS CE LOT. Le typage de la
       // réponse montre que le serveur peut omettre l'identifiant ou le nom : un
       // tel article entre dans la caisse et la vente partira ensuite sans
@@ -934,17 +944,25 @@ export function CaisseProvider({ children }: { children: ReactNode }) {
       // Cache local : derniers produits connus (vente/stock consultables hors-ligne).
       try { localStorage.setItem(cacheKey, JSON.stringify(mapped)); } catch { /* ignore */ }
     } catch (err: unknown) {
+      console.error('[CaisseContext] catalogue:error', {
+        userId: appUser?.id,
+        cacheKey,
+        error: err instanceof Error ? err.message : String(err),
+      });
       console.warn('[CaisseContext] loadProducts failed:', err instanceof Error ? err.message : err);
       // Hors-ligne : servir les derniers produits connus. L'échec n'est plus
       // avalé — il est CONSERVÉ, pour que l'écran cesse de dire « aucun ».
       setLectureCatalogue('echec');
       restaurerDepuisCache(cacheKey);
     }
-  }, []);
+  }, [appUser?.id, accessToken]);
 
   useEffect(() => {
-    if (appUser?.id) loadProducts();
-  }, [appUser?.id, loadProducts]);
+    if (!appUser?.id || !accessToken) return;
+    setProducts([]);
+    setProduitsDepuisCache(false);
+    void loadProducts();
+  }, [appUser?.id, accessToken, loadProducts]);
 
   const addProduct = async (product: Omit<CaisseProduct, 'id'> & AliasSaisieProduit & { stock?: number | null }) => {
     try {

@@ -106,7 +106,7 @@ const COMPTES: CompteDemo[] = [
   // Sous-profil OBLIGATOIRE pour un marchand (FicheIdentificationDynamique le
   // refuse vide) : les trois comptes génériques sont des détaillantes.
   { phone: '+2250700000009', firstName: 'Awa', lastName: 'Koné', genre: 'femme', role: UserRole.MARCHAND, sousProfilMarchand: 'detaillant', password: ACTEUR_PASSWORD, avecDonnees: true },
-  { phone: '+2250700000010', firstName: 'Kouassi', lastName: 'Yao', genre: 'homme', role: UserRole.MARCHAND, sousProfilMarchand: 'detaillant', password: ACTEUR_PASSWORD },
+  { phone: '+2250700000010', firstName: 'Kouassi', lastName: 'Yao', genre: 'homme', role: UserRole.MARCHAND, sousProfilMarchand: 'detaillant', password: ACTEUR_PASSWORD, avecDonnees: true },
   { phone: '+2250700000011', firstName: 'Fatou', lastName: 'Traoré', genre: 'femme', role: UserRole.MARCHAND, sousProfilMarchand: 'detaillant', password: ACTEUR_PASSWORD },
   // ── Producteur (récoltes / marché) ──
   { phone: '+2250700000012', firstName: 'Yao', lastName: 'Kouadio', genre: 'homme', role: UserRole.PRODUCTEUR, password: ACTEUR_PASSWORD },

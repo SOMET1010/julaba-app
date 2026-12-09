@@ -15,7 +15,6 @@ import { quantiteAvecUnite, uniteSeule } from '../../utils/unite.utils';
 import { MOBILE_OPERATORS, getMobileOperator } from '../../types/payment';
 import { COUPURES, decomposerMonnaie, direCoupure, formatF } from '../../utils/fcfa';
 import { BilletDessine, PieceDessinee } from './CoupureDessinee';
-import { avertissementRupture } from '../../services/ruptureStock';
 import { vibrerSucces, vibrerErreur, vibrerTic, vibrerAttente } from '../../utils/haptique';
 import { getPictogrammeByNom } from '../../data/catalogue-produits';
 import { guidageVocal } from '../../utils/accessMode';
@@ -387,27 +386,14 @@ function POSCaisseInner() {
     }
   };
 
-  // Ajoute une ligne « montant libre » : produit synthétique (id unique) au prix
-  // saisi. N'affecte PAS le stock (aucun produit du catalogue n'y correspond).
+  // Une vente ne peut pas devenir une ligne libre : elle doit viser un produit
+  // existant du catalogue pour que le stock soit toujours contrôlable.
   const ajouterMontantLibre = () => {
-    const montant = Number(libreMontant);
-    if (!montant || montant <= 0) return;
     const nom = libreDesc.trim() || 'Autre article';
-    const produitLibre: any = {
-      id: `libre-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
-      nom, prix: montant, prix_achat: 0, categorie: 'Autre', stock: 0, unite: libreUnite,
-    };
-    // Même règle que l'adoption : la quantité DITE compte, et le montant posé
-    // est celui d'une unité. Ouverte au doigt, la feuille reste à 1 — rien ne
-    // change pour le geste tactile.
-    // La dictée prime quand elle a parlé ; sinon c'est ce que le doigt a posé.
-    const qte = venteDictee?.quantite && venteDictee.quantite > 0 ? venteDictee.quantite : Math.max(1, libreQte);
-    const totalLigne = montant * qte;
-    addToCart(produitLibre, qte);
-    dire(ligneAjouteeDeuxFormes({ nom, quantite: qte, unite: libreUnite, totalLigne, totalPanier: total + totalLigne }).texteParle);
-    // L'unité revient au défaut : sinon le « tas » de la vente précédente
-    // collerait, en silence, à l'article libre suivant.
-    setLibreMontant(''); setLibreDesc(''); setLibreUnite('unité'); setLibreQte(1); setShowLibre(false); setVenteDictee(null); setPrixDitAArbitrer(null); arbitrageDemandeRef.current = false;
+    const message = `Produit absent du catalogue : ${nom}`;
+    toast.error(message);
+    dire(message);
+    vibrerErreur();
   };
 
   /**
@@ -503,6 +489,19 @@ function POSCaisseInner() {
   const handlePay = async () => {
     if (paiementEnCoursRef.current) return; // anti double-clic (synchrone)
     if (cart.length === 0) return;
+    // Vérifier l'existence de chaque produit avant tout encaissement, effet
+    // optimiste, annonce de succès ou envoi serveur. Le catalogue courant est
+    // la seule source autorisée pour identifier une ligne vendable.
+    const produitAbsent = cart.find((ligne) =>
+      !ligne.productIdCatalogue || !products.some((produit) => produit.id === ligne.productIdCatalogue),
+    );
+    if (produitAbsent) {
+      const message = `Produit absent du catalogue : ${produitAbsent.nom}`;
+      toast.error(message);
+      dire(message);
+      vibrerErreur();
+      return;
+    }
     if (total <= 0) {
       direMessage('TATA_MONTANT_TOTAL_INVALIDE');
       return;
@@ -546,22 +545,9 @@ function POSCaisseInner() {
       // le serveur, envoi tombé alors que le navigateur se croyait en ligne)
       // rendaient `undefined` et s'annonçaient toutes « Vente réussie ».
       const resultat = await enregistrerVente(total, details, moyen, undefined, source);
-      // Rupture éventuelle (décision n°6) : calculée AVANT le décrément optimiste.
-      // Le serveur borne déjà le stock à 0 et journalise le manquant (I3) ; ici on
-      // AVERTIT à la voix au lieu de plancher en silence. La vente passe toujours.
-      const avertRupture = avertissementRupture(
-        details
-          .map((i) => {
-            // `details` est déjà le payload serveur : son `productId` porte
-            // l'identifiant CATALOGUE (ou rien), pas l'identité de ligne.
-            const p = products.find((pp) => pp.id === i.productId);
-            return p ? { nom: i.nom, quantite: i.quantite, stockAvant: p.stock || 0 } : null;
-          })
-          .filter((x): x is { nom: string; quantite: number; stockAvant: number } => x !== null),
-      );
-      // Stock : le BACKEND est seul maître. `/caisse/vente` décrémente de façon
-      // atomique (SELECT … FOR UPDATE) et journalise le manquant (I3) dans la MÊME
-      // transaction. On ne réécrit plus un stock ABSOLU depuis le front : c'était
+      // Stock : le BACKEND est seul maître. `/caisse/vente` contrôle et décrémente
+      // de façon atomique (SELECT … FOR UPDATE) dans la MÊME transaction. On ne
+      // réécrit plus un stock ABSOLU depuis le front : c'était
       // la « double autorité » (R-A) — en concurrence ou au rejeu offline, ce PUT
       // absolu, calculé sur un état local possiblement périmé, écrasait le
       // décrément serveur (stock trop haut, divergence stock/ledger). On reflète
@@ -589,8 +575,7 @@ function POSCaisseInner() {
         // (audioManager ne joue qu'une source à la fois — d'où l'attente).
         void Promise.resolve(dire("C'est calé, ta vente est bien entrée dans la machine.")).then(() => {
           if (!monteRef.current) return;
-          if (avertRupture) direMessage('TATA_VENTE_ENREGISTREE_RUPTURE', { total, avertissement: avertRupture });
-          else direMessage('TATA_VENTE_ENREGISTREE', { total });
+          direMessage('TATA_VENTE_ENREGISTREE', { total });
         });
       } else {
         // EN ATTENTE D'ENVOI. Aucun signe de succès : pas de `vibrerSucces()`,
@@ -603,8 +588,7 @@ function POSCaisseInner() {
         vibrerAttente();
         // Et elle s'ENTEND aussi : doctrine voix — aucune information
         // importante uniquement à l'écran.
-        if (avertRupture) direMessage('TATA_VENTE_GARDEE_TELEPHONE_RUPTURE', { total, avertissement: avertRupture });
-        else direMessage('TATA_VENTE_GARDEE_TELEPHONE', { total });
+        direMessage('TATA_VENTE_GARDEE_TELEPHONE', { total });
       }
     } catch (e) {
       console.error(e);

@@ -74,7 +74,13 @@ export type RecoWebOptions = {
   interim?: (texte: string) => void;
   /** Texte final accumulé, livré UNE fois à la fin de l'écoute ('' compris). */
   conclure: (texteFinal: string) => void;
-  /** Échec de l'écoute : 'micro' | 'reseau' | 'technique' (jamais de texte). */
+  /**
+   * Échec de l'écoute :
+   * - `micro` : permission ou service micro refusé ;
+   * - `reseau` : le service SpeechRecognition du navigateur a échoué (ce code
+   *   ne prouve pas que l'appareil est hors ligne) ;
+   * - `technique` : autre échec du navigateur.
+   */
   erreur?: (code: 'micro' | 'reseau' | 'technique') => void;
 };
 

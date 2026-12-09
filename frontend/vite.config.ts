@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite"
+import { defineConfig, loadEnv, type Plugin } from "vite"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import path from "path"
@@ -131,7 +131,11 @@ function stampServiceWorker(outDir: string): Plugin {
   }
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), "")
+  const backendPort = env.VITE_BACKEND_PORT || "3001"
+
+  return ({
   plugins: [react(), tailwindcss(), stampServiceWorker(path.resolve(__dirname, "../frontend/dist"))],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
@@ -186,7 +190,7 @@ export default defineConfig(({ command }) => ({
     },
     proxy: {
       "/api": {
-        target: "http://localhost:3001",
+        target: `http://localhost:${backendPort}`,
         changeOrigin: true,
       },
       // Temps réel : le gateway socket.io NestJS (namespace /ws) est porté par
@@ -194,7 +198,7 @@ export default defineConfig(({ command }) => ({
       // /socket.io/ DEPUIS L'ORIGINE COURANTE (même origine → pas de CORS).
       // ws:true laisse passer la poignée de main WebSocket upgrade.
       "/socket.io": {
-        target: "http://localhost:3001",
+        target: `http://localhost:${backendPort}`,
         changeOrigin: true,
         ws: true,
       },
@@ -218,4 +222,5 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-}))
+  })
+})

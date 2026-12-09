@@ -788,7 +788,8 @@ export class CaisseRestController {
       ? resume.montant
       : (prixAchat > 0 ? prixVente - prixAchat : 0);
 
-    // Journée toujours ouverte (vente jamais bloquée, argent rattaché au jour).
+    // Journée toujours ouverte (la vente est rattachée au jour ; les contrôles
+    // métier de disponibilité restent appliqués dans la transaction).
     // MARCHAND-13 (CAI-09) : la création d'une journée ABSENTE reste ici
     // (`ensureSessionOuverte` est idempotent, `ON CONFLICT DO NOTHING`, et ne
     // ressuscite plus une journée fermée depuis CAI-02). Le CONTRÔLE, lui, a
@@ -821,9 +822,9 @@ export class CaisseRestController {
     // atomiques — tout-ou-rien. Toutes les lectures/écritures de l'invariant
     // passent par le MANAGER transactionnel (aucun repository extérieur au
     // milieu du flux). Verrou de ligne (FOR UPDATE) puis, pour chaque produit,
-    // trace d'un mouvement de stock (I3 : jamais de clamp silencieux — le
-    // manquant est explicitement journalisé dans le ledger, dans la MÊME
-    // transaction). Toute erreur d'inventaire annule la vente (rien n'est avalé).
+    // trace d'un mouvement de stock. Une quantité suivie insuffisante est
+    // rejetée avant l'écriture ; toute autre erreur d'inventaire annule la
+    // vente (rien n'est avalé).
     // Évaluée UNE fois (elle l'était deux fois de suite — fonction pure, sans
     // conséquence, mais on lit mieux une intention qu'un appel répété).
     const dateVente = dateOperationValide(body.date_operation);
@@ -865,37 +866,38 @@ export class CaisseRestController {
         // stock d'une autre marchande, même avec un identifiant fourni.
         const rows = l.id
           ? await qr.manager.query(
-              `SELECT id, COALESCE(stock, 0) AS stock, unite FROM produits
+              `SELECT id, stock, unite FROM produits
                WHERE marchand_id = $1::text AND id = $2 AND actif = true
                LIMIT 1 FOR UPDATE`,
               [user.id, l.id],
             )
           : await qr.manager.query(
-              `SELECT id, COALESCE(stock, 0) AS stock, unite FROM produits
+              `SELECT id, stock, unite FROM produits
                WHERE marchand_id = $1::text AND lower(nom) = lower($2) AND actif = true
                LIMIT 1 FOR UPDATE`,
               [user.id, l.nom],
             );
-        /**
-         * ARG-18 — LE SILENCE EST REMPLACÉ PAR UNE LIGNE, PAS PAR UN REFUS.
-         *
-         * Ici se trouvait `if (!rows[0]) continue;`. Le saut était juste — un
-         * article libre n'a aucun stock à bouger — mais il ne laissait AUCUNE
-         * trace. Le cas voisin, lui, en laisse une : un stock insuffisant
-         * écrit son `manquant`. Le registre savait dire « il en manquait 3 »,
-         * pas « ce produit-là, je ne l'ai pas trouvé ». L'argent juste, le
-         * stock qui diverge, et rien qui l'écrive.
-         *
-         * La décision est dans `reconciliation-stock`, où elle se teste sans
-         * base : elle dit quoi écrire, et `stockApres === null` dit qu'il n'y
-         * a RIEN à écrire dans `produits`. La vente n'est jamais refusée,
-         * aucun stock n'est fabriqué, aucun autre produit n'est deviné.
-         */
+        // Une vente doit toujours viser un produit actif du catalogue du
+        // marchand. Une ligne libre ou un nom absent ne peut pas être vendue :
+        // sinon la caisse est validee alors qu'aucun stock n'a ete retire.
+        if (!rows[0]) {
+          throw new ConflictException(`Produit absent du catalogue : ${l.nom}`);
+        }
         const mvt = mouvementDeLigne(
           { nom: l.nom, qte: l.qte, id: l.id },
           rows[0] ? { id: rows[0].id, stock: Number(rows[0].stock) || 0, unite: rows[0].unite ?? null } : null,
         );
-        if (mvt.stockApres !== null) {
+        // Une vente de caisse ne peut pas engager une quantité suivie qui
+        // n'existe plus. Le verrou FOR UPDATE ci-dessus sérialise ce contrôle
+        // avec les ventes concurrentes. Un stock NULL signifie « non suivi »
+        // et reste distinct d'un stock suivi à zéro ; un article libre n'a
+        // naturellement aucun contrôle de disponibilité catalogue.
+        if (rows[0] && rows[0].stock !== null && l.qte > Number(rows[0].stock)) {
+          throw new ConflictException(
+            `Stock insuffisant pour ${l.nom} : ${Number(rows[0].stock)} disponible, ${l.qte} demandé`,
+          );
+        }
+        if (mvt.stockApres !== null && rows[0]?.stock !== null) {
           await qr.manager.query(
             `UPDATE produits SET stock = $1, updated_at = NOW() WHERE id = $2`,
             [mvt.stockApres, mvt.produitId],
@@ -1024,6 +1026,7 @@ export class CaisseRestController {
       'SELECT * FROM produits WHERE marchand_id = $1::text AND actif = true ORDER BY nom ASC',
       [user.id]
     );
+    this.logger.log(`[CATALOGUE] user=${user.id} nom=${user.firstName ?? ''} ${user.lastName ?? ''} produits=${produits.length} noms=${produits.map((p: any) => p.nom).join('|')}`);
     return { produits };
   }
 

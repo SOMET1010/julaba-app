@@ -103,16 +103,11 @@ describe('DETTE — constats A3 / B2 / B3 vérifiés, non corrigés', () => {
   });
 
   // ── B3 ────────────────────────────────────────────────────────────────────
-  // `manquant` est écrit à chaque vente et lu par PERSONNE, et la seule requête
-  // de lecture du ledger filtre `AND sm.quantite_retranchee <> 0`. Une vente
-  // entièrement hors stock produit retranchee = 0 : la ligne est écrite, puis
-  // exclue de l'affichage. Le commentaire du code annonce l'inverse (« I3 :
-  // jamais de clamp silencieux — le manquant est explicitement journalisé »).
-  // Il est journalisé ; il n'est jamais ressorti.
-  describe('B3 — une vente hors stock se VOIT', () => {
+  // Une vente d'un produit suivi ne peut plus passer lorsque le stock est nul.
+  describe('B3 — une vente hors stock est rejetée', () => {
     const PRODUIT = 'Igname-B3';
 
-    it('vendre 4 kg avec 0 en stock : l’écran le montre, et dit que le stock ne couvrait pas', async () => {
+    it('vendre 4 kg avec 0 en stock : la caisse refuse sans écriture', async () => {
       const p = await api().post('/api/v1/caisse/produits').set(auth())
         .send({ nom: PRODUIT, stock: 0, prix: 400, prix_achat: 300, unite: 'kg' });
       expect([200, 201]).toContain(p.status);
@@ -120,30 +115,12 @@ describe('DETTE — constats A3 / B2 / B3 vérifiés, non corrigés', () => {
       const v = await api().post('/api/v1/caisse/vente').set(auth())
         .send({ montant: '1600', produits: [{ nom: PRODUIT, quantite: 4, productId: p.body.produit.id }],
                 idempotency_key: 'DETTE-B3-001' });
-      expect([200, 201]).toContain(v.status);
-
-      // La ligne EXISTE en base, et elle dit la vérité : 4 demandés, 0 retranchés.
-      const [ledger] = await ds.query(
-        `SELECT quantite_demandee::float AS demandee, quantite_retranchee::float AS retranchee,
-                manquant::float AS manquant
-           FROM stock_mouvements WHERE marchand_id = $1::text AND produit_nom = $2`,
+      expect(v.status).toBe(409);
+      const mouvements = await ds.query(
+        `SELECT count(*)::int n FROM stock_mouvements WHERE marchand_id = $1::text AND produit_nom = $2`,
         [marchandId, PRODUIT],
       );
-      expect(ledger).toBeTruthy();
-      expect(ledger.demandee).toBe(4);
-      expect(ledger.retranchee).toBe(0);
-      expect(ledger.manquant).toBe(4);
-
-      // Elle a bien vendu 4 kg : c'est une réalité économique, on ne la masque
-      // pas parce que le stock enregistré était à zéro.
-      const m = await api().get('/api/v1/stocks/mouvements').set(auth());
-      const ligne = m.body.mouvements.find((x: any) => x.produit_nom === PRODUIT);
-      expect(ligne).toBeTruthy();
-      // Ce qui est SORTI de la boutique — 4, pas 0.
-      expect(ligne.quantite_affichee).toBe(4);
-      // …et le fait que le stock ne le couvrait pas, dit explicitement.
-      expect(ligne.hors_stock).toBe(true);
-      expect(ligne.manquant).toBe(4);
+      expect(mouvements[0].n).toBe(0);
     });
   });
 

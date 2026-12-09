@@ -43,7 +43,7 @@ import * as audioManager from '../services/audioManager';
 import * as vtrace from '../utils/voiceTrace';
 import { normaliserNiveau, NIVEAU_VOIX_PAR_DEFAUT, type NiveauVoix } from '../i18n/voice/niveauVoix'; // VOICE-01 : journal de voix (observation seule)
 import { API_URL } from '../utils/api';
-import { rafraichirSession, apiRequest } from '../services/api/api-client';
+import { rafraichirSession, apiRequest, HttpError } from '../services/api/api-client';
 import * as caisseApi from '../services/api/caisse-api';
 import type { VenteServeur, LigneDeVente, CreditServeur } from '../types/vente';
 import { jourLocal } from '../utils/jourLocal';
@@ -875,6 +875,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
         eventBus.emit(EVENTS.CAISSE_VENTE, { ...newTransaction, synced: true }, { idempotencyKey: newTransaction.id + '-synced', priority: 'high' });
       } catch (error: any) {
+        // Un rejet métier (produit absent, stock insuffisant, journée fermée)
+        // est définitif : retirer l'optimisme local et ne jamais le rejouer.
+        if (error instanceof HttpError && error.status >= 400 && error.status < 500) {
+          setTransactions((prev) => prev.filter((tx) => tx.id !== newTransaction.id));
+          console.warn('[AppContext] vente rejetée, retirée de la caisse:', {
+            status: error.status,
+            message: error.message,
+            product: transaction.productName,
+          });
+          return;
+        }
         // #6 : ne plus perdre la transaction -> file durable, rejeu à la reconnexion.
         console.warn('[AppContext] addTransaction sync failed, mise en file:', error?.message);
         // FAIL CLOSED : ce bloc ne s'exécute que si `user` est déjà vérifié

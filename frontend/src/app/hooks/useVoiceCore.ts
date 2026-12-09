@@ -1099,7 +1099,9 @@ try {
           code === "micro"
             ? "Accès au micro refusé. Autorise le micro pour Jùlaba puis réessaie."
             : code === "reseau"
-              ? "La voix sur le navigateur a besoin d'internet. Réessaie connectée, ou touche les produits."
+              ? (typeof navigator !== 'undefined' && navigator.onLine === false
+                ? "La connexion Internet est coupée. Reconnecte-toi, puis réessaie."
+                : "Le service de dictée de ce navigateur ne répond pas. Autorise le micro, recharge la page ou ouvre Jùlaba dans Chrome. Tu peux aussi toucher les produits.")
               : "Je n'ai pas réussi à t'écouter. Réessaie.";
         vtrace.erreur("useVoiceCore.webReco", code);
         setError(message);

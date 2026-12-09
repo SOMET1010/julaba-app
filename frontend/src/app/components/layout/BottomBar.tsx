@@ -37,7 +37,7 @@ export function BottomBar({ role, onMicClick }: BottomBarProps) {
   const isB2B = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste'].includes(appUser.sousProfilMarchand || '');
   const isMarchandActor = appUser?.role === 'marchand' && ['grossiste', 'demi_grossiste', 'detaillant'].includes(appUser.sousProfilMarchand || '');
   const baseItems = roleConfig.bottomBar.items;
-  const merchantItems = isMarchandActor
+  const merchantItems = isB2B
     ? baseItems.map(item => item.path === '/marchand/profil' ? { ...item, label: 'KEIWA', path: '/marchand/keiwa', icon: 'Wallet' } : item)
     : baseItems;
   const configItems = [

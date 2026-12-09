@@ -206,6 +206,17 @@ export function vendreVocalUnifie(
   const produitCat = apparierProduit(nomParle || '', deps.products);
   const qte = quantite > 0 ? quantite : 1;
 
+  // Le nom est vérifié contre le stock du marchand avant de résoudre le prix
+  // ou de préparer une confirmation. Un produit connu du référentiel général
+  // mais absent de son étal ne doit jamais devenir une vente libre.
+  if (!produitCat) {
+    const nom = (nomParle || '').trim() || 'ce produit';
+    const refus = `Le produit ${nom} n'existe pas dans ton stock.`;
+    deps.notifierAjoutPanier(refus);
+    if (deps.guidageVocalActif()) deps.speak(refus);
+    return;
+  }
+
   // Une seule fonction décide du prix — et dit POURQUOI quand elle ne peut pas.
   // Voir prixVocal.ts : montant dicté prioritaire, sinon prixEffectif (la même
   // fonction que le tactile, promotions comprises) à condition que l'unité
