@@ -1246,7 +1246,7 @@ Tableaux, records et fonctions de phrases. Ce sont les textes EXACTS du source ;
 | 230 | literal | Chaque vente, tu mets ça ici. Comme ça là, tu n'oublies rien et tout ton point est là. |  |
 | 231 | literal | Bon, pour commencer là, appuie ici. |  |
 | 232 | literal | Mets ton numéro de téléphone ici. |  |
-| 233 | literal | Tu peux me dicter aussi, hein. Appuie sur le micro d'abord. |  |
+| 233 | literal | Tu peux me dicter aussi. Appuie sur le micro d'abord. |  |
 | 234 | literal | Dis les chiffres doucement doucement, un à un. |  |
 | 235 | literal | Tu veux réécouter ça ? Appuie ici. |  |
 | 236 | literal | C'est bien ton numéro, non ? Appuie ici pour avancer. |  |

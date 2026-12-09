@@ -416,7 +416,7 @@
 "5","AUTH_03","auth","","","Chaque vente, tu la mets ici. Comme ça, tu n'oublies rien, et tes comptes sont là.","","Chaque vente, tu mets ça ici. Comme ça là, tu n'oublies rien et tout ton point est là.","03 · Présenter son aide",""
 "5","AUTH_04","auth","","","Bon, pour commencer, appuie ici.","","Bon, pour commencer là, appuie ici.","04 · Commencer",""
 "5","AUTH_05","auth","","","Mets ton numéro de téléphone ici.","","Mets ton numéro de téléphone ici.","05 · Demander le numéro",""
-"5","AUTH_06","auth","","","Tu peux aussi me le dire. Appuie sur le micro d'abord.","","Tu peux me dicter aussi, hein. Appuie sur le micro d'abord.","06 · Proposer la voix",""
+"5","AUTH_06","auth","","","Tu peux aussi me le dire. Appuie sur le micro d'abord.","","Tu peux me dicter aussi. Appuie sur le micro d'abord.","06 · Proposer la voix",""
 "5","AUTH_07","auth","","","Dis les chiffres doucement doucement, un par un.","","Dis les chiffres doucement doucement, un à un.","07 · Expliquer la dictée",""
 "5","AUTH_08","auth","","","Tu veux réécouter ? Appuie ici.","","Tu veux réécouter ça ? Appuie ici.","08 · Écouter le numéro",""
 "5","AUTH_09","auth","","","C'est bien ton numéro ? Appuie ici pour continuer.","","C'est bien ton numéro, non ? Appuie ici pour avancer.","09 · Confirmer",""

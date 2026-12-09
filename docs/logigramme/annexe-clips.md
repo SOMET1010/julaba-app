@@ -43,7 +43,7 @@ Bilan : **235 fichiers, 37 atteignables (dont 15 prototypes sous drapeau), 198 j
 | `/voix/tata/login-03.mp3` | « Chaque vente, tu mets ça ici. Comme ça là, tu n'oublies rien et tout ton point est là. » | **NON** — aucun chemin ne le joue |
 | `/voix/tata/login-04.mp3` | « Bon, pour commencer là, appuie ici. » | **NON** — aucun chemin ne le joue |
 | `/voix/tata/login-05.mp3` | « Mets ton numéro de téléphone ici. » | **NON** — aucun chemin ne le joue |
-| `/voix/tata/login-06.mp3` | « Tu peux me dicter aussi, hein. Appuie sur le micro d'abord. » | **NON** — aucun chemin ne le joue |
+| `/voix/tata/login-06.mp3` | « Tu peux me dicter aussi. Appuie sur le micro d'abord. » | **NON** — aucun chemin ne le joue |
 | `/voix/tata/login-07.mp3` | « Dis les chiffres doucement doucement, un à un. » | **NON** — aucun chemin ne le joue |
 | `/voix/tata/login-08.mp3` | « Tu veux réécouter ça ? Appuie ici. » | **NON** — aucun chemin ne le joue |
 | `/voix/tata/login-09.mp3` | « C'est bien ton numéro, non ? Appuie ici pour avancer. » | **NON** — aucun chemin ne le joue |

@@ -27,7 +27,8 @@ import { warnDev } from '../../utils/warnDev';
 // LA REVUE « TOUT ENCORE », 26/10 : le toast « rôle non reconnu » était MUET.
 // Même cas limite que /non-enregistre : la page peut être fraîchement chargée
 // (session en cache + rôle inconnu), donc le filet audio-unlock s'applique.
-import { speakClipOrText } from '../../services/audioManager';
+import { speakBrowser } from '../../services/elevenlabs';
+import { parlerAvantConnexion } from '../../services/paroleEntree';
 import { ENTREE_VOICE_CLIPS } from '../../services/entreeVoix';
 import { guidageVocal } from '../../utils/accessMode';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
@@ -62,7 +63,7 @@ export function EntryGate() {
   const direRoleInconnu = useCallback(() => {
     if (!roleInconnuActifRef.current || !guidageVocal()) return;
     const annonce = ENTREE_VOICE_CLIPS.roleNonReconnu;
-    void speakClipOrText({ clipUrl: annonce.file, text: annonce.texte })
+    void parlerAvantConnexion('connexion', annonce.texte, speakBrowser)
       .catch(() => { /* la voix n'est jamais bloquante */ });
   }, []);
   useAudioUnlockFallback(direRoleInconnu);

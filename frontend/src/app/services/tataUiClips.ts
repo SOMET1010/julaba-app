@@ -230,7 +230,7 @@ export const TATA_UI_CLIPS: TataUiClip[] = [
   { file: "/voix/tata/login-03.mp3", text: "Chaque vente, tu mets ça ici. Comme ça là, tu n'oublies rien et tout ton point est là." },
   { file: "/voix/tata/login-04.mp3", text: "Bon, pour commencer là, appuie ici." },
   { file: "/voix/tata/login-05.mp3", text: "Mets ton numéro de téléphone ici." },
-  { file: "/voix/tata/login-06.mp3", text: "Tu peux me dicter aussi, hein. Appuie sur le micro d'abord." },
+  { file: "/voix/tata/login-06.mp3", text: "Tu peux me dicter aussi. Appuie sur le micro d'abord." },
   { file: "/voix/tata/login-07.mp3", text: "Dis les chiffres doucement doucement, un à un." },
   { file: "/voix/tata/login-08.mp3", text: "Tu veux réécouter ça ? Appuie ici." },
   { file: "/voix/tata/login-09.mp3", text: "C'est bien ton numéro, non ? Appuie ici pour avancer." },

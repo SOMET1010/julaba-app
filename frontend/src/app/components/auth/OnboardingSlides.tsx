@@ -27,46 +27,20 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { accessModeChoisi, getEffectiveMode, type EffectiveMode } from '../../utils/accessMode';
 import tataAccueil from "../../../assets/redesign/tata-accueil.webp";
 import bandeauMarche from "../../../assets/redesign/bandeau-marche.webp";
-import { stopSpeaking } from '../../services/elevenlabs';
+import { speakBrowser, stopSpeaking } from '../../services/elevenlabs';
 import { stopIntro } from '../../services/onboardingVoix';
-import { direEntreeAvantConnexion } from '../../services/entreeVoixAvantConnexion';
 import { tParle } from '../../i18n/voice/runtime';
 import { parlerAvantConnexion } from '../../services/paroleEntree';
-import { recoWebDispo } from '../../voice-offline/webReco';
-import { offlineModelInstalled } from '../../voice-offline/offlineStt';
 import { intentionEntree, type CommandeEntree } from '../../voice-offline/commandesEntree';
 import { useCommandesVocales } from '../../hooks/useCommandesVocales';
-import { ENTREE_VOICE_CLIPS, direEntreeTexte } from '../../services/entreeVoix';
 
 /**
- * ── TNT-01 — CET ÉCRAN ÉTAIT MUET, ET SON BOUTON « RÉÉCOUTER » AUSSI ───────
- *
- * Banc terrain, écran 2 : « MUET » au montage ET sous chacun des trois
- * éléments touchés. Le design dit « Tata LIT l'écran toute seule » ; en
- * réalité `direIntro` ne joue qu'un clip enregistré, et dans tout build livré
- * le drapeau des prototypes est éteint, donc il n'y a pas de clip, donc rien.
- * Un bouton « Réécouter Tantie Nanti Lou » qui ne répète rien.
- *
- * `direEntreeAvantConnexion` joue le MÊME clip par la MÊME règle (registre
- * figé, VOICE-01 intacte) mais RAPPORTE ce qu'il en advient. Le texte ne part
- * que s'il ne reste rien à dire : jamais par-dessus le clip, et jamais après
- * une coupure — ici, un tap n'importe où coupe Tantie pour entrer, et ce
- * silence est la décision de la marchande.
- *
- * AKW-02 RESPECTÉE : on ne passe pas par `speakMessage`, dont le rendu finit
- * dans `AppContext.speak` et s'y fait refuser (`role-non-marchand`) — sur cet
- * écran personne n'est encore connecté. On garde la CLÉ de catalogue et on la
- * remet au moteur audio directement. Le muet global reste respecté : il vit
- * dans `audioManager`, pas dans la garde de rôle.
+ * L'onboarding parle avec la synthèse vocale du navigateur. Les clips Tata
+ * enregistrés sont volontairement exclus de ce parcours.
  */
-function direOuLire(cle: 'histoire1' | 'bravo', id: 'TANTIE_PRESENTATION' | 'TANTIE_BRAVO'): Promise<boolean> {
-  // RENDE LE SON — le résultat dit si UN SON est réellement sorti (`lu`, ou le
-  // texte émis sans exception) : c'est la garde qui décide si l'écran peut
-  // ouvrir son micro après (jamais d'oreille dans le noir).
-  return direEntreeAvantConnexion(cle)
-    // AKW-02 — même voie nommée que l'écran 1 : la permission se demande.
-    .then(async (r) => (r.doitDireLeTexte ? parlerAvantConnexion('onboarding', tParle(id)) : r.lu))
-    .catch(() => false); /* une voix qui casse ne bloque jamais l'entrée */
+function direOuLire(id: 'TANTIE_PRESENTATION' | 'TANTIE_BRAVO'): Promise<boolean> {
+  return parlerAvantConnexion('onboarding', tParle(id), speakBrowser)
+    .catch(() => false);
 }
 
 interface OnboardingSlidesProps {
@@ -109,20 +83,10 @@ export function OnboardingSlides({ onComplete }: OnboardingSlidesProps) {
     setIsSpeaking(true);
     void (async () => {
       let sonSorti = false;
-      try { sonSorti = await direOuLire('histoire1', 'TANTIE_PRESENTATION'); } catch { /* ignore */ }
+      try { sonSorti = await direOuLire('TANTIE_PRESENTATION'); } catch { /* ignore */ }
       setIsSpeaking(false);
       if (!sonSorti || doneRef.current) return; // rien n'est sorti → pas de micro dans le noir
-      // TERRAIN 06/11 : drapeau persistant (`offlineModelInstalled`) au lieu
-      // du figé (`offlineModelReady`) — même correction que Welcome : le
-      // plugin natif se monte après le premier écran, l'écoute doit le
-      // laisser arriver (le rouage sonde avant d'ouvrir le micro).
-      const moteurPret = (() => { try { return recoWebDispo() || offlineModelInstalled(); } catch { return false; } })();
-      if (!moteurPret) return;
-      try {
-        const consignePassee = await parlerAvantConnexion('onboarding', ENTREE_VOICE_CLIPS.onboardingConsigneVoix.texte, direEntreeTexte);
-        if (!consignePassee || doneRef.current) return;
-      } catch { return; }
-      demarrerCommandes({
+       demarrerCommandes({
         grammaire: intentionEntree,
         dureeMs: 8_000,
         surCommande: (cmd) => {
@@ -156,7 +120,7 @@ export function OnboardingSlides({ onComplete }: OnboardingSlidesProps) {
   const handleListen = useCallback(() => {
     if (isSpeaking) { stopLocal(); return; }
     setIsSpeaking(true);
-    void direOuLire('histoire1', 'TANTIE_PRESENTATION').finally(() => setIsSpeaking(false));
+    void direOuLire('TANTIE_PRESENTATION').finally(() => setIsSpeaking(false));
   }, [isSpeaking, stopLocal]);
 
   // FIN : petite récompense parlée, puis on entre dans l'app (filet de sécurité
@@ -170,7 +134,7 @@ export function OnboardingSlides({ onComplete }: OnboardingSlidesProps) {
     // LA PORTE NE DÉPEND PAS DE LA VOIX. Le filet de 6 s existait déjà ; il
     // reste, parce qu'une phrase qui n'aboutit pas ne doit jamais retenir la
     // marchande dehors.
-    void direOuLire('bravo', 'TANTIE_BRAVO').finally(go);
+    void direOuLire('TANTIE_BRAVO').finally(go);
     setTimeout(go, 6000);
   }, [niveauVoix, onComplete, stopLocal, arreterCommandes]);
   // LA VOIX COMMANDÉE RESTE AUSSI À JOUR QUE LE DOIGT.

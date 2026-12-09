@@ -9,7 +9,8 @@ import { motion } from 'motion/react';
 import { ArrowRight, Phone, UserX } from 'lucide-react';
 import { Button } from '../ui/button';
 import { getSystemSettings } from '../../utils/api';
-import { speakClipOrText } from '../../services/audioManager';
+import { speakBrowser } from '../../services/elevenlabs';
+import { parlerAvantConnexion } from '../../services/paroleEntree';
 import { ENTREE_VOICE_CLIPS } from '../../services/entreeVoix';
 import { guidageVocal } from '../../utils/accessMode';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
@@ -59,8 +60,8 @@ export function UnregisteredPhone() {
     if (!guidageVocal()) return;
     const accueil = ENTREE_VOICE_CLIPS.numeroNonEnregistre;
     const geste = ENTREE_VOICE_CLIPS.numeroNonEnregistreAide;
-    void speakClipOrText({ clipUrl: accueil.file, text: accueil.texte })
-      .then(() => speakClipOrText({ clipUrl: geste.file, text: geste.texte }))
+    void parlerAvantConnexion('connexion', accueil.texte, speakBrowser)
+      .then(() => parlerAvantConnexion('connexion', geste.texte, speakBrowser))
       .catch(() => { /* la voix n'est jamais bloquante */ });
   }, []);
 

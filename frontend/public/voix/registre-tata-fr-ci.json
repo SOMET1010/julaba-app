@@ -2198,7 +2198,7 @@
       "id": "login-06",
       "locale": "fr-CI",
       "role": "guide-ivoirienne",
-      "texte_exact": "Tu peux me dicter aussi, hein. Appuie sur le micro d'abord.",
+      "texte_exact": "Tu peux me dicter aussi. Appuie sur le micro d'abord.",
       "fichier": "/voix/tata/login-06.mp3",
       "criticite": "a_classer",
       "validation_humaine": "a_documenter",

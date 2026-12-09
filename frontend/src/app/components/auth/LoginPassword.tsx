@@ -20,7 +20,7 @@ if (typeof document !== 'undefined') {
 // AUTH-15 — les icônes viennent de la bibliothèque du DS (lucide), plus de
 // trait SVG dessiné à la main par écran. (Le clavier et l'effacement vivent
 // désormais dans PaveSaisie ; la bannière porte sa propre AlertCircle.)
-import { CheckCircle, Fingerprint, Mic, Volume2, KeyRound, Users, UserRound, Eye, Keyboard, Check } from 'lucide-react';
+import { CheckCircle, Fingerprint, Mic, Volume2, KeyRound, Users, UserRound, Eye, Check } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useUser } from '../../contexts/UserContext';
 import { useBackOfficeOptional } from '../../contexts/BackOfficeContext';
@@ -30,7 +30,7 @@ import tataNantiLou from '../../../assets/images/tata-nanti-lou.png';
 import { BrandSignature } from '../shared/BrandSignature';
 import { authenticateWebAuthn } from '../../hooks/useWebAuthn';
 import { API_URL } from '../../utils/api';
-import { direEntree, direEntreeTexte, ENTREE_VOICE_CLIPS, type EntreeVoiceKey } from '../../services/entreeVoix';
+import { ENTREE_VOICE_CLIPS, type EntreeVoiceKey } from '../../services/entreeVoix';
 import { deposerCodeActuel } from '../../services/codeActuelMemoire';
 import { tParle } from '../../i18n/voice/runtime';
 import type { MessageId } from '../../i18n/voice/types';
@@ -93,17 +93,10 @@ const CLE_CATALOGUE: Readonly<Partial<Record<EntreeVoiceKey, MessageId>>> = {
 
 /** Le clip s'il existe, sinon la phrase — une seule sortie, jamais deux. */
 function direConsigne(key: EntreeVoiceKey): Promise<void> {
-  return direEntree(key)
-    // AKW-02 — QUATRIÈME PORTE, TROUVÉE EN FERMANT LES TROIS AUTRES : cet
-    // écran parlait AUSSI par le moteur en direct, à côté de son propre
-    // `parle()`. Deux portes dans un seul fichier — la preuve qu'une porte
-    // non nommée s'en fait toujours une autre.
-    .then((r) => {
-      const messageId = CLE_CATALOGUE[key];
-      return r.doitDireLeTexte && messageId
-        ? parlerAvantConnexion('connexion', tParle(messageId)).then(() => undefined)
-        : undefined;
-    })
+  const messageId = CLE_CATALOGUE[key];
+  return (messageId
+    ? parlerAvantConnexion('connexion', tParle(messageId), speakBrowser).then(() => undefined)
+    : Promise.resolve())
     .catch(() => { /* une consigne qui casse ne bloque jamais la connexion */ });
 }
 // (offlineModelInstalled, startLiveDictation et la mécanique du moteur vivent
@@ -111,12 +104,12 @@ function direConsigne(key: EntreeVoiceKey): Promise<void> {
 import { offlineModelReady } from '../../voice-offline/offlineStt';
 import { recoWebDispo } from '../../voice-offline/webReco';
 import { InstallerOffline } from '../../voice-offline/InstallerOffline';
-import { getEffectiveMode, guidageVocal, clavierParDefaut, noterCanal, suggestionAuto, marquerDemande, setAccessMode, type EffectiveMode } from '../../utils/accessMode';
+import { getEffectiveMode, guidageVocal, noterCanal, suggestionAuto, marquerDemande, setAccessMode, type EffectiveMode } from '../../utils/accessMode';
 import { numeroCIComplet, operateurDe, OP_COULEUR, type Operateur } from '../../utils/civNumbers';
 import { chargerComptes, dernierCompte, memoriserCompte, type CompteMemorise } from '../../services/comptesMemorises';
 import { cibleApresChoix, nomAffiche, vueSelection } from '../../services/selectionComptes';
 import { salutation } from '../../utils/appellation';
-import { speakClipOrText } from '../../services/audioManager';
+import { speakBrowser } from '../../services/elevenlabs';
 import { vibrerSucces, vibrerErreur } from '../../utils/haptique';
 import { glyphePourChiffre } from '../../services/clavierImage';
 import { retourFrappe, type EtapeSaisie } from '../../services/retourDeFrappe';
@@ -284,7 +277,7 @@ export function LoginPassword() {
   // Mode d'accès EFFECTIF (résout 'auto' via l'usage observé) : l'écran S'ADAPTE
   // (lecture = clavier direct, mixte = les deux, voix = micro au centre).
   const accessMode: EffectiveMode = getEffectiveMode();
-  const [showKeypad, setShowKeypad] = useState(clavierParDefaut(accessMode)); // ouvert d'office en mode lecture
+  const [showKeypad, setShowKeypad] = useState(true); // le pavé numéro est visible par défaut
   // Voix (écoute) réellement disponible sur l'appareil : sherpa natif prêt
   // (APK) OU navigateur qui sait écouter (webReco,19/10/2026 — dictée web
   // arbitrée par Patrick). Signal de certification MINIMAL (design v0.3) :
@@ -359,8 +352,8 @@ export function LoginPassword() {
       try {
         void (async () => {
           try {
-            await speakClipOrText({ text: tParle('CONN_SEL_QUI') });
-            await speakClipOrText({ text: tParle('CONN_SEL_AUTRE') });
+            await speakBrowser(tParle('CONN_SEL_QUI'));
+            await speakBrowser(tParle('CONN_SEL_AUTRE'));
           } finally { setTataSpeaking(false); }
         })();
       } catch { setTataSpeaking(false); }
@@ -426,7 +419,7 @@ export function LoginPassword() {
     // La promesse est RETOURNÉE (sans changer ce qui est dit) : le rappel de
     // confirmation doit savoir QUAND Tantie se tait pour ouvrir le micro
     // après elle — jamais pendant (MIC-01).
-    return parlerAvantConnexion('connexion', texte, direEntreeTexte);
+    return parlerAvantConnexion('connexion', texte, speakBrowser);
   };
   // Enchaîne PLUSIEURS prises de parole sans qu'elles se coupent. audioManager
   // ne sert qu'un créneau exclusif à la fois et toute nouvelle demande annule
@@ -437,7 +430,7 @@ export function LoginPassword() {
     for (const texte of textes) {
       if (!texte) continue;
       try {
-        sortis.push(await parlerAvantConnexion('connexion', texte, direEntreeTexte));
+        sortis.push(await parlerAvantConnexion('connexion', texte, speakBrowser));
       } catch { sortis.push(false); /* ignore */ }
     }
     return sortis;
@@ -544,8 +537,8 @@ export function LoginPassword() {
     if (!guidageVocal(accessMode)) return;
     void (async () => {
       try {
-        await speakClipOrText({ text: tParle('CONN_SEL_QUI') });
-        await speakClipOrText({ text: tParle('CONN_SEL_AUTRE') });
+        await speakBrowser(tParle('CONN_SEL_QUI'));
+        await speakBrowser(tParle('CONN_SEL_AUTRE'));
       } catch { /* la voix n'est jamais bloquante */ }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1845,17 +1838,6 @@ export function LoginPassword() {
                 }} />
               </motion.div>
             )}
-            {/* Bascule clavier : uniquement en mode voix (sinon le pavé est déjà
-                la référence, toujours affiché). */}
-            {voixEcouteDispo && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
-              <button type="button" aria-label="Taper mon numéro sur le clavier" onClick={() => setShowKeypad(v => !v)}
-                style={{ width: 58, height: 58, borderRadius: 18, background: showKeypad ? '#DB7A2C' : 'var(--commerce-apricot)', color: showKeypad ? '#fff' : '#8A5A34', border: 'none', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
-                <Keyboard aria-hidden="true" size={27} />
-              </button>
-            </div>
-            )}
-
             {clavierVisible && (
             <>
             <div style={{

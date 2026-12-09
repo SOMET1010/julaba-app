@@ -10,16 +10,13 @@ import { useNavigate } from "react-router";
 import logoDge from "../../../assets/images/logo-dge.png";
 import logoAnsut from "../../../assets/images/logo-ansut.png";
 import { stopIntro } from '../../services/onboardingVoix';
-import { direEntreeAvantConnexion } from '../../services/entreeVoixAvantConnexion';
+import { speakBrowser } from '../../services/elevenlabs';
 import { tParle } from '../../i18n/voice/runtime';
 import { parlerAvantConnexion } from '../../services/paroleEntree';
 import { estHabituee } from '../../utils/parcours';
-import { recoWebDispo } from '../../voice-offline/webReco';
-import { offlineModelInstalled } from '../../voice-offline/offlineStt';
 import { intentionEntree, type CommandeEntree } from '../../voice-offline/commandesEntree';
 import { useCommandesVocales } from '../../hooks/useCommandesVocales';
 import { ENTREE_VOICE_CLIPS } from '../../services/entreeVoix';
-import { direEntreeTexte } from '../../services/entreeVoix';
 
 interface WelcomeProps {
   onComplete?: () => void;
@@ -43,59 +40,24 @@ export function Welcome({ onComplete }: WelcomeProps) {
   // Tata ACCUEILLE (elle ne présente pas une appli) : elle parle du COMMERCE de
   // la marchande, et crée tout de suite un lien d'appartenance.
   //
-  // ── AKW-01 — CE BONJOUR N'ARRIVAIT JAMAIS ────────────────────────────────
-  // Banc terrain, écran 1 : « MUET » et « 1 impasse /2 ». `direIntro` ne joue
-  // qu'un clip enregistré et rend `Promise<void>` quand il n'y en a pas — donc
-  // dans TOUT build livré, le drapeau des prototypes étant éteint. Le premier
-  // écran du téléphone ne disait pas bonjour, et le bouton qui le promettait
-  // ne faisait rien.
-  //
-  // `direEntreeAvantConnexion` joue le MÊME clip (registre figé, règle inchangée) mais
-  // RAPPORTE ce qu'il en advient. Le texte ne part que s'il ne reste rien à
-  // dire — jamais par-dessus le clip, et jamais après une coupure : quand la
-  // marchande touche « Écouter et entrer » pendant le bonjour, ce silence est
-  // sa décision. Preuve : services/entreeVoixAvantConnexion.test.mts.
-  //
-  // ── POURQUOI PAS `speakMessage` ICI ──────────────────────────────────────
-  // Le banc l'a montré, et c'est la vraie leçon de cet écran : le rendu de
-  // `speakMessage` passe par `AppContext.speak`, qui refuse tout ce qui n'est
-  // pas un marchand connecté (`role-non-marchand`). Or SUR CET ÉCRAN PERSONNE
-  // N'EST CONNECTÉ — c'est le premier du téléphone. La phrase partait, était
-  // refusée, et l'écran restait muet en silence.
-  //
-  // On garde donc la CLÉ de catalogue (`tParle` en donne la forme parlée dans
-  // la langue active) et on la remet au moteur audio directement, comme la
-  // caisse le fait. Le muet global reste respecté : il vit dans `audioManager`,
-  // pas dans la garde de rôle.
+  // L'accueil utilise exclusivement la synthèse vocale du navigateur. Les clips
+  // Tata enregistrés ne font pas partie du parcours d'entrée.
   const accueille = useCallback(() => {
     const habituee = estHabituee();
     void (async () => {
       let sonSorti = false;
       try {
-        const r = await direEntreeAvantConnexion(habituee ? 'retour' : 'accueil');
-        if (r.lu) sonSorti = true;
-        else if (r.doitDireLeTexte) {
-          // AKW-02 — LA VOIE D'ENTRÉE EST NOMMÉE, PLUS UNE PORTE DÉROBÉE.
-          // Cet écran passait directement par `audioManager` pour échapper à
-          // la garde de rôle de `AppContext.speak`. Le contournement marchait,
-          // mais AUCUNE règle ne disait qui avait le droit de l'emprunter.
-          // La permission se demande désormais. `parlerAvantConnexion` rend
-          // false quand la porte (ou le son) est restée fermée.
-          sonSorti = await parlerAvantConnexion('akwaba', tParle(habituee ? 'AKWABA_RETOUR' : 'AKWABA_ACCUEIL'));
-        }
+        sonSorti = await parlerAvantConnexion(
+          'akwaba',
+          tParle(habituee ? 'AKWABA_RETOUR' : 'AKWABA_ACCUEIL'),
+          speakBrowser,
+        );
       } catch { /* un bonjour qui casse ne bloque pas l'entrée */ }
-      // RIEN N'EST SORTI → RIEN NE S'OUVRE. Un micro ouvert dans le noir,
-      // sans qu'on sache que l'écran écoute, serait une oreille sans visage.
-      // TERRAIN 06/11 : `offlineModelReady()` (drapeau figé) disait NON au
-      // premier écran — le plugin natif n'était pas encore monté — et
-      // l'écoute ne s'ouvrait JAMAIS : « dis oui pour entrer » tombait sur un
-      // écran muet. Le drapeau PERSISTANT (`offlineModelInstalled`) dit ce
-      // qu'on veut ici : le moteur a déjà été vu sur CET appareil, on tente —
-      // et le rouage attend la sonde réelle avant d'ouvrir le micro.
-      const moteurPret = (() => { try { return recoWebDispo() || offlineModelInstalled(); } catch { return false; } })();
-      if (!sonSorti || !moteurPret) return;
+      // Le hook prépare lui-même le moteur navigateur ou natif avant d'ouvrir
+      // le micro. Il ne faut pas exiger que le modèle soit déjà installé ici.
+      if (!sonSorti) return;
       try {
-        const consignePassee = await parlerAvantConnexion('akwaba', ENTREE_VOICE_CLIPS.entreeConsigneVoix.texte, direEntreeTexte);
+        const consignePassee = await parlerAvantConnexion('akwaba', ENTREE_VOICE_CLIPS.entreeConsigneVoix.texte, speakBrowser);
         if (!consignePassee) return;
       } catch { return; }
       demarrerCommandes({

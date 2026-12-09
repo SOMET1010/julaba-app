@@ -32,7 +32,7 @@ import { useUser } from '../../contexts/UserContext';
 import { API_URL } from '../../utils/api';
 import { stockerJetonsSiMobile } from '../../utils/stockerJetonsSiMobile';
 import { vibrerSucces, vibrerErreur } from '../../utils/haptique';
-import { speakClipOrText } from '../../services/audioManager';
+import { speakBrowser } from '../../services/elevenlabs';
 import { guidageVocal } from '../../utils/accessMode';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
 import { navigateurWebAuthn } from '../../hooks/useWebAuthn';
@@ -63,7 +63,7 @@ export function RecuperationCompte() {
 
   const dire = useCallback((texte: string) => {
     if (!guidageVocal()) return;
-    void speakClipOrText({ text: texte })
+    void speakBrowser(texte)
       .catch(() => { /* la voix n'est jamais bloquante */ });
   }, []);
 

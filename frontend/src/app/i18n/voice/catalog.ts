@@ -171,7 +171,7 @@ export const MESSAGES_TTS: readonly EntreeTts[] = [
   // (« RÉENREGISTREMENT REQUIS »). La forme PARLÉE ci-dessous porte donc le
   // bon nom, pendant que le clip garde l'ancien. Les deux formes diffèrent
   // SCIEMMENT — et c'est écrit, plutôt que d'aligner le texte sur un son périmé.
-  { id: 'AKWABA_ACCUEIL', type: 'tts', domaine: 'auth', critiqueArgent: false, frActuel: 'Akwaba. Pour vendre, touche un produit, ou parle à Tantie Nanti Lou. On est ensemble.', frMarche: null, variables: [], audioMode: 'clip', statut: 'migre', owner: 'manus', source: 'components/auth/Welcome.tsx', note: 'Recours quand aucun clip n\'est embarque. Le clip, lui, dit encore « Tata » : reenregistrement requis (INTRO_CLIPS.accueil).' },
+  { id: 'AKWABA_ACCUEIL', type: 'tts', domaine: 'auth', critiqueArgent: false, frActuel: 'Bonjour et bienvenue sur Jùlaba. Je suis Tantie Nanti Lou, ton aide pour gérer ton commerce. Je peux t\'accompagner pour vendre, compter ton argent et suivre ton activité. Appuie sur la flèche pour continuer, ou dis « Entrer ».', frMarche: null, variables: [], audioMode: 'none', statut: 'reference', owner: 'manus', source: 'components/auth/Welcome.tsx', note: 'Annonce d\'accueil lue par la voix du navigateur.' },
   { id: 'AKWABA_RETOUR', type: 'tts', domaine: 'auth', critiqueArgent: false, frActuel: 'Re-bonjour ! On y va.', frMarche: null, variables: [], audioMode: 'clip', statut: 'migre', owner: 'manus', source: 'components/auth/Welcome.tsx', note: 'Elle est deja venue (utils/parcours.estHabituee). Phrase reprise telle quelle de INTRO_CLIPS.retour.' },
   // ── RÉSUMÉ DE CAISSE (HIS-01) — la période cesse d'être écrite en dur ───
   // Recette terrain MAR-HIS-001 : « je sélectionne la périodicité "Ce mois" et il est affiché "Aujourd'hui tu as gagné 33 600 francs" ».
@@ -208,7 +208,7 @@ export const MESSAGES_TTS: readonly EntreeTts[] = [
   // Le banc l'a relevé MUET au montage ET sous chacun des trois éléments, y
   // compris « Réécouter Tantie Nanti Lou » — un bouton qui promet de répéter
   // et ne répète rien. Textes repris du registre `onboardingVoix.ts`.
-  { id: 'TANTIE_PRESENTATION', type: 'tts', domaine: 'auth', critiqueArgent: false, frActuel: 'Je serai avec toi chaque jour dans ton commerce. Tu peux toucher l\'écran. Tu peux aussi écouter. On est ensemble.', frMarche: null, variables: [], audioMode: 'clip', statut: 'migre', owner: 'manus', source: 'components/auth/OnboardingSlides.tsx', note: 'Recours quand aucun clip n\'est embarque. Sert le montage ET le bouton « Reecouter » — meme phrase, meme cle.' },
+  { id: 'TANTIE_PRESENTATION', type: 'tts', domaine: 'auth', critiqueArgent: false, frActuel: 'Je t\'accompagne chaque jour dans ton commerce. Nous allons vendre, compter et avancer ensemble. Appuie sur la flèche ou dis « Entrer » pour continuer.', frMarche: null, variables: [], audioMode: 'none', statut: 'reference', owner: 'manus', source: 'components/auth/OnboardingSlides.tsx', note: 'Annonce du step 2 lue par la voix du navigateur.' },
   { id: 'TANTIE_BRAVO', type: 'tts', domaine: 'auth', critiqueArgent: false, frActuel: 'Bravo ! Nous sommes prêtes. Ouvrons ta boutique.', frMarche: null, variables: [], audioMode: 'clip', statut: 'migre', owner: 'manus', source: 'components/auth/OnboardingSlides.tsx', note: 'Dite en entrant. N\'a jamais le droit de RETARDER l\'entree : la porte s\'ouvre, la phrase accompagne.' },
   // ── ACCUEIL MARCHAND (ACC-01) — l'écran vu à CHAQUE ouverture ─────────────
   // Le banc terrain l'a relevé muet, avec deux boutons morts et un « 0 F »

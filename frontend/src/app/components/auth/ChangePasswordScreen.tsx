@@ -9,8 +9,8 @@ import { lireCodeActuel } from '../../services/codeActuelMemoire';
 import { API_URL } from '../../utils/api';
 import { normalizeRole, ROLE_ROUTES } from '../../types/constants';
 import { glyphePourChiffre } from '../../services/clavierImage';
-import { tataUiClipForText } from '../../services/tataUiClips';
-import { speakClipOrText } from '../../services/audioManager';
+import { parlerAvantConnexion } from '../../services/paroleEntree';
+import { speakBrowser } from '../../services/elevenlabs';
 import { guidageVocal } from '../../utils/accessMode';
 import { vibrerErreur, vibrerSucces } from '../../utils/haptique';
 import { ENTREE_VOICE_CLIPS } from '../../services/entreeVoix';
@@ -122,9 +122,7 @@ export function ChangePasswordScreen() {
     if (!guidageVocal()) return;
     for (const texte of textes) {
       if (!texte) continue;
-      let clip: string | null = null;
-      try { clip = tataUiClipForText(texte); } catch { /* ignore */ }
-      try { await speakClipOrText({ clipUrl: clip ?? undefined, text: texte }); } catch { /* ignore */ }
+      try { await parlerAvantConnexion('connexion', texte, speakBrowser); } catch { /* ignore */ }
     }
   };
 

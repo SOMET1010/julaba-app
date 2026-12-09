@@ -171,7 +171,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   numeroMicroAccueil: {
     file: '/voix/tata/login-06.mp3',
-    texte: "Tu peux me dicter aussi, hein. Appuie sur le micro d'abord.",
+    texte: "Tu peux me dicter aussi. Appuie sur le micro d'abord.",
     atteste: false,
     lotA: true,
   },
@@ -231,13 +231,13 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   codeErreur: {
     file: `${BASE}/tata-entree-code-erreur.mp3`,
-    texte: "Ce n'est pas le bon code. Réessaie doucement.",
+    texte: "Ce n'est pas le bon code. Vérifie les chiffres et réessaie.",
     atteste: false,
     prototype: true,
   },
   connexionIndisponible: {
     file: `${BASE}/tata-entree-connexion.mp3`,
-    texte: 'La connexion ne passe pas pour le moment. Attends un peu, puis réessaie.',
+    texte: 'Je n’arrive pas à me connecter pour le moment. Vérifie ton réseau, puis réessaie.',
     atteste: false,
     prototype: true,
   },
@@ -346,7 +346,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   // On ne remplace pas une consigne par une plus pauvre. OUVERT.
   numeroIncomplet: {
     file: '/voix/tata/login-11.mp3',
-    texte: 'Il manque encore des chiffres dedans. Continue.',
+    texte: 'Il manque encore quelques chiffres. Complète ton numéro pour continuer.',
     atteste: false,
     lotA: true,
   },
@@ -379,7 +379,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   tropDEssais: {
     file: '/voix/tata/login-30.mp3',
-    texte: 'Tu as trop forcé. Patiente un peu d\'abord avant de réessayer.',
+    texte: 'Trop de tentatives incorrectes. Attends un moment avant de réessayer.',
     atteste: false,
     lotA: true,
   },
@@ -393,19 +393,19 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   // Les cinq gardent le problème ET le geste. Aucun ne recule.
   microIndisponible: {
     file: '/voix/tata/login-16.mp3',
-    texte: 'Le micro ne prend pas là. Faut taper ton numéro ici.',
+    texte: "Je n'arrive pas à utiliser le micro. Tu peux entrer ton numéro avec le pavé.",
     atteste: false,
     lotA: true,
   },
   codeVide: {
     file: '/voix/tata/login-19.mp3',
-    texte: 'Bon, mets les quatre chiffres de ton code secret.',
+    texte: 'Entre ton code secret à quatre chiffres.',
     atteste: false,
     lotA: true,
   },
   serveurLent: {
     file: '/voix/tata/login-33.mp3',
-    texte: 'Ça pèse un peu. Patiente, je suis en train de relancer.',
+    texte: 'La connexion est un peu lente. Patiente un moment, je vérifie.',
     atteste: false,
     lotA: true,
   },
@@ -623,7 +623,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   verifVoix: {
     file: '/voix/tata/login-45.mp3',
-    texte: 'Pour que je puisse t\'écouter, je vérifie ma voix. Touche le bouton, ou tape ton numéro.',
+    texte: "La voix n'est pas disponible pour le moment. Tu peux continuer avec le pavé.",
     atteste: false,
     lotA: true,
   },
@@ -641,7 +641,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   echecGeneral: {
     file: '/voix/tata/login-48.mp3',
-    texte: 'Ça n\'a pas marché comme il faut. Reprends depuis le début.',
+    texte: 'Une erreur s’est produite. Reviens au début et réessaie.',
     atteste: false,
     lotA: true,
   },
@@ -678,37 +678,37 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   // jamais une copie retapée.
   numeroNonEnregistre: {
     file: '/voix/tata/login-53.mp3',
-    texte: "Ce numéro n'est pas encore enregistré sur Julaba.",
+    texte: "Ce numéro n'est pas encore enregistré sur Jùlaba.",
     atteste: false,
     lotA: true,
   },
   numeroNonEnregistreAide: {
     file: '/voix/tata/login-54.mp3',
-    texte: 'Pour créer ton compte, contacte un agent identificateur ou un administrateur Julaba.',
+    texte: 'Pour créer ton compte, contacte un agent Jùlaba.',
     atteste: false,
     lotA: true,
   },
   compteSuspendu: {
     file: '/voix/tata/login-55.mp3',
-    texte: 'Ton compte est suspendu. Va voir un administrateur Julaba.',
+    texte: 'Ton compte est suspendu. Contacte un administrateur Jùlaba.',
     atteste: false,
     lotA: true,
   },
   compteRejete: {
     file: '/voix/tata/login-56.mp3',
-    texte: 'Ton compte a été rejeté. Va voir un administrateur Julaba.',
+    texte: 'Ton compte a été rejeté. Contacte un administrateur Jùlaba.',
     atteste: false,
     lotA: true,
   },
   compteAttenteValidation: {
     file: '/voix/tata/login-57.mp3',
-    texte: "Ton compte attend la validation d'un super administrateur. Reviens un peu plus tard.",
+    texte: "Ton compte attend encore une validation. Reviens un peu plus tard.",
     atteste: false,
     lotA: true,
   },
   comptePasActif: {
     file: '/voix/tata/login-58.mp3',
-    texte: "Ton compte n'est pas encore activé. Utilise le code d'activation reçu par SMS.",
+    texte: "Ton compte n'est pas encore activé. Utilise le code reçu par SMS.",
     atteste: false,
     lotA: true,
   },
@@ -720,7 +720,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   activationCodeCourt: {
     file: '/voix/tata/login-60.mp3',
-    texte: 'Ton code doit avoir au moins 4 chiffres.',
+    texte: 'Ton code doit contenir au moins quatre chiffres.',
     atteste: false,
     lotA: true,
   },
@@ -732,7 +732,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   activationCodesDifferents: {
     file: '/voix/tata/login-62.mp3',
-    texte: 'Les deux codes ne sont pas pareils.',
+    texte: 'Les deux codes ne correspondent pas. Recommence doucement.',
     atteste: false,
     lotA: true,
   },
@@ -762,7 +762,7 @@ export const ENTREE_VOICE_CLIPS: Record<EntreeVoiceKey, EntreeVoiceClip> = {
   },
   connexionInterrompue: {
     file: '/voix/tata/login-67.mp3',
-    texte: 'La connexion ne passe pas pour le moment. Attends un peu, puis réessaie.',
+    texte: 'La connexion a été interrompue. Vérifie ton réseau, puis réessaie.',
     atteste: false,
     lotA: true,
   },

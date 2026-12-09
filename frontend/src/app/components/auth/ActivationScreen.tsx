@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { KeyRound, CheckCircle, ShieldCheck, Delete } from 'lucide-react';
 import { activerCompte } from '../../services/authService';
 import { glyphePourChiffre } from '../../services/clavierImage';
-import { speakClipOrText } from '../../services/audioManager';
+import { speakBrowser } from '../../services/elevenlabs';
 import { vibrerErreur, vibrerSucces } from '../../utils/haptique';
 import { guidageVocal } from '../../utils/accessMode';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
@@ -68,7 +68,7 @@ export function ActivationScreen() {
   // la séance studio aura enregistré la famille (CLIPS-VOIX-A-ENREGISTRER).
   const dire = useCallback((texte: string) => {
     if (!guidageVocal() || !texte) return;
-    try { void speakClipOrText({ text: texte }); } catch { /* la voix n'est jamais bloquante */ }
+    try { void speakBrowser(texte); } catch { /* la voix n'est jamais bloquante */ }
   }, []);
 
   const direAccueil = useCallback(() => dire(tParle('ACTIV_ACCUEIL')), [dire]);
