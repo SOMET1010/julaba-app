@@ -64,10 +64,16 @@ ok(/const questionFond = resoudreMessage\('CAI_OUVERTURE_FOND'\)/.test(flux) && 
 ok(flux.includes('messageQuestion={questionFond}')
    && /rendreMessage\(messageQuestion, dire\)/.test(prix),
    'la question parlée passe par le rendu du catalogue et ses clips, pas la seule forme écran');
-ok(flux.includes('afficherEcoutePleinEcran') && flux.includes('onAnnulerEcoute={onFermer}'),
-   'pendant l\u2019écoute du fond, la maquette montre seulement le micro animé et la fermeture');
-ok(/if \(etape === 'confirmation' && ecoute\)[\s\S]{0,140}EcranEcoutePleinEcran/.test(flux),
-   'la confirmation vocale reprend aussi l\u2019écran d\u2019écoute sans texte de la maquette');
+ok(flux.includes('onEcouteChange={setEcouteMicro}') && flux.includes('variante="micro"'),
+   'pendant l\u2019écoute du fond, la feuille remonte l\u2019état et garde le micro rond');
+ok(flux.includes('onMontantIntermediaire={setApercu}') && flux.includes('Je t\u2019écoute…'),
+   'le montant monte en direct et l\u2019égaliseur dit qu\u2019on écoute (proposition 2)');
+ok(!flux.includes('afficherEcoutePleinEcran') && !flux.includes('EcranEcoutePleinEcran'),
+   'l\u2019écoute plein écran sans texte a cédé la place à la feuille de Tantie');
+ok(/Non, je redis/.test(flux) && /Oui, c\u2019est ça/.test(flux) && flux.includes('<MontantFond'),
+   'la confirmation garde le montant au centre et deux boutons symétriques (proposition 3)');
+ok(/createPortal\(contenu, document\.body\)/.test(flux),
+   'le modal est porté sur document.body — aucun parent ne peut le rétrécir');
 ok(/cleSilence="CAI_OUVERTURE_SILENCE"/.test(flux) && /cleMicro="CAI_OUVERTURE_MIC"/.test(flux) && /cleReseau="CAI_OUVERTURE_WEB"/.test(flux),
    'les refus nomment le geste de CET écran — un fond n\u2019est pas « le prix »');
 ok(flux.includes('grammaire: intentionOuiNon'), 'la confirmation vocale passe par la grammaire déclarée oui/non');
@@ -82,17 +88,19 @@ ok(/paroleRef\.current = true/.test(flux)
    && /if \(enCours \|\| !paroleRef\.current\) return/.test(flux)
    && flux.includes('tentativeRef.current.executer')
    && flux.includes('reprendreConfirmation(m)')
-   && /disabled=\{enCours \|\| parole !== 'reussie'\}/.test(flux),
+   && /const debloque = !enCours && parole === 'reussie'/.test(flux)
+   && /disabled=\{!debloque\}/.test(flux),
    'une écriture rejetée garde le montant et réarme la confirmation sans doubler une tentative en cours');
-ok(/parole === 'echec' \?/.test(flux)
-   && /Réessayer/.test(flux)
-   && /parole !== 'echec' && <motion\.button/.test(flux)
-   && (flux.match(/parole !== 'echec' && <motion\.button/g) || []).length >= 2
-   && /onClick=\{annuler\}/.test(flux),
-   'en cas d’échec de parole, seuls réessayer et revenir sont proposés');
+{
+  const brancheEchec = flux.split("parole === 'echec' ?")[1]?.split(') : (')[0] ?? '';
+  ok(brancheEchec.includes('Réessayer la parole')
+     && !brancheEchec.includes('Oui, c’est ça')
+     && /onClick=\{annuler\}/.test(flux),
+     'en cas d’échec de parole, seuls réessayer et revenir sont proposés');
+}
 ok(flux.includes('key={tour}') || /setTour\(\(t\) => t \+ 1\)/.test(flux),
    'après un « non », la dictée REPART (le micro rouvre — pas de flux bloqué)');
-ok(flux.includes('Le compter à la main'), 'le repli tactile est ÉCRIT dans le flux (et dit par le bouton existant)');
+ok(flux.includes('Compter à la main'), 'le repli tactile est ÉCRIT dans le flux (et dit par le bouton existant)');
 ok(/cleSilence \?\?:|cleSilence = 'STOCK_065'/.test(prix),
    'BoutonDirePrix garde ses refus par défaut — les écrans existants ne bougent pas');
 ok(/capture\?\.annuler\(\)/.test(prix) && /onFermer=\{\(\) => \{ void annulerCapture\(\)/.test(prix),

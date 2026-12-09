@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { Mic, X } from 'lucide-react';
+import { Equaliseur } from './EcouteTantie';
 
 interface Props {
   onFermer: () => void;
@@ -17,16 +18,19 @@ export function EcranEcoutePleinEcran({ onFermer }: Props) {
           cursor: 'pointer', fontFamily: 'inherit' }}>
         <X aria-hidden="true" />
       </button>
-      <div aria-hidden="true" style={{ position: 'relative', width: 'calc(var(--caisse-icone) * 6)', height: 'calc(var(--caisse-icone) * 6)', display: 'grid', placeItems: 'center' }}>
-        {[0, 0.8].map((delay) => (
-          <motion.span key={delay} style={{ position: 'absolute', inset: 0, border: '2px solid var(--caisse-orange-voix)', borderRadius: '50%' }}
-            animate={{ scale: [0.58, 1], opacity: [0.8, 0] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut', delay }} />
-        ))}
-        <span style={{ zIndex: 1, width: 'calc(var(--caisse-icone) * 3)', height: 'calc(var(--caisse-icone) * 3)', display: 'grid',
-          placeItems: 'center', borderRadius: '50%', background: 'var(--caisse-orange-voix)', color: 'var(--caisse-vert-fonce)' }}>
-          <Mic aria-hidden="true" style={{ width: 'calc(var(--caisse-icone) * 2)', height: 'calc(var(--caisse-icone) * 2)' }} />
-        </span>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+        <div aria-hidden="true" style={{ position: 'relative', width: 'calc(var(--caisse-icone) * 6)', height: 'calc(var(--caisse-icone) * 6)', display: 'grid', placeItems: 'center' }}>
+          {[0, 0.8].map((delay) => (
+            <motion.span key={delay} style={{ position: 'absolute', inset: 0, border: '2px solid var(--caisse-orange-voix)', borderRadius: '50%' }}
+              animate={{ scale: [0.58, 1], opacity: [0.8, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut', delay }} />
+          ))}
+          <span style={{ zIndex: 1, width: 'calc(var(--caisse-icone) * 3)', height: 'calc(var(--caisse-icone) * 3)', display: 'grid',
+            placeItems: 'center', borderRadius: '50%', background: 'var(--caisse-orange-voix)', color: 'var(--caisse-vert-fonce)' }}>
+            <Mic aria-hidden="true" style={{ width: 'calc(var(--caisse-icone) * 2)', height: 'calc(var(--caisse-icone) * 2)' }} />
+          </span>
+        </div>
+        <span aria-hidden="true" style={{ color: 'var(--caisse-orange-voix)' }}><Equaliseur hauteur={26} largeur={4} /></span>
       </div>
     </div>
   );

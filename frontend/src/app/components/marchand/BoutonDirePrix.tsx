@@ -43,7 +43,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Mic, Loader } from 'lucide-react';
+import { Mic, Square } from 'lucide-react';
 import { demarrerCaptureVocale } from '../../voice-offline/captureVocale';
 import { stopAllVoice } from '../../services/audioManager';
 import { creerCycleMontantDicte } from '../../services/montantDit';
@@ -52,6 +52,7 @@ import { resoudreMessage } from '../../i18n/voice/runtime';
 import type { MessageVocal } from '../../i18n/voice/runtime';
 import { rendreMessage } from '../../i18n/voice/contrat-audio';
 import { EcranEcoutePleinEcran } from './EcranEcoutePleinEcran';
+import { Equaliseur } from './EcouteTantie';
 import type { SessionCaptureVocale } from '../../voice-offline/captureVocale';
 import { creerSessionAsyncExclusive } from '../../services/sessionAsyncExclusive';
 import type { JetonSessionAsync } from '../../services/sessionAsyncExclusive';
@@ -104,9 +105,17 @@ interface Props {
   cleSilence?: string;
   cleMicro?: string;
   cleReseau?: string;
+  /** OUVERTURE DE CAISSE — le micro rond de la feuille (proposition 2). La
+   *  barre reste le défaut : les écrans existants ne voient rien bouger. */
+  variante?: 'barre' | 'micro';
+  /** Les mots du geste de CET écran — un fond de caisse n'est pas « le prix ». */
+  libelleRepos?: string;
+  libelleEcoute?: string;
+  /** Remonte l'état d'écoute : la feuille affiche l'égaliseur et le montant. */
+  onEcouteChange?: (ecoute: boolean) => void;
 }
 
-export function BoutonDirePrix({ onMontant, onMontantIntermediaire, ouvrirToutSeul, question, messageQuestion, afficherEcoutePleinEcran, onAnnulerEcoute, dire, cleSilence = 'STOCK_065', cleMicro = 'STOCK_063', cleReseau = 'STOCK_064' }: Props) {
+export function BoutonDirePrix({ onMontant, onMontantIntermediaire, ouvrirToutSeul, question, messageQuestion, afficherEcoutePleinEcran, onAnnulerEcoute, dire, cleSilence = 'STOCK_065', cleMicro = 'STOCK_063', cleReseau = 'STOCK_064', variante = 'barre', libelleRepos, libelleEcoute, onEcouteChange }: Props) {
   const [ecoute, setEcoute] = useState(false);
   const [indisponible, setIndisponible] = useState(false);
   const ecouteRef = useRef(false);
@@ -278,6 +287,10 @@ export function BoutonDirePrix({ onMontant, onMontantIntermediaire, ouvrirToutSe
 
   useEffect(() => () => { void annulerCapture(); }, []);
 
+  // L'état d'écoute est une information de l'écran, pas seulement du bouton :
+  // la feuille d'ouverture s'en sert pour l'égaliseur et le montant en direct.
+  useEffect(() => { onEcouteChange?.(ecoute); }, [ecoute, onEcouteChange]);
+
   if (afficherEcoutePleinEcran && ecoute) {
     return <EcranEcoutePleinEcran onFermer={() => { void annulerCapture(); onAnnulerEcoute?.(); }} />;
   }
@@ -290,6 +303,23 @@ export function BoutonDirePrix({ onMontant, onMontantIntermediaire, ouvrirToutSe
     );
   }
 
+  if (variante === 'micro') {
+    const libelle = ecoute ? (libelleEcoute ?? 'J’ai fini de parler') : (libelleRepos ?? 'Parler');
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+        <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={() => void ecouter()}
+          aria-label={libelle}
+          style={{ width: 'clamp(64px, 20vw, 80px)', height: 'clamp(64px, 20vw, 80px)', borderRadius: '50%',
+            border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+            background: ORANGE, color: 'white', display: 'grid', placeItems: 'center',
+            boxShadow: '0 12px 26px rgba(183,71,37,.38)' }}>
+          {ecoute ? <Square size={28} fill="currentColor" aria-hidden="true" /> : <Mic size={32} aria-hidden="true" />}
+        </motion.button>
+        <span style={{ fontSize: 'clamp(15px, 4.2vw, 16px)', fontWeight: 900, color: ORANGE }}>{libelle}</span>
+      </div>
+    );
+  }
+
   return (
     <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={() => void ecouter()}
       aria-label={ecoute ? 'Je t\'écoute, dis ton prix' : 'Dire le prix'}
@@ -297,7 +327,7 @@ export function BoutonDirePrix({ onMontant, onMontantIntermediaire, ouvrirToutSe
         borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
         background: ecoute ? ORANGE : 'white', color: ecoute ? 'white' : ORANGE,
         boxShadow: ecoute ? 'none' : `inset 0 0 0 2px ${ORANGE}` }}>
-      {ecoute ? <Loader size={22} /> : <Mic size={22} />}
+      {ecoute ? <Equaliseur hauteur={20} largeur={3} /> : <Mic size={22} />}
       <span style={{ fontSize: 16, fontWeight: 800 }}>
         {ecoute ? 'Je t\'écoute…' : 'Dire le prix'}
       </span>

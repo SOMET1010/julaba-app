@@ -177,7 +177,8 @@
     "test:fiche-membre",
     "test:compteurs-acteurs-bo",
     "test:accueil-institution",
-    "test:ventes-bo"
+    "test:ventes-bo",
+    "test:design-ecoute"
   ],
   "horsVerify": {
     "test:argent-parle": "À STATUER — banc orphelin découvert le 03/10/2026. Vert. Jamais exécuté par aucune chaîne.",

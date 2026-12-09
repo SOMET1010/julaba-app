@@ -67,6 +67,7 @@ import { guidageVocal } from '../../utils/accessMode';
 import { vibrerSucces, vibrerTic } from '../../utils/haptique';
 import { SaisieGuidee } from './SaisieGuidee';
 import { ConfirmationLigne } from './ConfirmationLigne';
+import { AnneauxEcoute, Equaliseur } from './EcouteTantie';
 import tataAccueil from '../../../assets/redesign/tata-accueil.webp';
 
 // PLUS AUCUNE COULEUR EN DUR ICI (VOIX-01, lot F). Le lot B avait recopié
@@ -1087,14 +1088,19 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
         <div className="caisse-voice-tata-side">
           {/* Tata en portrait DÉTOURÉ (92 × 102), et non plus en pastille de
               48 px : à la taille d'une icône, une photo de visage n'est plus
-              un visage. */}
-          <img src={tataAccueil} alt="" aria-hidden="true" className="caisse-voice-tata" />
+              un visage. Pendant l'écoute, les anneaux disent qu'elle est
+              présente — le même dessin que le médaillon de l'ouverture. */}
+          <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+            {isRecording && <AnneauxEcoute teinte="var(--caisse-orange-voix)" rayon="32px" />}
+            <img src={tataAccueil} alt="" aria-hidden="true" className="caisse-voice-tata"
+              style={{ position: 'relative', zIndex: 1 }} />
+          </span>
           <button type="button" onClick={() => speak(dernierePhraseRef.current || introLigne())}
             aria-label={dernierePhraseRef.current ? "Réécouter ce que Tantie a compris" : 'Réécouter la question'}
             className="caisse-voice-bubble"
             style={{ gap: 'var(--caisse-esp-2)', borderRadius: 'var(--caisse-rayon-4)', borderTopRightRadius: 'var(--caisse-rayon-1)', padding: 'var(--caisse-esp-2) var(--caisse-esp-3)', minHeight: 'var(--caisse-cible-tactile)' }}>
-            <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--caisse-succes)', color: 'var(--caisse-vert)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Volume2 size={ICONE} />
+            <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: '50%', background: isRecording ? 'var(--caisse-orange-voix)' : 'var(--caisse-succes)', color: isRecording ? 'white' : 'var(--caisse-vert)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              {isRecording ? <Equaliseur hauteur={18} largeur={3} /> : <Volume2 size={ICONE} />}
             </span>
             <span style={{ font: 'var(--caisse-font-texte)', fontWeight: 600, color: 'var(--encre)' }}>{bulle}</span>
           </button>

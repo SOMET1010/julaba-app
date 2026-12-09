@@ -1,5 +1,6 @@
 import { Mic, MicOff } from 'lucide-react';
 import { motion } from 'motion/react';
+import { Equaliseur } from './EcouteTantie';
 
 export type EtatVisuelBoutonDireDepense = 'repos' | 'ecoute' | 'indisponible';
 
@@ -56,13 +57,11 @@ function styleBouton(ecoute: boolean) {
 }
 
 function BoutonActif({ ecoute, question, onClick }: { ecoute: boolean; question: string; onClick?: () => void }) {
-  const icone = ecoute
-    ? <motion.span aria-hidden="true" animate={{ scale: [1, 1.18, 1], opacity: [1, 0.78, 1] }}
-        transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
-        style={{ display: 'inline-flex', flexShrink: 0 }}><Mic size={26} /></motion.span>
+  const contenu = ecoute
+    ? <><Equaliseur hauteur={26} largeur={4} /><span>Je t’écoute…</span></>
     : <><Mic size={26} aria-hidden="true" /><span>{question}</span></>;
   return <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onClick}
-    aria-label={question} aria-pressed={ecoute} style={styleBouton(ecoute)}>{icone}</motion.button>;
+    aria-label={question} aria-pressed={ecoute} style={styleBouton(ecoute)}>{contenu}</motion.button>;
 }
 
 /** Rendu commun à l'écran et à l'aperçu validé. */

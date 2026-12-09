@@ -3,6 +3,69 @@
 **Source de vérité de la passation.** Mise à jour à chaque étape franchie et
 avant toute fin de session.
 
+## 09/12 — ouverture de caisse avec Tantie (propositions 2 et 3)
+
+**Livrable** : l'ouverture de caisse reprend la maquette validée — Tantie
+écoute (montant live, égaliseur), puis confirme (montant géant, Oui/Non
+symétriques). Le comportement argent (`openDay`, oui/non, repli manuel) ne
+change pas. Deux défauts d'affichage corrigés au passage.
+
+| DoD | Statut | Preuve |
+|---|---|---|
+| État 2 « Tantie écoute » | ✅ | montant via `onMontantIntermediaire`, micro rond, égaliseur, bulle |
+| État 3 « Tantie confirme » | ✅ | `MontantFond` conservé, « Non, je redis » / « Oui, c'est ça » |
+| Responsive 375 et 320 | ✅ | mesuré sur le composant réel : `scrollWidth = clientWidth`, micro 75/64 px, boutons 48 px |
+| Le modal couvre tout l'écran | ✅ | `createPortal(…, document.body)` + `margin: 0` ; cause : `.commerce-home-redesign > div > *` imposait `margin-inline: 32px` |
+| TypeScript | ✅ | `npx tsc --noEmit` → 0 erreur |
+| Parcours React (dictée → oui → rejet → reprise) | ✅ | `test:ouverture-caisse-react` vert |
+| Garde du câblage | ✅ | `test:accueil-cable` vert, mis à jour vers le nouveau design (pas de perte : oui seule écrit, doute → recommencer) |
+
+**Fichiers** : `OuvertureCaisseVoix.tsx`, `OuvertureCaisseEcran.tsx` (nouveau),
+`BoutonDirePrix.tsx` (variante micro), `commerce.css`, garde
+`accueilCableVoix.test.mts`, `docs/maquettes/ouverture-caisse-tantie.html`.
+
+**État de `verify`** : lancé avant les deux derniers correctifs → 143 verts /
+29 rouges dont 1 connu (`garde-argent`). Les 28 autres rouges sont
+**antérieurs à ce lot et présents sur `dev`** (auth/jargon, voix d'entrée,
+i18n, `charte-globale` +6 hex — vérifié sur un worktree de `HEAD`). Les 5
+échecs de `test:accueil-cable` dus au nouveau design sont corrigés.
+
+**Reste** : `OuvertureCaisseVoix.tsx` fait 344 lignes (> 300, règle de
+découpe) ; `charte-globale` +6 à tokeniser ; branche observée `dev`, travaux
+non commités.
+
+## 09/12 — le design d'écoute de Tantie sur TOUTES les actions vocales
+
+**Livrable** (demande du propriétaire, 09/12) : l'état d'écoute de l'ouverture
+de caisse — médaillon, anneaux, bulle, égaliseur — devient UN seul langage
+pour tous les gestes vocaux marchand. Les autres écrans montraient un `Loader`
+qui tourne : deux façons de dire « on t'écoute ». Aucune logique voix/argent
+n'est touchée.
+
+| DoD | Statut | Preuve |
+|---|---|---|
+| Une source unique | ✅ | `EcouteTantie.tsx` : `Equaliseur`, `AnneauxEcoute`, `MedaillonTantie`, `BulleTantie`, `PastilleEcoute` ; `OuvertureCaisseEcran` réexporte, ne redéfinit plus |
+| Les 5 dictées à bouton | ✅ | `BoutonDirePrix`, `Nom`, `Produit`, `Quantite`, `Unite` : égaliseur + « Je t'écoute… », plus de `Loader` |
+| La dépense | ✅ | `BoutonDireDepenseVisuel` : égaliseur + phrase, `aria-pressed` conservé |
+| La vente | ✅ | `MicroVenteCaisse` : anneaux sur le portrait + égaliseur dans la bulle pendant `isRecording` |
+| L'écoute plein écran | ✅ | `EcranEcoutePleinEcran` : égaliseur ajouté sous le micro, toujours sans texte |
+| TypeScript | ✅ | `npx tsc -b` → 0 erreur |
+| Garde ajoutée et inscrite | ✅ | `test:design-ecoute` (nouveau) dans `maillons-verify.json` (173 maillons) ; `test:maillons-orphelins` vert |
+| Non-régression ciblée | ✅ | `ouverture-caisse-react`, `accueil-cable`, `caisse-charte`, `caisse-micro`, `caisse-surface`, `caisse-pilote`, `caisse-encaissement`, `depense-vocale`, `bouton-dire-produit`, `produit-dit`, `geste-ajouter-produit`, `caisse-tutoie`, `cai08` verts |
+
+**Fichiers** : `EcouteTantie.tsx` (nouveau), `OuvertureCaisseEcran.tsx`,
+`BoutonDire*.tsx` (5), `BoutonDireDepenseVisuel.tsx`,
+`EcranEcoutePleinEcran.tsx`, `MicroVenteCaisse.tsx`, `designEcoute.test.mts`
+(nouveau), `package.json`, `maillons-verify.json`.
+
+**Rouges constatés, antérieurs à ce lot** (déjà présents sur `dev`, moteur
+`vendreVocalUnifie` / demande de prix, hors du présent périmètre) :
+`test:vente-sans-prix` (5), `test:cai07-un-seul-compris` (4). Aucun rouge
+nouveau introduit par ce lot.
+
+**Reste** : brancher le même langage sur les rôles non marchand quand leur
+voix sera exposée ; `charte-globale` +6 hex (antérieur) à tokeniser.
+
 ## 08/12 — clôture audit parcours 2026-12-03
 
 **Livrable** : audit complet terminé. Toutes les anomalies P0/P1/P2 du rapport

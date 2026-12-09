@@ -20,13 +20,14 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Mic, Loader } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { demarrerCaptureVocale } from '../../voice-offline/captureVocale';
 import { stopAllVoice } from '../../services/audioManager';
 import { quantiteDite, type QuantiteEntendue } from '../../services/quantiteDite';
 import { CONTRAINTES_MICRO_DICTEE } from '../../services/contraintesMicro';
 import { resoudreMessage } from '../../i18n/voice/runtime';
 import { rendreMessage } from '../../i18n/voice/contrat-audio';
+import { Equaliseur } from './EcouteTantie';
 
 const ORANGE = 'var(--commerce-action)';
 /** Même cible tactile que le reste de la caisse : un doigt, pas un curseur. */
@@ -178,7 +179,7 @@ export function BoutonDireQuantite({ onNombre, onPasse, ouvrirToutSeul, question
         borderRadius: 16, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
         background: ecoute ? ORANGE : 'white', color: ecoute ? 'white' : ORANGE,
         boxShadow: ecoute ? 'none' : `inset 0 0 0 2px ${ORANGE}` }}>
-      {ecoute ? <Loader size={22} /> : <Mic size={22} />}
+      {ecoute ? <Equaliseur hauteur={20} largeur={3} /> : <Mic size={22} />}
       <span style={{ fontSize: 16, fontWeight: 800 }}>
         {ecoute ? "Je t'écoute…" : 'Dis combien tu en as'}
       </span>

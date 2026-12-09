@@ -25,8 +25,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Mic, Loader } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { demarrerCaptureVocale } from '../../voice-offline/captureVocale';
+import { Equaliseur } from './EcouteTantie';
 
 /** UNE SEULE SOURCE pour ce refus : l'écran l'affiche, la voix le dit, et les
  *  deux ne peuvent plus diverger. */
@@ -133,7 +134,7 @@ export function BoutonDireProduit({ sesProduits, onProduit, dire }: Props) {
         borderRadius: 18, border: 'none', cursor: 'pointer', fontFamily: 'inherit',
         background: ecoute ? ORANGE : 'white', color: ecoute ? 'white' : ORANGE,
         boxShadow: ecoute ? 'none' : `inset 0 0 0 2px ${ORANGE}` }}>
-      {ecoute ? <Loader size={26} /> : <Mic size={26} />}
+      {ecoute ? <Equaliseur hauteur={24} largeur={4} /> : <Mic size={26} />}
       <span style={{ fontSize: 18, fontWeight: 800 }}>
         {ecoute ? "Je t'écoute…" : 'Ajouter en parlant'}
       </span>
