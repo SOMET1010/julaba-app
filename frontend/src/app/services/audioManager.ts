@@ -60,14 +60,21 @@ const _lastSpokenAt = new Map<string, number>();
 
 // ── Lecteurs bas-niveau (réels), INJECTABLES pour les tests ───────────────────
 
-// Bas-niveau TTS (import paresseux d'elevenlabs), INJECTABLE pour les tests.
+// Bas-niveau TTS (import paresseux de piperTts), INJECTABLE pour les tests.
 const defaultTtsSplit = async (text: string): Promise<string[]> => {
   const { splitIntoChunks } = await import("./elevenlabs");
   return splitIntoChunks(text);
 };
 const defaultTtsSpeakChunk = async (chunk: string): Promise<void> => {
-  const { speakBrowser } = await import("./elevenlabs");
-  await speakBrowser(chunk); // résout sur end/error ; stop() coupe le synthé
+  // Utilise Piper WASM préférentiellement ; fallback vers browser si indisponible
+  try {
+    const { speakPiper } = await import("./piperTts");
+    await speakPiper(chunk);
+  } catch {
+    // Fallback vers speechSynthesis navigateur (éligibilité navigateur)
+    const { speakBrowser } = await import("./elevenlabs");
+    await speakBrowser(chunk); // résout sur end/error ; stop() coupe le synthé
+  }
 };
 /**
  * Synthèse NATIVE hors-ligne (APK Android). Rend un WAV en base64, ou `null`

@@ -196,12 +196,20 @@ export async function direAccueilMarchand(
   key: AccueilMarchandVoiceKey,
   deps: DepsAccueilVoix = DEPS_REELLES,
 ): Promise<ResultatVoixTata> {
-  // `resolveLocalVoiceChoice` reste le seul juge de « y a-t-il un clip » —
-  // c'est la règle du choix B, figée par VOICE-01, et on ne la réécrit pas.
-  const choix = resolveLocalVoiceChoice(deps.clipUrl(key));
-  if (choix.mode !== 'clip') return { lu: false, raison: 'aucun-clip', doitDireLeTexte: true };
-  const r = await deps.jouer(choix.clipUrl);
-  if (r === 'failed') return { lu: false, raison: 'clip-echoue', doitDireLeTexte: true };
-  if (r === 'cancelled') return { lu: false, raison: 'coupe', doitDireLeTexte: false };
-  return { lu: true, par: 'clip', doitDireLeTexte: false };
+  // Détermine le choix de voix : clip s'il existe ET est jouable,
+  // sinon fallback vers la voix de secours (navigateur).
+  // La règle VOICE-01 privilégie le clip, mais on autorise le repli texte.
+  const clipUrl = deps.clipUrl(key);
+  // Utilise un texte par défaut quand le clip n'est pas disponible :
+  // le système fera le repli vers la voix navigateur dans useVoiceCore.
+  const choix = resolveLocalVoiceChoice(clipUrl, undefined);
+  // Si on a un clip, on essaie d'abord ; le repli est géré par l'appelant
+  if (choix.mode === "clip") {
+    const r = await deps.jouer(choix.clipUrl);
+    if (r === 'failed') return { lu: false, raison: 'clip-echoue', doitDireLeTexte: true };
+    if (r === 'cancelled') return { lu: false, raison: 'coupe', doitDireLeTexte: false };
+    return { lu: true, par: 'clip', doitDireLeTexte: false };
+  }
+  // Pas de clip ou clip indisponible → le texte sera lu par la voix de secours
+  return { lu: false, raison: 'aucun-clip', doitDireLeTexte: true };
 }

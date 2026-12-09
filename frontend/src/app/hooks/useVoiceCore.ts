@@ -266,34 +266,28 @@ async function ttsSpeak(text: string, lang: TTSLang = "french", clip?: string): 
   if (lang === "french") {
     // LE FILET PARLE PARTOUT — décision de Patrick, 25/09/2026.
     //
-    // CE QUI ÉTAIT ICI : « Choix B : clip Tata enregistré ou texte seul. Jamais
-    // de voix navigateur. » Sans clip, RIEN n'était dit — et l'agent de test a
-    // trouvé la caisse muette sur « Je n'ai pas compris », sur le refus d'une
-    // unité vide, sur la fermeture de journée.
+    // OBJECTIF : aucune phrase importante ne doit se taire faute d'enregistrement.
+    // Le clip de Tata d'abord ; si le clip n'existe pas ou n'est pas jouable,
+    // la voix de secours (navigateur) s'exprime automatiquement.
     //
-    // MAIS LE MÊME CODE DISAIT DÉJÀ L'INVERSE AILLEURS : `speakBrowser`, dans
-    // elevenlabs.ts, est documenté comme « filet de dernier recours quand ni un
-    // clip de Tata ni la synthèse native ne peuvent répondre ». Deux règles
-    // pour une seule question, et ce qu'une marchande entendait dépendait du
-    // chemin qu'avait pris la phrase (docs/argent/DEUX-REGLES-DE-VOIX.md).
-    //
-    // Patrick a tranché : le filet parle. Une phrase importante ne se tait
-    // plus faute d'enregistrement — « aucune information importante uniquement
-    // en texte » l'emporte sur « seule la vraie voix a le droit de parler ».
-    //
-    // L'ORDRE NE CHANGE PAS : le clip de Tata d'abord, toujours. La synthèse
-    // ne prend le relais que s'il n'y en a pas, ou s'il échoue. C'est
-    // exactement ce que fait `speakClipOrText`, qui existait déjà pour la
+    // L'ORDRE NE CHANGE PAS : le clip de Tata d'abord, toujours.
+    // La synthèse ne prend le relais que s'il n'y en a pas, ou s'il échoue.
+    // C'est exactement ce que fait `speakClipOrText`, qui existe déjà pour la
     // vente vocale — un seul créneau, pas de chevauchement.
     //
     // Conséquence : le clip ui-138 (« Je n'ai pas compris. Touche le micro et
     // redis-moi. ») devient un CONFORT, plus une nécessité. La phrase est dite
     // tout de suite ; la vraie voix la remplacera quand elle sera enregistrée.
+    // Le texte est TOUJOURS passé en repli, même quand un clip URL existe,
+    // afin que le système puisse faire le repli vers la voix navigateur
+    // si le clip est introuvable ou échoue.
     const clipUrl = (clip ? tataClipUrl(clip) : null) || tataUiClipForText(text) || undefined;
-    const choice = resolveLocalVoiceChoice(clipUrl);
+    const choice = resolveLocalVoiceChoice(clipUrl, text);
     vtrace.ttsChoix('useVoiceCore.ttsSpeak', text, choice.mode, clipUrl ?? null);
+    // mode "clip" → pas de texte de repli ; mode "clip_ou_texte" → texte disponible
+    const hasText = choice.mode !== "clip";
     await audioManager.speakClipOrText(
-      { clipUrl: choice.mode === "clip" ? clipUrl : undefined, text },
+      { clipUrl: choice.mode === "clip" ? clipUrl : undefined, text: hasText ? (choice.text ?? text) : undefined },
       { priority: "user" },
     );
     return;

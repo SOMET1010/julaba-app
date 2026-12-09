@@ -230,6 +230,7 @@
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
     "@fontsource/inter": "^5.3.0",
+    "@jtsage/piper-tts-web": "^1.2.0",
     "@radix-ui/react-accordion": "*",
     "@radix-ui/react-alert-dialog": "*",
     "@radix-ui/react-aspect-ratio": "*",

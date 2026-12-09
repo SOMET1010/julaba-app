@@ -77,3 +77,4 @@ upload/
 # binaires initdb/pgdata volatils, jamais versionnés (retirés du suivi le 12/10/2026)
 mini-services/postgres-service/pgdata/
 data.md
+artifacts/apk/julaba-dev-5584c3d2.apk
