@@ -584,11 +584,11 @@ export function WalletPage() {
   const ACTIONS = [
     {
       label: 'Transfert',
-      color: 'rgba(59,130,246,0.12)',
-      border: 'rgba(59,130,246,0.28)',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+      color: 'rgba(183,71,37,0.12)',
+      border: 'rgba(183,71,37,0.28)',
+      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={C} strokeWidth="2.2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
       action: () => navigate('transfert'),
-      textColor: '#1d4ed8',
+      textColor: C,
     },
     // T2 (AUDIT-UX-ROLES-2026-10-06) : la porte « Paiements » n'existe que le
     // jour où un PSP est branché (PAIEMENTS_SERVICES_ACTIFS, dans
@@ -604,19 +604,27 @@ export function WalletPage() {
     }] : []),
     {
       label: 'Banque',
-      color: 'rgba(139,92,246,0.12)',
-      border: 'rgba(139,92,246,0.28)',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+      color: 'rgba(183,71,37,0.12)',
+      border: 'rgba(183,71,37,0.28)',
+      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={C} strokeWidth="2.2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
       action: () => navigate('banque'),
-      textColor: '#6d28d9',
+      textColor: C,
     },
     {
       label: 'Carte',
-      color: 'rgba(245,158,11,0.12)',
-      border: 'rgba(245,158,11,0.28)',
-      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeLinecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
+      color: 'rgba(183,71,37,0.12)',
+      border: 'rgba(183,71,37,0.28)',
+      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={C} strokeWidth="2.2" strokeLinecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
       action: () => navigate('carte'),
-      textColor: '#b45309',
+      textColor: C,
+    },
+    {
+      label: 'Mon QR',
+      color: 'rgba(183,71,37,0.12)',
+      border: 'rgba(183,71,37,0.28)',
+      icon: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={C} strokeWidth="2.2" strokeLinecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM17 14h4"/></svg>,
+      action: () => setShowQR(true),
+      textColor: C,
     },
   ];
 

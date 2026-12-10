@@ -113,7 +113,7 @@
 .mv2-micro--mini { width: 29px; height: 29px; border: 0; background: var(--orange); color: #fff; box-shadow: none; }
 .mv2-micro--mini svg { width: 14px; height: 14px; }
 
-.mv2-micro--nu { width: 32px; height: 32px; border: 0; background: transparent; color: var(--muted); box-shadow: none; }
+.mv2-micro--nu { width: 32px; height: 32px; border: 0; background: var(--surface); color: var(--orange); box-shadow: none; }
 .mv2-micro--nu svg { width: 16px; height: 16px; }
 
 .mv2-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -278,9 +278,23 @@
   border-radius: 10px;
   background: var(--green);
   color: #fff;
+  transition: transform 0.12s ease;
 }
+.mv2-plus:active { transform: scale(0.92); }
 .mv2-plus svg { width: 17px; height: 17px; }
 .mv2-plus--moins { background: #f4e1d4; color: var(--orange); }
+
+/* Effet d'ajout au panier */
+.mv2-plus--added {
+  animation: mv2-plus-added 0.3s ease forwards;
+}
+@keyframes mv2-plus-added {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.25); }
+  50%  { transform: scale(1); }
+  70%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
 
 /* ── Panier flottant et navigation ───────────────────────────────────────── */
 

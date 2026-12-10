@@ -166,7 +166,7 @@ function BoutonMicro({ ecouter, actif, label = 'Parler à la voix' }: {
 }) {
   return (
     <button type="button" className={`mv2-micro${actif ? ' mv2-micro--actif' : ''}`} onClick={ecouter} aria-label={label} title={label}>
-      <Mic aria-hidden="true" />
+      <ShoppingCart aria-hidden="true" />
     </button>
   );
 }
@@ -174,13 +174,24 @@ function BoutonMicro({ ecouter, actif, label = 'Parler à la voix' }: {
 function BulleVoix({ texte, fermer }: { texte: string; fermer: () => void }) {
   return (
     <div className="mv2-dit" role="status">
-      <Mic aria-hidden="true" />
+      <ShoppingCart aria-hidden="true" />
       <span>Tu as dit : « {texte} »</span>
       <button type="button" onClick={fermer} aria-label="Fermer la bulle"><X aria-hidden="true" /></button>
     </div>
   );
 }
 
+
+function BulleBadge({ panier }: { panier: Record<string, number> }) {
+  const count = Object.values(panier).reduce((sum, q) => sum + q, 0);
+  if (count === 0) return null;
+  return (
+    <div className="mv2-badge mv2-badge--orange" role="status" aria-label={count === 1 ? "1 article au panier" : `${count} articles au panier`}>
+      <ShoppingCart aria-hidden="true" />
+      <span>{count}</span>
+    </div>
+  );
+}
 function NavigationInterne({ etape, aller, info }: {
   etape: EtapeMarche; aller: (etape: EtapeMarche) => void; info: (texte: string) => void;
 }) {
@@ -269,6 +280,11 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
   const [presDeMoi, setPresDeMoi] = useState(false);
   const [onglet, setOnglet] = useState<'producteurs' | 'cooperatives' | 'historique'>('producteurs');
   const [panier, setPanier] = useState<Record<string, number>>(panierInitial);
+  const [articleVolant, setArticleVolant] = useState<{
+    emoji: string;
+    from: { x: number; y: number };
+    to: { x: number; y: number };
+  } | null>(null);
   const [produit, setProduit] = useState<ProduitMarche | null>(demo ? PRODUITS_DEMO[0] : null);
   const [quantite, setQuantite] = useState(1);
   const [modeReception, setModeReception] = useState<'livraison' | 'retrait'>('livraison');
@@ -383,6 +399,20 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
   }, [demo, commandes, appUser?.id, user?.id]);
 
   // ── Actions du parcours ─────────────────────────────────────────────────
+  const animerAjoutPanier = (cible: ProduitMarche) => {
+    if (typeof document === 'undefined') return;
+    const source = document.querySelector(`[data-produit-id="${CSS.escape(cible.id)}"]`);
+    const destination = document.querySelector('.mv2-top-actions');
+    if (!(source instanceof HTMLElement) || !(destination instanceof HTMLElement)) return;
+    const sourceRect = source.getBoundingClientRect();
+    const destinationRect = destination.getBoundingClientRect();
+    setArticleVolant({
+      emoji: cible.emoji,
+      from: { x: sourceRect.left + sourceRect.width / 2, y: sourceRect.top + sourceRect.height / 2 },
+      to: { x: destinationRect.left + destinationRect.width / 2, y: destinationRect.top + destinationRect.height / 2 },
+    });
+  };
+
   const ouvrirProduit = (cible: ProduitMarche) => {
     setProduit(cible);
     setQuantite(panier[cible.id] ?? 1);
@@ -391,6 +421,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
   };
 
   const ajouterDirect = (cible: ProduitMarche) => {
+    animerAjoutPanier(cible);
     setPanier((prec) => ({ ...prec, [cible.id]: (prec[cible.id] ?? 0) + 1 }));
     afficherToast(`${cible.nom} ajouté au panier`, 'ok');
   };
@@ -399,6 +430,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
     if (!produit) return;
     const q = quantiteAjoutee ?? quantite;
     if (q <= 0) return;
+    animerAjoutPanier(produit);
     setPanier((prec) => ({ ...prec, [produit.id]: (prec[produit.id] ?? 0) + q }));
     afficherToast(`${q} ${produit.unite}${q > 1 ? 's' : ''} de ${produit.nom} ajouté${q > 1 ? 's' : ''} au panier`, 'ok');
     parler(`${q} ${produit.unite} de ${produit.nom} ajoutée au panier.`);
@@ -849,21 +881,14 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
             <div className="mv2-topbar">
               <span className="mv2-brand"><b>J</b> JULABA</span>
               <div className="mv2-top-actions">
-                <BoutonMicro ecouter={ecouter} actif={enEcoute} />
                 <img className="mv2-avatar" src={tataAccueil} alt="Tantie" />
+                <BulleBadge panier={panier} />
               </div>
             </div>
             {bulleVoix}
             <div>
               <div className="mv2-title">Acheter pour ma boutique</div>
               <p className="mv2-sub">Trouve les produits près de toi.</p>
-            </div>
-            <div className="mv2-voice">
-              <span className="mv2-voice-icone">♩</span>
-              <span>Dis : « Je cherche du riz »</span>
-              <button type="button" className="mv2-micro mv2-micro--mini" onClick={ecouter} aria-label="Commander à la voix">
-                <Mic aria-hidden="true" />
-              </button>
             </div>
             <label className="mv2-search">
               <Search className="mv2-icone" aria-hidden="true" />
@@ -874,7 +899,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
                 aria-label="Rechercher un produit"
               />
               <button type="button" className="mv2-micro mv2-micro--nu" onClick={ecouter} aria-label="Rechercher à la voix">
-                <Mic aria-hidden="true" />
+                <ShoppingCart aria-hidden="true" />
               </button>
             </label>
             <div className="mv2-tabs" role="tablist" aria-label="Catégories du marché">
@@ -919,7 +944,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
                     <p className="mv2-vide">Aucun produit ici. Essaie « Tous ».</p>
                   ) : (
                     produitsFiltres.map((p) => (
-                      <div className="mv2-produit" key={p.id}>
+                      <div className="mv2-produit" key={p.id} data-produit-id={p.id}>
                         <button type="button" className="mv2-produit-image" onClick={() => ouvrirProduit(p)} aria-label={`Voir ${p.nom}`}>
                           {p.emoji}
                         </button>
@@ -1389,6 +1414,23 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
         {renduEtape()}
       </main>
 
+      <AnimatePresence>
+        {articleVolant && (
+          <motion.div
+            aria-hidden="true"
+            initial={{ left: articleVolant.from.x - 28, top: articleVolant.from.y - 28, scale: 1, opacity: 1, rotate: 0 }}
+            animate={{ left: articleVolant.to.x - 18, top: articleVolant.to.y - 18, scale: [1, 1.18, 0.72], opacity: [1, 1, 0], rotate: [0, 12, 360] }}
+            transition={{ duration: 1.2, ease: [0.22, 0.8, 0.2, 1], times: [0, 0.58, 1] }}
+            onAnimationComplete={() => setArticleVolant(null)}
+            style={{ position: 'fixed', zIndex: 1200, width: 56, height: 56, borderRadius: '50%', display: 'grid', placeItems: 'center',
+              background: 'white', border: '3px solid var(--commerce-action)', boxShadow: '0 10px 28px rgba(70, 35, 15, .28)',
+              fontSize: 30, pointerEvents: 'none' }}
+          >
+            {articleVolant.emoji}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Overlay d'écoute vocale (micro du navigateur) */}
       <AnimatePresence>
         {enEcoute && (
@@ -1407,7 +1449,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
             <div className="mv2-ecoute-micro">
               <span className="mv2-onde mv2-onde--a" aria-hidden="true" />
               <span className="mv2-onde mv2-onde--b" aria-hidden="true" />
-              <span className="mv2-ecoute-rond"><Mic aria-hidden="true" /></span>
+              <span className="mv2-ecoute-rond"><ShoppingCart aria-hidden="true" /></span>
             </div>
             <p className="mv2-ecoute-transcript">{transcript || 'Je t’écoute…'}</p>
             <p className="mv2-ecoute-aide">Tu peux dire : « {EXEMPLES_VOIX[etape]} »</p>
