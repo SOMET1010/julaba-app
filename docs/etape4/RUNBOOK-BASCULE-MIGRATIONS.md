@@ -376,7 +376,7 @@ documenter.
     message indiquant que l'API écoute sur son port (pas d'erreur
     `already exists`, pas de crash-loop).
 14. **`GET /api/v1/health`** → attendu `200 OK` (sur
-    `https://julaba-api.onrender.com/api/v1/health` ou le domaine prod réel).
+    `https://julaba-dev.ansut.ci/api/v1/health`).
 15. **`GET /api/v1/health/net`** → attendu `200 OK` avec `TRUST_PROXY` calibré
     (nombre de sauts proxy correct — voir `docs/AUDIT_THROTTLING.md`). Sans cette
     calibration, les quotas par IP (login 5/min) deviennent un verrou collectif.

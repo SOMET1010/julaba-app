@@ -48,7 +48,7 @@ avant de lancer Gradle.
 # depuis la racine du dépôt : construire le web AVANT le sync Android —
 # webDir pointe vers frontend/dist, jamais peuplé sans ce build.
 # VITE_API_URL est OBLIGATOIRE ici — voir l'avertissement ci-dessous.
-export VITE_API_URL=https://julaba-api.onrender.com/api/v1
+export VITE_API_URL=https://julaba-dev.ansut.ci/api/v1
 npm run build --workspace frontend
 npx cap sync android   # copie frontend/dist dans android/app/src/main/assets/public
 
@@ -65,7 +65,7 @@ cd android
 
 ⚠️ **`VITE_API_URL` DOIT être exportée avant `npm run build` ci-dessus** —
 ```bash
-export VITE_API_URL=https://julaba-api.onrender.com/api/v1   # ou un autre backend (staging, VPS)
+export VITE_API_URL=https://julaba-dev.ansut.ci/api/v1
 ```
 Sans elle, l'APK compile sans erreur mais ne peut joindre **aucun** backend :
 `resoudreUrlApi()` (`frontend/src/app/utils/api.ts`) détecte l'exécution

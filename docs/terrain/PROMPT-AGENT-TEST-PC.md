@@ -26,7 +26,7 @@ aucune pull request, tu ne proposes pas de code.
 **C'est l'étape qui a fait perdre le plus de temps : des défauts ont déjà été
 signalés sur du code corrigé depuis deux jours.**
 
-Ouvre directement **https://julaba-web.onrender.com/sw.js** (le fichier du
+Ouvre directement **https://julaba-dev.ansut.ci/sw.js** (le fichier du
 service worker, il s'affiche en texte brut).
 
 Dans les premières lignes, tu lis :

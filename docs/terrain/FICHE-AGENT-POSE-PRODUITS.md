@@ -49,7 +49,7 @@ Un zéro se remarque. **400 F ne se remarque pas.**
 **Le nouveau code, c'est ELLE qui le choisit, et c'est elle qui le retient.**
 Ne le choisis pas pour elle, ne le note pas sur un papier qui reste chez toi.
 
-Si tu veux tester sur le web plutôt que sur l'APK : `https://julaba-web.onrender.com`
+Si tu veux tester sur le web plutôt que sur l'APK : `https://julaba-dev.ansut.ci`
 
 ---
 

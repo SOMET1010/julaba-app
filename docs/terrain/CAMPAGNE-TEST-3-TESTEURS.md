@@ -29,21 +29,21 @@ qui n'appartient à personne et que personne ne peut déverrouiller.
 
 ## Créer les comptes — commande à coller
 
-**Je ne peux pas le faire depuis ma session** : le réseau sortant de l'agent
-refuse `julaba-api.onrender.com` (tunnel 403). Ce n'est pas contournable et ça
+**La création se fait sur l'API de développement** :
+`julaba-dev.ansut.ci` est la cible réseau du pilote.
 ne se contourne pas. La création se fait donc depuis n'importe quel ordinateur
 avec un accès internet normal, une commande par personne.
 
 Serveur de production, endpoint public, aucune authentification :
 
 ```bash
-curl -X POST https://julaba-api.onrender.com/api/v1/auth/signup \
+curl -X POST https://julaba-dev.ansut.ci/api/v1/auth/signup \
   -H "Content-Type: application/json" \
   -d '{"phone":"+225XXXXXXXXXX","firstName":"Prenom","lastName":"Nom","role":"marchand"}'
 ```
 
 ```powershell
-Invoke-RestMethod -Uri "https://julaba-api.onrender.com/api/v1/auth/signup" -Method POST -ContentType "application/json" -Body '{"phone":"+225XXXXXXXXXX","firstName":"Prenom","lastName":"Nom","role":"marchand"}'
+Invoke-RestMethod -Uri "https://julaba-dev.ansut.ci/api/v1/auth/signup" -Method POST -ContentType "application/json" -Body '{"phone":"+225XXXXXXXXXX","firstName":"Prenom","lastName":"Nom","role":"marchand"}'
 ```
 
 PowerShell : **une seule ligne**, ne pas couper avec `\`.

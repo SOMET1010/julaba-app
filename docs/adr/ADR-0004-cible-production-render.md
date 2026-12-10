@@ -141,7 +141,7 @@ commenté en tête de fichier, mise à jour 17/09/2026).
 
 ## Invariants testables
 
-1. **Health check prod Render** — `GET https://julaba-api.onrender.com/api/v1/health`
+1. **Health check de la cible actuelle** — `GET https://julaba-dev.ansut.ci/api/v1/health`
    renvoie **HTTP 200**. C'est l'invariant porté par `render.yaml`
    (`healthCheckPath: /api/v1/health`).
 2. **Health check DR OVH** — `GET https://julaba.online/api/v1/health` renvoie

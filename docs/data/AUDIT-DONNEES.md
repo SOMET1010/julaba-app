@@ -19,7 +19,7 @@ dur dans le code.
 **Non mesuré, et il faut le dire** :
 
 - **Les volumes réels de la base de production.** Le proxy de sortie de cette
-  session refuse `julaba-api.onrender.com` (`CONNECT tunnel failed, 403`). Tous
+  session ne permet pas les vérifications réseau externes. Tous
   les volumes « prod » de ce document sont donc des **schémas**, pas des
   comptages. La seule exception est `catalogue_maitre`, dont on sait qu'il est
   vide **par construction** : rien dans le code ne le remplit sans Odoo, et

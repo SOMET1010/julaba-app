@@ -15,14 +15,9 @@ export interface ContexteApi {
 }
 
 /**
- * Valeur rendue quand l'APK a été construit SANS `VITE_API_URL`.
- *
- * Volontairement inutilisable et reconnaissable : le domaine `.invalid` est
- * reserve par la RFC 2606 et ne resoudra jamais. Chaque appel echouera donc
- * en NOMMANT le probleme, au lieu de reussir en silence sur les fichiers
- * embarques dans le telephone.
+ * Cible par défaut lorsque `VITE_API_URL` n'est pas fournie au build.
  */
-export const URL_API_NON_CONFIGUREE = 'http://api-non-configuree.julaba.invalid/api/v1';
+export const URL_API_PAR_DEFAUT = 'https://julaba-dev.ansut.ci/api/v1';
 
 /**
  * Où l'application doit-elle parler ?
@@ -34,15 +29,7 @@ export const URL_API_NON_CONFIGUREE = 'http://api-non-configuree.julaba.invalid/
  * chemin relatif et l'APK etait une coquille : aucune requete n'atteignait
  * jamais un serveur, sans le moindre message.
  *
- * On refuse desormais ce silence. En natif sans configuration, on renvoie une
- * URL impossible et on le signale : une panne bruyante vaut mieux qu'une
- * application qui fait semblant de fonctionner.
- *
- * Cote WEB, le repli par defaut est le chemin relatif : le site et l'API
- * vivent derriere le MEME domaine (proxy inverse /api/v1). L'ancien repli
- * vers l'API Render V2 deux-domaines a ete retire du depot — un build web
- * qui vise un domaine separe doit maintenant le declarer explicitement via
- * VITE_API_URL, jamais par un implicite cache.
+ * Sans configuration, l'application utilise la cible de développement Azure.
  *
  * Fonction PURE (aucune lecture de `window` ni de `import.meta`) pour etre
  * testable — voir api.test.mts.
@@ -52,15 +39,8 @@ export function resoudreUrlApi(ctx: ContexteApi): { url: string; natifSansConfig
   const injectee = (ctx.viteApiUrl ?? '').trim();
   if (injectee) return { url: injectee, natifSansConfiguration: false };
 
-  // 2) Application NATIVE sans configuration : aucun repli relatif possible.
-  if (ctx.plateforme !== 'web') {
-    return { url: URL_API_NON_CONFIGUREE, natifSansConfiguration: true };
-  }
-
-  // 3) Defaut WEB : site et API sur le meme domaine (dev avec proxy Vite,
-  //    production derriere un proxy inverse). Le chemin relatif suffit —
-  //    un deploiement deux-domaines doit poser VITE_API_URL au build.
-  return { url: '/api/v1', natifSansConfiguration: false };
+  // Cible Azure de développement utilisée par défaut sur web et natif.
+  return { url: URL_API_PAR_DEFAUT, natifSansConfiguration: false };
 }
 
 /** Plateforme reelle, via le pont global de Capacitor (meme mecanisme que
@@ -76,22 +56,13 @@ function plateformeCourante(): PlateformeJulaba {
 }
 
 function resolveApiUrl(): string {
-  const { url, natifSansConfiguration } = resoudreUrlApi({
+  const { url } = resoudreUrlApi({
     // `?.` volontaire : hors Vite (tsx, test unitaire) `import.meta.env`
     // n'existe pas, et ce module ne doit pas exploser a l'import.
     viteApiUrl: import.meta.env?.VITE_API_URL,
     plateforme: plateformeCourante(),
     hostname: typeof window !== 'undefined' ? window.location.hostname : '',
   });
-  if (natifSansConfiguration) {
-    // Un seul message, mais qui dit quoi faire — c'est une erreur de BUILD,
-    // pas une panne reseau, et personne ne la devinera au telephone.
-    // eslint-disable-next-line no-console
-    console.error(
-      "[JULABA] Application native construite sans VITE_API_URL : aucune requete n'atteindra " +
-        'de backend. Reconstruire avec VITE_API_URL=https://<backend>/api/v1 avant `npx cap sync`.',
-    );
-  }
   return url;
 }
 

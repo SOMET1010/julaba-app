@@ -19,8 +19,8 @@ frontend) depuis ce dépôt grâce au fichier `render.yaml`.
 ## 2. Récupérer les 2 URLs
 
 Une fois créés, chaque service a une URL :
-- **julaba-api** → ex. `https://julaba-api.onrender.com`
-- **julaba-web** → ex. `https://julaba-web.onrender.com`
+- **julaba-dev** → `https://julaba-dev.ansut.ci`
+- **API et web** → `https://julaba-dev.ansut.ci`
 
 (Les noms exacts peuvent varier ; prends ceux affichés dans ton tableau de bord Render.)
 
@@ -28,11 +28,11 @@ Une fois créés, chaque service a une URL :
 
 **a) Backend — autoriser le frontend**
 `julaba-api` → onglet **Environment** → la variable **`CORS_ORIGIN`** →
-mets l'URL du frontend, ex. `https://julaba-web.onrender.com` → **Save**.
+mets l'URL du frontend : `https://julaba-dev.ansut.ci` → **Save**.
 
 **b) Frontend — pointer vers le backend**
 `julaba-web` → onglet **Environment** → la variable **`VITE_API_URL`** →
-mets l'URL du backend **+ `/api/v1`**, ex. `https://julaba-api.onrender.com/api/v1` → **Save**.
+mets l'URL du backend **+ `/api/v1`** : `https://julaba-dev.ansut.ci/api/v1` → **Save**.
 
 ## 4. Relancer le build du frontend
 

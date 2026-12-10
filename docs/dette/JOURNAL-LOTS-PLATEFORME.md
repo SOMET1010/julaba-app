@@ -539,7 +539,7 @@ rouge est le garde-fou du lot E qui fige 7 fichiers voix contre `3917bb7`.
   « Essentiel » par défaut après connexion (mute « Compte juste », « Je n'ai pas
   compris », accueils), blocage **avant toute trace** (`runExclusive` l. 327).
 - **Déploiement** : `public/_redirects` = proxy Netlify `/api/v1/*` →
-  `julaba-api.onrender.com` (**production**) ; preview publique
+  `julaba-dev.ansut.ci` (**production**) ; preview publique
   `julaba-manus.netlify.app` branchée sur l'API de production avec un compte
   réel. PWA : précache de tous les chunks + tous les mp3, `await` dans
   `waitUntil` → **≈ 13 Mo (`907523d`) à 18 Mo (`9a14bcc`)** à la première

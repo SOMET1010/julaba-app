@@ -220,7 +220,7 @@ Actions → *Banc E2E Android — Maestro* → **Run workflow**, puis :
 | `branche` | la branche à tester (défaut `main`, doctrine REL-01 comme `apk.yml`) |
 | `flows` | `.maestro/01-demarrage.yaml` par défaut — le **seul** flow sans identifiant |
 | `api_level` | `34` |
-| `api_url` | `https://julaba-api.onrender.com/api/v1` |
+| `api_url` | `https://julaba-dev.ansut.ci/api/v1` |
 
 ### Pour jouer la caisse, deux secrets
 

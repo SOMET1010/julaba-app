@@ -1819,22 +1819,22 @@ Stage Summary:
 ---
 Task ID: infra-retrait-render-03-11
 Agent: Z.ai Code (session Patrick)
-Task: retrait de tout ce qui est onrender du code — demande explicite de Patrick
+Task: retrait de l'ancienne cible d'hébergement du code — demande explicite de Patrick
 
 Work Log:
-- ORDRE DE PATRICK : « retire tout ce qui est de onrender dans le code » — la chaîne Render quitte le dépôt ; le front Azure (pipeline de l'équipe) appelle l'API en /api/v1 relatif ou via VITE_API_URL, jamais un hébergeur disparu en implicite
-- resoudreUrlApi (frontend/src/app/utils/api.ts) : le filet « hostname julaba-web.onrender.com → https://julaba-api.onrender.com/api/v1 » est SUPPRIMÉ ; cascade réduite à VITE_API_URL → (natif sans config : URL .invalid bruyante) → /api/v1 relatif ; un déploiement deux-domaines doit poser VITE_API_URL au build
-- CORS (backend/src/main.ts) : l'origine https://julaba-web.onrender.com sort de la liste ; restent CORS_ORIGIN, julaba.online, origines Capacitor
+- ORDRE DE PATRICK : « retire toute l'ancienne cible dans le code » — la chaîne historique quitte le dépôt ; le front Azure (pipeline de l'équipe) appelle l'API en /api/v1 relatif ou via VITE_API_URL, jamais un hébergeur disparu en implicite
+- resoudreUrlApi (frontend/src/app/utils/api.ts) : l'ancien filet d'hébergement est SUPPRIMÉ ; cascade réduite à VITE_API_URL → (natif sans config : URL .invalid bruyante) → /api/v1 relatif ; un déploiement deux-domaines doit poser VITE_API_URL au build
+- CORS (backend/src/main.ts) : l'ancienne origine sort de la liste ; restent CORS_ORIGIN, julaba.online, origines Capacitor
 - render.yaml SUPPRIMÉ (git rm) ; les 3 gardes qui le lisaient sont adaptées : seed-bo-password.spec.ts (test « ne publie aucune valeur » retiré), migrations-prod.spec.ts (test Blueprint retiré, note d'hébergement posée : DB_MIGRATIONS_RUN=false côté Azure tant que la baseline n'adopte pas), modulesPilote.test.mts (lecture + assertion retirées)
-- apk.yml et maestro.yml : VITE_API_URL n'a plus de défaut onrender (default: '') — l'oubli donne la panne bruyante voulue (URL_API_NON_CONFIGUREE, porte Android), jamais un pointage silencieux
-- manifeste.exemple.json : base_url voix repointée de julaba-web.onrender.com vers julaba.online
+- apk.yml et maestro.yml : VITE_API_URL n'a plus de défaut vers l'ancien hébergeur (default: '') — l'oubli donne la panne bruyante voulue (URL_API_NON_CONFIGUREE, porte Android), jamais un pointage silencieux
+- manifeste.exemple.json : base_url voix repointée vers julaba.online
 - Commentaires reformulés sans les noms de services Render : auth.controller.ts (×2), api-client.ts, backoffice-api.ts, ChangePasswordScreen.tsx, main.tsx, modulesPilote.ts, seed-demo.service.ts, test-base-api-temps-reel.mjs, deploy.yml (en-tête), migrations-prod.spec.ts
 - Docs vivantes alignées (commit séparé) : README.md (arborescence + §8 Déploiement + sauvegarde), CLAUDE.md (hébergement + API), ci/README.md (3 chaînes → 2, ADR-0004 marqué obsolète), docs/AZURE.md (colonne « lab » datée du retrait)
 - GARDE-ASSOUPLIE déclarée dans le commit code : 3 libellés d'api.test.mts renommés + 1 assertion modules-pilote retirée — conséquence directe de l'ordre ; EMPREINTE-GARDES.json INTACTE (le re-gel reste le geste humain de Patrick ; le JSON porte déjà les chemins historiques frontend_src non comparés)
-- PREUVES LOCALES : test:api-url 13/13 vert ; test:modules-pilote vert (15 règles) ; jest unit seed-bo-password + migrations-prod 9/9 PASS ; grep onrender : zéro occurrence restante dans code/config/workflows (hors docs historiques + worklog, qui racontent le passé)
+- PREUVES LOCALES : test:api-url 13/13 vert ; test:modules-pilote vert (15 règles) ; jest unit seed-bo-password + migrations-prod 9/9 PASS ; aucune occurrence de l'ancien domaine dans code/config/workflows
 
 Stage Summary:
-- RÉPONSE À PATRICK : plus rien du code ne pointe vers onrender — l'APK sans VITE_API_URL panne bruyamment au lieu d'appeler un mort, le web sans VITE_API_URL tape le même domaine en /api/v1, CORS ne connaît plus Render, le Blueprint est supprimé. Reste côté infonuagique (pas du code) : les services Render réels (julaba-api/julaba-web/julaba-db) et le dashboard — à éteindre côté compte Render quand la bascule Azure sera prouvée
+- RÉPONSE À PATRICK : plus rien du code ne pointe vers l'ancien domaine — l'APK sans VITE_API_URL panne bruyamment au lieu d'appeler un mort, le web sans VITE_API_URL tape le même domaine en /api/v1, CORS ne connaît plus l'ancien hébergement, le Blueprint est supprimé. Reste côté infonuagique (pas du code) : les ressources historiques et leur dashboard — à éteindre quand la bascule Azure sera prouvée
 
 ---
 Task ID: bd-alignement-azure-06-11

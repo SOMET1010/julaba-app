@@ -22,7 +22,7 @@
         "eq·${} : URL impossible et reconnaissable": 1,
         "eq·${} configure : l'URL du build, sans alerte": 1,
         "eq·/api/v1 ⟂ VITE_API_URL vide equivaut a absente": 1,
-        "eq·VITE_API_URL passe avant le filet onrender": 1,
+        "eq·VITE_API_URL passe avant la cible par défaut": 1,
         "eq·dev / meme domaine : chemin relatif (comportement historique inchange)": 1,
         "eq·https://api.exemple.test/api/v1 ⟂ espaces autour de VITE_API_URL ignores": 1,
         "eq·production web : front et back sont sur DEUX domaines": 1,

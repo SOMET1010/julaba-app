@@ -83,15 +83,15 @@ manifeste, aucune trace dans l'historique. Si l'un d'eux dit déjà quelque chos
 d'approchant, il n'y a rien à enregistrer :
 
 ```
-https://julaba-web.onrender.com/voix/tata/ui-037.mp3
-https://julaba-web.onrender.com/voix/tata/ui-041.mp3
-https://julaba-web.onrender.com/voix/tata/ui-059.mp3
-https://julaba-web.onrender.com/voix/tata/ui-062.mp3
-https://julaba-web.onrender.com/voix/tata/ui-085.mp3
-https://julaba-web.onrender.com/voix/tata/ui-086.mp3
-https://julaba-web.onrender.com/voix/tata/ui-096.mp3
-https://julaba-web.onrender.com/voix/tata/ui-105.mp3
-https://julaba-web.onrender.com/voix/tata/ui-108.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-037.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-041.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-059.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-062.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-085.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-086.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-096.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-105.mp3
+https://julaba-dev.ansut.ci/voix/tata/ui-108.mp3
 ```
 
 Ces neuf-là méritent de toute façon d'être écoutés et inventoriés : ce sont des

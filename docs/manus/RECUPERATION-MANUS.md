@@ -311,7 +311,7 @@ verts et statiques : ils entrent dans `verify` (voir A8). C'est la modification 
 chaîne qui est refusée, pas les tests.
 
 ### C2. Déploiement Netlify branché sur l'API de production
-`frontend/public/_redirects` (proxy `/api/v1/*` vers `julaba-api.onrender.com`),
+`frontend/public/_redirects` (proxy `/api/v1/*` vers `julaba-dev.ansut.ci`),
 `scripts/test-netlify-auth-proxy.mjs`, et la preview publique associée.
 → Une prévisualisation publique ne pointe pas la production, et le dépôt ne porte pas un
 troisième mode de déploiement à côté de Render et de l'APK. Si une recette en ligne est

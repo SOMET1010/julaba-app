@@ -100,7 +100,7 @@
 ## Hardening HTTP
 
 - `helmet` 7.0.0 avec CSP restrictive (`scriptSrc 'self'` only, `styleSrc 'unsafe-inline'` acceptable React)
-- CORS manuel (origines : `CORS_ORIGIN`, `julaba-web.onrender.com`, `julaba.online`, `https://localhost`, `capacitor://localhost`)
+- CORS manuel (origines : `CORS_ORIGIN`, `julaba-dev.ansut.ci`, `julaba.online`, `https://localhost`, `capacitor://localhost`)
 - `cookie-parser` + cookies `httpOnly` + `Secure` + `SameSite` (prod: `None`+`Secure` cross-domain)
 - ValidationPipe global `whitelist: true`
 - `ClassSerializerInterceptor` global (active `@Exclude`)

@@ -35,9 +35,9 @@ on:
         required: true
         default: 'main'
       api_url:
-        description: 'VITE_API_URL — sans elle, l app n atteint aucun backend (panne bruyante voulue)'
+        description: 'VITE_API_URL — cible de développement par défaut'
         required: true
-        default: ''
+        default: 'https://julaba-dev.ansut.ci/api/v1'
       voix_dyu:
         # LA VOIX DIOULA, ETEINTE PAR DEFAUT.
         #
@@ -112,7 +112,7 @@ jobs:
             echo "::error::VITE_API_URL doit se terminer par /api/v1 (préfixe global du backend JULABA)."
             echo "Reçue : « $API_URL ». Le serveur ne répond en JSON que sous /api/v1 —"
             echo "sans le préfixe, l'APK reçoit l'index.html du site et « Réponse inattendue » à la connexion."
-            echo "Exemples : https://julaba-dev.ansut.ci/api/v1 — https://julaba-api.onrender.com/api/v1"
+            echo "Exemple : https://julaba-dev.ansut.ci/api/v1"
             echo "Relancer le workflow avec l'URL complète. (Défauts payés : 1958d6a et run APK 18/11/2026.)"
             exit 1
           fi

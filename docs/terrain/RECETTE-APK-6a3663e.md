@@ -4,7 +4,7 @@
 **Run** : [35912027452](https://github.com/SOMET1010/julaba-app/actions/runs/35912027452)
 **Application** : `com.julaba.app` — versionName **1.0**, versionCode **1**
 **Android** : minSdk **24** (Android 7) · target/compileSdk **36**
-**API** : `https://julaba-api.onrender.com/api/v1`
+**API** : `https://julaba-dev.ansut.ci/api/v1`
 **Voix** : dioula **éteinte**, montants dioula **éteints**, clips prototypes **éteints**
 **Signature** : clé de debug — installation « sources inconnues », jamais un store.
 

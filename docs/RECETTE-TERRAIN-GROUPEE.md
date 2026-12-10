@@ -65,7 +65,7 @@ git fetch origin main
 git checkout main          # REL-01 : la seule référence auditée
 npm ci
 
-export VITE_API_URL=https://julaba-api.onrender.com/api/v1   # OBLIGATOIRE
+export VITE_API_URL=https://julaba-dev.ansut.ci/api/v1   # OBLIGATOIRE
 npm run build -w frontend
 npx cap sync android
 

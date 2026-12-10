@@ -1,7 +1,7 @@
 # Test web — la voix de l'écran de connexion
 
 **Version attendue : `31af95e` ou plus récente.**
-URL : https://julaba-web.onrender.com
+URL : https://julaba-dev.ansut.ci
 
 ---
 
@@ -16,7 +16,7 @@ jamais. C'est pour ça qu'on te demande d'écouter.
 
 ## Étape 0 — la version, avant tout le reste
 
-Ouvre `https://julaba-web.onrender.com/sw.js` et cherche la ligne :
+Ouvre `https://julaba-dev.ansut.ci/sw.js` et cherche la ligne :
 
 ```js
 const BUILD = '<hash> · <date>'

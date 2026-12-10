@@ -1,7 +1,7 @@
 # Test terrain — les dix lots de la caisse et de la voix
 
 **Version attendue : `0205116` ou plus récente.**
-URL : https://julaba-web.onrender.com
+URL : https://julaba-dev.ansut.ci
 
 ---
 
@@ -42,7 +42,7 @@ n'est corrigé. Si un défaut apparaît, on note et on continue : une correction
 
 ## Étape 0 bis — la version sur le web (si tu testes sur Render)
 
-Ouvre `https://julaba-web.onrender.com/sw.js` et cherche :
+Ouvre `https://julaba-dev.ansut.ci/sw.js` et cherche :
 
 ```js
 const BUILD = '<hash> · <date>'

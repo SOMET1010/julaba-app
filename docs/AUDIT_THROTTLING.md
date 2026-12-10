@@ -54,7 +54,7 @@ Configuration d'origine (`app.module.ts`) : quatre throttlers **nommés**
   bout de ~25 s, en plein paiement mobile money. Idem recharge/retrait.
 - **Cross-utilisateurs (prod, NON confirmé)** : si `req.ip` est partagé derrière
   Render, tous ces plafonds deviennent partagés sur toute la base. Seul point non
-  prouvé à distance (proxy bloque `onrender`). À confirmer en loguant `req.ip`
+  prouvé à distance. À confirmer en loguant `req.ip`
   sur une requête prod.
 
 ## Correctif retenu — inverser le modèle

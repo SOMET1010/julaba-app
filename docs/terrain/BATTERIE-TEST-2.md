@@ -11,7 +11,7 @@ jamais ouverts** : la dépense, la journée de caisse, la monnaie, l'annulation,
 le hors-ligne.
 
 **Rappel de méthode, qui a fait ses preuves :**
-- vérifie le hash sur **https://julaba-web.onrender.com/sw.js** — il doit être
+- vérifie le hash sur **https://julaba-dev.ansut.ci/sw.js** — il doit être
   `9991cd3`. S'il diffère, arrête-toi et dis-le ;
 - **recharge la page** après chaque enregistrement : c'est comme ça que tu as
   démasqué le stock qui ne partait pas ;

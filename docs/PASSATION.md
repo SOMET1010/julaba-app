@@ -284,6 +284,6 @@ alternative).
   incrémentés — pas bloquant tant qu'aucune publication réelle n'a eu lieu.
 - **Cleartext traffic** : aucun `usesCleartextTraffic` ni
   `networkSecurityConfig` dans le manifest Android. Sans effet tant que le
-  backend cible reste en HTTPS (`https://julaba-api.onrender.com`) — à
+  backend cible reste en HTTPS (`https://julaba-dev.ansut.ci`) — à
   traiter seulement si un jour l'APK doit parler à un backend en HTTP clair
   (ex. VPS local sans certificat).

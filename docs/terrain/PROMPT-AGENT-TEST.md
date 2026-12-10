@@ -17,7 +17,7 @@ aucune pull request. Ton livrable est un rapport.
 **C'est l'étape qui a fait perdre le plus de temps jusqu'ici : des défauts ont
 été signalés sur un code déjà corrigé.**
 
-1. Ouvre `https://julaba-web.onrender.com`
+1. Ouvre `https://julaba-dev.ansut.ci`
 2. Note **la date et l'heure** de ton test
 3. Demande à l'équipe le **SHA déployé** (frontend ET backend) et note-le
 

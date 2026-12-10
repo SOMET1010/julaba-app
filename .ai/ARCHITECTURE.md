@@ -192,7 +192,7 @@ ThemeProvider
 - `julaba-web` : statique gratuit, `autoDeploy: true` sur `main`
 - Secrets auto-generees : `JWT_SECRET`, `PIN_ENCRYPTION_KEY`, `REFRESH_TOKEN_SALT`
 - ATTENTION **`DB_MIGRATIONS_RUN=false`** en prod (workaround incident 18/09/2026)
-- Health check : `GET https://julaba-api.onrender.com/api/v1/health` -> 200
+- Health check : `GET https://julaba-dev.ansut.ci/api/v1/health` -> 200
 
 ### OVH VPS julaba.online (chaine secondaire, non utilisee pour servir)
 - Docker Compose local, `deploy.yml` en **`workflow_dispatch` manuel** (jamais branche sur `push`)

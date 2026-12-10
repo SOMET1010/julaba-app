@@ -113,7 +113,7 @@ ATTENTION : Sans `TRUST_PROXY` activé en prod, le throttling se fait par IP du 
 
 ## CORS
 
-Origines autorisées dans `main.ts` : `CORS_ORIGIN`, `julaba-web.onrender.com`, `julaba.online`, `https://localhost`, `capacitor://localhost`.
+Origines autorisées dans `main.ts` : `CORS_ORIGIN`, `https://julaba-dev.ansut.ci`, `julaba.online`, `https://localhost`, `capacitor://localhost`.
 
 ## Hardening HTTP
 
