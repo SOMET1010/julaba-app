@@ -414,3 +414,180 @@ html.dark {
 .caisse-cash-choice button strong { font-weight: 700; }
 .caisse-compte-juste { width: 100%; min-height: 52px; margin-top: var(--caisse-esp-2); padding: var(--caisse-esp-2) var(--caisse-esp-3); border: 1.5px solid var(--caisse-vert); border-radius: var(--caisse-rayon-3); background: var(--caisse-succes); color: var(--caisse-vert-fonce); font: var(--caisse-font-texte); font-weight: 700; font-family: inherit; cursor: pointer; }
 @media(max-width:370px){.caisse-voice-guide{padding-inline:var(--caisse-esp-2)}.caisse-voice-row{gap:var(--caisse-esp-1)}.caisse-voice-tata{width:78px;height:88px}.caisse-voice-question{font-size:23px}}
+
+/* Marché virtuel — parcours « acheter pour ma boutique ».
+   La page garde les composants métier existants, mais donne une hiérarchie
+   stable au catalogue : intention, source, produit, panier puis paiement. */
+.marche-virtuel-shell { color: var(--encre); }
+.marche-virtuel-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin: 4px 0 18px; padding: 18px 20px; border: 1px solid var(--commerce-line);
+  border-radius: 22px; background: linear-gradient(135deg, #fff8ee 0%, var(--commerce-surface) 72%);
+  box-shadow: 0 10px 25px rgba(51,37,51,.06);
+}
+.marche-virtuel-heading h2 { margin: 3px 0 4px; color: var(--encre); font-size: clamp(21px, 3vw, 28px); line-height: 1.08; letter-spacing: -.035em; }
+.marche-virtuel-heading p:last-child { margin: 0; color: var(--encre-3); font-size: 12px; line-height: 1.4; }
+.marche-virtuel-kicker { margin: 0; color: var(--commerce-action); font-size: 10px; font-weight: 900; letter-spacing: .13em; }
+.marche-virtuel-voice { min-height: 48px; display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 0 13px; border: 1px solid rgba(183,71,37,.28); border-radius: 14px; background: var(--commerce-orange-50); color: var(--commerce-action); font-size: 12px; font-weight: 850; cursor: pointer; }
+.marche-virtuel-voice span:first-child { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--commerce-action); color: white; }
+.marche-virtuel-heading + div { margin-bottom: 18px !important; }
+.marche-virtuel-heading + div > button { border-radius: 15px !important; padding: 11px 12px 10px !important; }
+.marche-virtuel-search > .relative { position: relative; }
+.marche-virtuel-search input { min-height: 52px; border-color: var(--commerce-line); border-radius: 16px; background: var(--commerce-surface); color: var(--encre); box-shadow: 0 6px 15px rgba(51,37,51,.04); }
+.marche-virtuel-search input:focus { border-color: var(--commerce-action); box-shadow: 0 0 0 3px rgba(183,71,37,.12); }
+.marche-virtuel-products { align-items: stretch; }
+.marche-virtuel-products > div { border-color: var(--commerce-line) !important; border-radius: 20px !important; background: linear-gradient(145deg, #fff8ee, var(--commerce-surface)) !important; box-shadow: 0 10px 22px rgba(51,37,51,.07) !important; }
+.marche-virtuel-products > div:hover { border-color: rgba(183,71,37,.45) !important; }
+.marche-virtuel-products > div > div.relative { height: 142px !important; background: #f3e4d7 !important; }
+.marche-virtuel-products > div > div:last-child { padding: 13px !important; }
+.marche-virtuel-products h3 { color: var(--encre) !important; font-size: 14px !important; }
+.marche-virtuel-products p.text-2xl { margin-bottom: 10px !important; color: var(--commerce-green) !important; font-size: 21px !important; }
+.marche-virtuel-products button.w-full { min-height: 46px; border-radius: 13px !important; background: var(--commerce-action) !important; }
+.marche-virtuel-cart-bar { position: sticky; bottom: 14px; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin: 16px 0 5px; padding: 0 15px; border: 0; border-radius: 16px; background: var(--commerce-green); color: white; box-shadow: 0 12px 24px rgba(25,116,85,.3); font-size: 13px; font-weight: 850; cursor: pointer; }
+.marche-virtuel-cart-bar span, .marche-virtuel-cart-bar strong { display: inline-flex; align-items: center; gap: 7px; }
+.marche-virtuel-modal { border: 1px solid var(--commerce-line); }
+.marche-virtuel-modal h2 { color: var(--encre) !important; letter-spacing: -.02em; }
+.marche-virtuel-modal button { min-height: 44px; }
+.marche-virtuel-modal-voice { width: 100%; min-height: 46px !important; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(183,71,37,.3); border-radius: 14px; background: var(--commerce-orange-50); color: var(--commerce-action); font-size: 12px; font-weight: 850; }
+.marche-virtuel-voice.is-listening, .marche-virtuel-modal-voice[aria-pressed="true"] { background: #fde0d2; border-color: var(--commerce-action); box-shadow: 0 0 0 3px rgba(183,71,37,.12); }
+.marche-virtuel-quantity-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 52px; padding: 8px 11px; border: 1px solid var(--commerce-line); border-radius: 14px; background: var(--commerce-surface); color: var(--encre-3); font-size: 12px; font-weight: 800; }
+.marche-virtuel-quantity-row span { margin-right: auto; }
+.marche-virtuel-quantity-row strong { min-width: 74px; color: var(--encre); text-align: center; }
+.marche-virtuel-quantity-row button { width: 34px; min-height: 34px !important; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: var(--commerce-orange-50); color: var(--commerce-action); }
+.marche-virtuel-pin-note { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 12px; border-radius: 12px; background: #f0eadf; color: var(--encre-3); font-size: 11px; font-weight: 750; text-align: center; }
+@media(max-width:640px){
+  .marche-virtuel-heading { align-items: stretch; flex-direction: column; padding: 15px; }
+  .marche-virtuel-voice { justify-content: center; width: 100%; }
+  .marche-virtuel-products { gap: 10px !important; }
+  .marche-virtuel-products > div > div.relative { height: 118px !important; }
+}
+
+/* ── Marché virtuel : promenade guidée ─────────────────────────────────────
+ * Adaptation de docs/maquettes/marche-virtuel-proposition.html à la surface
+ * réelle de l'application. Les composants et les actions restent inchangés ;
+ * ces règles organisent seulement la lecture « intention → offre → panier ».
+ */
+.marche-virtuel-shell {
+  --marche-ink: #332533;
+  --marche-muted: #655866;
+  --marche-faint: #8a7c8b;
+  --marche-paper: #f6f0e4;
+  --marche-surface: #fffdf8;
+  --marche-line: #e5d9c8;
+  --marche-orange: #b74725;
+  --marche-orange-soft: #fff0e5;
+  --marche-green: #197455;
+  --marche-green-dark: #0e513d;
+  color: var(--marche-ink);
+}
+.marche-virtuel-shell .marche-virtuel-heading {
+  position: relative;
+  overflow: hidden;
+  align-items: flex-end;
+  margin: 4px 0 16px;
+  padding: 22px 22px 20px;
+  border: 1px solid var(--marche-line);
+  border-radius: 26px;
+  background: linear-gradient(135deg, #fff9ef 0%, var(--marche-surface) 65%, #f3e4d7 100%);
+  box-shadow: 0 18px 34px rgba(51,37,51,.08);
+}
+.marche-virtuel-shell .marche-virtuel-heading::after {
+  content: 'J';
+  position: absolute;
+  right: 22px;
+  top: -34px;
+  color: rgba(25,116,85,.08);
+  font-size: 170px;
+  font-weight: 950;
+  line-height: 1;
+  pointer-events: none;
+}
+.marche-virtuel-shell .marche-virtuel-kicker { color: var(--marche-orange); }
+.marche-virtuel-shell .marche-virtuel-heading h2 { color: var(--marche-ink); font-size: clamp(24px, 3vw, 34px); }
+.marche-virtuel-shell .marche-virtuel-heading p:last-child { color: var(--marche-muted); font-size: 13px; }
+.marche-virtuel-shell .marche-virtuel-voice {
+  position: relative;
+  z-index: 1;
+  min-height: 52px;
+  border: 1px solid rgba(183,71,37,.25);
+  border-radius: 17px;
+  background: var(--marche-orange-soft);
+  color: var(--marche-orange);
+  box-shadow: 0 8px 18px rgba(183,71,37,.08);
+}
+.marche-virtuel-shell .marche-virtuel-voice span:first-child { background: var(--marche-orange); }
+.marche-virtuel-shell .marche-virtuel-search { margin-top: 8px; }
+.marche-virtuel-shell .marche-virtuel-search input {
+  min-height: 56px;
+  padding-left: 48px;
+  border: 1px solid var(--marche-line);
+  border-radius: 18px;
+  background: var(--marche-surface);
+  color: var(--marche-ink);
+  box-shadow: 0 8px 18px rgba(51,37,51,.06);
+}
+.marche-virtuel-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 2px 2px;
+  scrollbar-width: none;
+}
+.marche-virtuel-filters::-webkit-scrollbar { display: none; }
+.marche-virtuel-filters button {
+  min-height: 36px;
+  flex: 0 0 auto;
+  padding: 0 13px;
+  border: 1px solid var(--marche-line);
+  border-radius: 999px;
+  background: var(--marche-surface);
+  color: var(--marche-muted);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.marche-virtuel-filters button.is-active {
+  border-color: var(--marche-green);
+  background: var(--marche-green);
+  color: #fff;
+}
+.marche-virtuel-shell .marche-virtuel-products {
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 14px;
+}
+.marche-virtuel-shell .marche-virtuel-products > div {
+  border: 1px solid var(--marche-line) !important;
+  border-radius: 22px !important;
+  background: var(--marche-surface) !important;
+  box-shadow: 0 12px 26px rgba(51,37,51,.07) !important;
+}
+.marche-virtuel-shell .marche-virtuel-products > div > div.relative {
+  height: 154px !important;
+  background: #f0e2d4 !important;
+}
+.marche-virtuel-shell .marche-virtuel-products > div > div:last-child { padding: 15px !important; }
+.marche-virtuel-shell .marche-virtuel-products h3 { color: var(--marche-ink) !important; font-size: 15px !important; }
+.marche-virtuel-shell .marche-virtuel-products p.text-2xl { color: var(--marche-green) !important; font-size: 20px !important; }
+.marche-virtuel-shell .marche-virtuel-products button.w-full {
+  min-height: 46px;
+  border-radius: 14px !important;
+  background: var(--marche-green) !important;
+}
+.marche-virtuel-shell .marche-virtuel-cart-bar {
+  min-height: 58px;
+  border-radius: 18px;
+  background: var(--marche-green-dark);
+  box-shadow: 0 14px 28px rgba(14,81,61,.27);
+}
+.marche-virtuel-shell .marche-virtuel-cart-bar strong { color: #fff; }
+.marche-virtuel-shell .marche-virtuel-modal { border-color: var(--marche-line); background: var(--marche-surface) !important; }
+@media (max-width: 640px) {
+  .marche-virtuel-shell .marche-virtuel-heading { padding: 18px 16px; }
+  .marche-virtuel-shell .marche-virtuel-heading::after { right: 8px; font-size: 130px; }
+  .marche-virtuel-shell .marche-virtuel-products { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .marche-virtuel-shell .marche-virtuel-products > div > div.relative { height: 118px !important; }
+  .marche-virtuel-shell .marche-virtuel-products > div > div:last-child { padding: 11px !important; }
+}
+@media (max-width: 390px) {
+  .marche-virtuel-shell .marche-virtuel-products { grid-template-columns: 1fr; }
+}

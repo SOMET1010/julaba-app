@@ -19,6 +19,9 @@ export interface ContexteApi {
  */
 export const URL_API_PAR_DEFAUT = 'https://julaba-dev.ansut.ci/api/v1';
 
+/** Origines servies par Vite pendant le développement local. */
+const HOTE_LOCAL = new Set(['localhost', '127.0.0.1', '::1']);
+
 /**
  * Où l'application doit-elle parler ?
  *
@@ -38,6 +41,13 @@ export function resoudreUrlApi(ctx: ContexteApi): { url: string; natifSansConfig
   // 1) Valeur injectee au build (ideal) — VITE_API_URL.
   const injectee = (ctx.viteApiUrl ?? '').trim();
   if (injectee) return { url: injectee, natifSansConfiguration: false };
+
+  // En développement web, garder les appels sur la même origine permet à
+  // Vite de les proxifier vers le backend local (et évite d'authentifier les
+  // comptes locaux contre la base Azure de développement).
+  if (ctx.plateforme === 'web' && HOTE_LOCAL.has(ctx.hostname.toLowerCase())) {
+    return { url: '/api/v1', natifSansConfiguration: false };
+  }
 
   // Cible Azure de développement utilisée par défaut sur web et natif.
   return { url: URL_API_PAR_DEFAUT, natifSansConfiguration: false };

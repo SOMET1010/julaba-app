@@ -32,10 +32,12 @@ eq(resoudreUrlApi({ plateforme: "web", hostname: "app.julaba.example" }),
    { url: URL_API_PAR_DEFAUT, natifSansConfiguration: false },
    "web sans VITE_API_URL : cible Azure par défaut");
 eq(resoudreUrlApi({ plateforme: "web", hostname: "localhost" }),
-   { url: URL_API_PAR_DEFAUT, natifSansConfiguration: false },
-   "dev sans VITE_API_URL : cible Azure par défaut");
+   { url: "/api/v1", natifSansConfiguration: false },
+   "dev local sans VITE_API_URL : proxy Vite vers le backend local");
 eq(resoudreUrlApi({ viteApiUrl: "   ", plateforme: "web", hostname: "localhost" }).url,
-   URL_API_PAR_DEFAUT, "VITE_API_URL vide equivaut a la cible par défaut");
+   "/api/v1", "VITE_API_URL vide equivaut au proxy local");
+eq(resoudreUrlApi({ plateforme: "web", hostname: "127.0.0.1" }).url,
+   "/api/v1", "127.0.0.1 utilise aussi le proxy local");
 
 console.log("natif — avec VITE_API_URL : rien de special");
 for (const plateforme of ["android", "ios"] as const) {

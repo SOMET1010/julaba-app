@@ -5,7 +5,7 @@ import {
   Wheat, Leaf, Apple, Flame, Check, Trash2, TrendingDown, TrendingUp,
   Wallet, Banknote, ShoppingBag, MessageSquare, Zap, History, Users,
   Store, Smartphone, CreditCard, QrCode, Filter, Sprout, ChevronRight,
-  Eye, EyeOff, WifiOff,
+  Eye, EyeOff, WifiOff, Mic, Square,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
@@ -92,6 +92,8 @@ export function MarcheVirtuel() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCart, setShowCart] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
+  const [productQuantity, setProductQuantity] = useState(1);
+  const [voiceStep, setVoiceStep] = useState<'recherche' | 'quantite' | 'reception' | 'paiement' | 'confirmation'>('recherche');
   const [conversationState, setConversationState] = useState<'welcome' | 'waiting' | 'confirming' | 'idle'>('welcome');
   const [pendingProduct, setPendingProduct] = useState<{product: Product; quantity: number} | null>(null);
   const [apiProducts, setApiProducts] = useState<Product[]>([]);
@@ -157,16 +159,39 @@ export function MarcheVirtuel() {
   // ici ne serait plus jamais rejouée automatiquement (garde de sécurité du
   // hook partagé). L'effet touché reste local (panier en mémoire), pas une
   // écriture serveur, mais autant fermer le cas plutôt que le laisser en trou.
-  const { speak: voiceSpeak } = useVoiceCore({
+  const { speak: voiceSpeak, startRecording, stopRecording, isListening, liveTranscript } = useVoiceCore({
     context: { userId: appUser?.id },
     onAction: async (response) => {
       if (response.transcript) processVoiceCommand(response.transcript);
     },
+    // Le marché accepte une phrase libre (« riz », « deux sacs », « livraison »)
+    // même si elle ne correspond pas à une intention caisse générique.
+    lireLocal: (texte) => texte.trim() ? {
+      transcript: texte,
+      action: { type: 'marche_voice' },
+      needsConfirmation: false,
+    } : null,
+    offlineLocalIntents: ['marche_voice'],
   });
 
   // TTS (pas d'affichage bulle)
   const speakSilent = (text: string) => {
     voiceSpeak(text);
+  };
+
+  const voicePrompt: Record<typeof voiceStep, string> = {
+    recherche: 'Dis le produit que tu cherches, par exemple : je cherche du riz.',
+    quantite: 'Dis la quantité souhaitée, par exemple : deux sacs.',
+    reception: 'Dis livraison ou retrait.',
+    paiement: 'Dis Keiwa, mobile money ou espèces.',
+    confirmation: 'Le code PIN ne se dit pas. Tape-le sur le pavé pour confirmer.',
+  };
+
+  const demarrerVoixMarche = (step: typeof voiceStep = voiceStep) => {
+    setVoiceStep(step);
+    if (isListening) { stopRecording(); return; }
+    speakSilent(voicePrompt[step]);
+    window.setTimeout(() => { void startRecording(); }, 700);
   };
 
   const allProducts = React.useMemo(() => apiProducts, [apiProducts]);
@@ -274,6 +299,52 @@ export function MarcheVirtuel() {
 
   const processVoiceCommand = (command: string) => {
     const lc = command.toLowerCase();
+    if (lc.includes('mes commande') || lc.includes('historique') || lc.includes('suivre ma commande')) {
+      setActiveTab('historique');
+      setVoiceStep('recherche');
+      speakSilent('Voici tes commandes.');
+      return;
+    }
+    if (voiceStep === 'reception') {
+      if (lc.includes('confirme') || lc.includes('contin') || lc.includes('suivant')) {
+        setVoiceStep('paiement');
+        speakSilent('Choisis maintenant Keiwa, mobile money ou espèces.');
+        return;
+      }
+      if (lc.includes('livr') || lc.includes('apporter') || lc.includes('marché')) {
+        setModeReception('livraison');
+        speakSilent('D’accord, livraison au marché.');
+      } else if (lc.includes('retir') || lc.includes('récup') || lc.includes('enlèv')) {
+        setModeReception('enlevement');
+        speakSilent('D’accord, tu vas retirer la commande.');
+      }
+      return;
+    }
+    if (voiceStep === 'paiement') {
+      if (lc.includes('confirme') || lc.includes('contin') || lc.includes('suivant')) {
+        setVoiceStep('confirmation');
+        void handlePayment();
+        return;
+      }
+      if (lc.includes('keiwa') || lc.includes('portefeuille')) {
+        setPaymentMethod('keiwa');
+        speakSilent('Keiwa sélectionné.');
+      } else if (lc.includes('mobile') || lc.includes('orange') || lc.includes('mtn') || lc.includes('moov') || lc.includes('wave')) {
+        setPaymentMethod('mobile_money');
+        setShowMobileOperators(true);
+        speakSilent('Mobile money sélectionné. Choisis ensuite ton opérateur.');
+      } else if (lc.includes('espèce') || lc.includes('cash') || lc.includes('comptant')) {
+        setPaymentMethod('cash');
+        speakSilent('Paiement en espèces à la réception sélectionné.');
+      }
+      return;
+    }
+    if (voiceStep === 'quantite') {
+      const quantity = Math.max(1, extractQuantity(lc));
+      setProductQuantity(quantity);
+      speakSilent(`${quantity} ${selectedProduct?.unit || 'unité'}${quantity > 1 ? 's' : ''}. Appuie sur ajouter au panier.`);
+      return;
+    }
     if (conversationState === 'waiting') {
       if (lc.includes('aide') || lc.includes('aider') || lc.includes('choisir')) {
 
@@ -325,7 +396,7 @@ export function MarcheVirtuel() {
       return;
     }
     const product = findProductByName(lc);
-    if (product) { setSearchQuery(product.name);  return; }
+    if (product) { setSearchQuery(product.name); setVoiceStep('recherche'); return; }
 
   };
 
@@ -666,7 +737,7 @@ export function MarcheVirtuel() {
         </div>
       )}
     >
-      <div className="pt-2 pb-32 lg:pb-8 lg:pl-[320px] max-w-2xl lg:max-w-7xl mx-auto min-h-screen"
+      <div className="marche-virtuel-shell pt-2 pb-32 lg:pb-8 lg:pl-[320px] max-w-2xl lg:max-w-7xl mx-auto min-h-screen"
         style={{ backgroundColor: 'var(--commerce-paper)' }}>
         {!isOnline && (
           <div role="status" className="mb-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 flex items-start gap-3">
@@ -682,7 +753,18 @@ export function MarcheVirtuel() {
             </p>
           </div>
         )}
-        <KPIGrid cols={2}>
+         <div className="marche-virtuel-heading">
+           <div>
+             <p className="marche-virtuel-kicker">ACHETER POUR MA BOUTIQUE</p>
+             <h2>Trouve les produits près de toi</h2>
+             <p>Compare le vendeur, l'unité et la façon de recevoir avant de commander.</p>
+           </div>
+           <button type="button" className={`marche-virtuel-voice ${isListening ? 'is-listening' : ''}`} onClick={() => demarrerVoixMarche('recherche')} aria-pressed={isListening}>
+             <span aria-hidden="true">{isListening ? <Square className="w-3 h-3" /> : <Mic className="w-4 h-4" />}</span>
+             <span>{isListening ? (liveTranscript || 'Je t’écoute...') : 'Dis ce que tu cherches'}</span>
+           </button>
+         </div>
+         <KPIGrid cols={2}>
           <UniversalKPI
             label={activeTab === 'cooperatives' ? (isDemiGrossiste ? 'Grossistes' : 'Coopératives') : activeTab === 'producteurs' ? 'Producteurs' : 'Commandes'}
             value={(activeTab === 'cooperatives' ? allProducts.filter(p => p.sellerType === 'cooperative').length : activeTab === 'producteurs' ? allProducts.filter(p => p.sellerType === 'producteur').length : commandesMarcheFromContext.length).toLocaleString('fr-FR')}
@@ -769,15 +851,22 @@ export function MarcheVirtuel() {
           </motion.button>
         )}
 
-        <motion.div className="mb-4 relative" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input type="text" placeholder="Rechercher un produit..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-12 py-3.5 rounded-2xl bg-white border-2 border-gray-200 focus:border-[var(--commerce-action)] focus:outline-none text-base placeholder:text-gray-400 shadow-sm" />
-            <motion.button onClick={() => setShowCategoryFilter(!showCategoryFilter)} className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${selectedCategory !== 'tous' ? 'bg-[var(--commerce-action)] text-white' : 'hover:bg-orange-100 text-gray-400'}`} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-              <Filter className="w-5 h-5" />
-            </motion.button>
-          </div>
-          <AnimatePresence>
+          <motion.div className="marche-virtuel-search mb-4 relative" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+             <input type="text" placeholder="Rechercher un produit..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full pl-12 pr-12 py-3.5 rounded-2xl bg-white border-2 border-gray-200 focus:border-[var(--commerce-action)] focus:outline-none text-base placeholder:text-gray-400 shadow-sm" aria-label="Rechercher un produit" />
+             <motion.button onClick={() => setShowCategoryFilter(!showCategoryFilter)} className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${selectedCategory !== 'tous' ? 'bg-[var(--commerce-action)] text-white' : 'hover:bg-orange-100 text-gray-400'}`} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+               <Filter className="w-5 h-5" />
+             </motion.button>
+            </div>
+            <div className="marche-virtuel-filters" role="group" aria-label="Filtrer par catégorie">
+              {categories.map((category) => (
+                <button key={category.id} type="button" className={selectedCategory === category.id ? 'is-active' : ''} onClick={() => setSelectedCategory(category.id)}>
+                  {category.label}
+                </button>
+              ))}
+            </div>
+            <AnimatePresence>
             {showCategoryFilter && (
               <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border-2 border-gray-200 shadow-lg overflow-hidden z-50">
                 <div className="p-2">
@@ -817,10 +906,10 @@ export function MarcheVirtuel() {
           </motion.div>
         )}
 
-        {activeTab !== 'historique' && (
-          <div className="grid grid-cols-2 gap-3">
+         {activeTab !== 'historique' && (
+           <div className="marche-virtuel-products grid grid-cols-2 gap-3">
             {filteredProducts.map((product, index) => (
-              <motion.div key={product.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: index * 0.05 }} onClick={() => setSelectedProduct(product)} className={`relative bg-gradient-to-br from-orange-50 via-white to-orange-50 rounded-3xl overflow-hidden shadow-md border-2 cursor-pointer ${product.status === 'low-stock' ? 'border-orange-400' : 'border-gray-200'}`} whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02, y: -4 }}>
+               <motion.div key={product.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: index * 0.05 }} onClick={() => { setSelectedProduct(product); setProductQuantity(1); setVoiceStep('quantite'); }} className={`relative bg-gradient-to-br from-orange-50 via-white to-orange-50 rounded-3xl overflow-hidden shadow-md border-2 cursor-pointer ${product.status === 'low-stock' ? 'border-orange-400' : 'border-gray-200'}`} whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02, y: -4 }}>
                 {product.status === 'low-stock' && <div className="absolute top-2 right-2 z-10 bg-orange-500 text-white px-2 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><TrendingDown className="w-3 h-3" />Stock bas</div>}
                 <motion.button onClick={(e) => { e.stopPropagation(); toggleFavorite(product.id); const isFav = favorites.has(product.id); showToast(isFav ? `${product.name} retiré des favoris` : `${product.name} ajouté aux favoris`, isFav ? 'info' : 'success'); }} className="absolute top-2 left-2 z-10 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm shadow-md flex items-center justify-center" whileTap={{ scale: 0.9 }} whileHover={{ scale: 1.1 }}>
                   <Heart className={`w-4 h-4 ${favorites.has(product.id) ? 'text-red-500 fill-red-500' : 'text-gray-600'}`} />
@@ -845,15 +934,28 @@ export function MarcheVirtuel() {
                 </div>
               </motion.div>
             ))}
-          </div>
-        )}
+           </div>
+         )}
+         {activeTab !== 'historique' && cartItems.length > 0 && (
+           <motion.button
+             type="button"
+             className="marche-virtuel-cart-bar"
+             initial={{ opacity: 0, y: 12 }}
+             animate={{ opacity: 1, y: 0 }}
+             whileTap={{ scale: 0.98 }}
+             onClick={() => setShowCart(true)}
+           >
+             <span><ShoppingCart className="w-4 h-4" /> {cartItems.length} article{cartItems.length > 1 ? 's' : ''}</span>
+             <strong><Montant value={cartTotal} size="sm" color="#fff" masque={montantsMasques} /> <ChevronRight className="w-4 h-4" /></strong>
+           </motion.button>
+         )}
       </div>
 
       {/* Modal Détail Produit */}
       <AnimatePresence>
         {selectedProduct && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center px-4" onClick={() => setSelectedProduct(null)}>
-            <motion.div initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '100%', opacity: 0 }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col">
+            <motion.div initial={{ y: '100%', opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '100%', opacity: 0 }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="marche-virtuel-modal bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col">
               <div className="flex-shrink-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-3xl">
                 <h2 className="text-xl font-bold text-gray-900">Détails</h2>
                 <motion.button onClick={() => setSelectedProduct(null)} className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center" whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }}><X className="w-5 h-5 text-gray-600" /></motion.button>
@@ -877,14 +979,23 @@ export function MarcheVirtuel() {
                   <div className="flex items-center gap-3"><Package className="w-5 h-5 text-gray-600" /><div><p className="text-xs text-gray-500">Stock disponible</p><p className="font-bold text-gray-900 text-sm">{selectedProduct.stock} {selectedProduct.unit}</p></div></div>
                 </div>
                 <div className="bg-gray-50 rounded-xl p-3"><p className="text-sm text-gray-600 leading-relaxed">{selectedProduct.description}</p></div>
-                {selectedProduct.conditionsVente && (
-                  <div className="bg-orange-50 rounded-xl p-3 border border-orange-100"><p className="text-xs font-bold text-orange-700 mb-1">Conditions de vente</p><p className="text-sm text-gray-700 leading-relaxed">{selectedProduct.conditionsVente}</p></div>
-                )}
-              </div>
+                 {selectedProduct.conditionsVente && (
+                   <div className="bg-orange-50 rounded-xl p-3 border border-orange-100"><p className="text-xs font-bold text-orange-700 mb-1">Conditions de vente</p><p className="text-sm text-gray-700 leading-relaxed">{selectedProduct.conditionsVente}</p></div>
+                 )}
+                 <div className="marche-virtuel-quantity-row">
+                   <span>Quantité</span>
+                   <button type="button" onClick={() => setProductQuantity((q) => Math.max(1, q - 1))} aria-label="Diminuer la quantité"><Minus className="w-4 h-4" /></button>
+                   <strong>{productQuantity} {selectedProduct.unit}</strong>
+                   <button type="button" onClick={() => setProductQuantity((q) => Math.min(selectedProduct.stock || 99, q + 1))} aria-label="Augmenter la quantité"><Plus className="w-4 h-4" /></button>
+                 </div>
+               </div>
               <div className="flex-shrink-0 bg-white border-t border-gray-100 px-6 py-4 space-y-3 rounded-b-3xl">
-                <motion.button onClick={() => { addToCart(selectedProduct.id); showToast(`${selectedProduct.name} ajouté au panier`, 'success'); speakSilent(`${selectedProduct.name} ajouté au panier`); setSelectedProduct(null); }} className="w-full py-3.5 rounded-2xl bg-[var(--commerce-action)] text-white font-bold text-base shadow-lg flex items-center justify-center gap-2" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>
-                  <Plus className="w-5 h-5" strokeWidth={3} />Ajouter au panier
-                </motion.button>
+                 <motion.button onClick={() => { addToCart(selectedProduct.id, productQuantity); showToast(`${selectedProduct.name} ajouté au panier`, 'success'); speakSilent(`${productQuantity} ${selectedProduct.unit} de ${selectedProduct.name} ajouté au panier`); setSelectedProduct(null); setVoiceStep('recherche'); }} className="w-full py-3.5 rounded-2xl bg-[var(--commerce-action)] text-white font-bold text-base shadow-lg flex items-center justify-center gap-2" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>
+                   <Plus className="w-5 h-5" strokeWidth={3} />Ajouter {productQuantity} au panier
+                 </motion.button>
+                 <motion.button onClick={() => demarrerVoixMarche('quantite')} className="marche-virtuel-modal-voice" whileTap={{ scale: 0.97 }} aria-pressed={isListening}>
+                   {isListening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {isListening ? (liveTranscript || 'Je t’écoute...') : 'Dire la quantité'}
+                 </motion.button>
                 <motion.button onClick={() => { setProductToNegotiate(selectedProduct); setNegotiationPrice(selectedProduct.price); setNegotiationQuantity(1); setNegotiationMessage(''); setSelectedProduct(null); setShowNegotiationModal(true); speakSilent('Propose ton prix et ta quantité'); }} className="w-full py-3.5 rounded-2xl bg-white border-2 border-[var(--commerce-action)] text-[var(--commerce-action)] font-bold text-base shadow-sm flex items-center justify-center gap-2" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>
                   <MessageSquare className="w-5 h-5" />Négocier le prix
                 </motion.button>
@@ -903,7 +1014,7 @@ export function MarcheVirtuel() {
       <AnimatePresence>
         {showCart && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-end px-4 pb-4" onClick={() => setShowCart(false)}>
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
+             <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="marche-virtuel-modal bg-white rounded-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
               <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10">
                 <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2"><ShoppingCart className="w-6 h-6 text-[var(--commerce-action)]" />Panier ({cartCount})</h2>
                 <motion.button onClick={() => setShowCart(false)} className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center" whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }}><X className="w-5 h-5 text-gray-600" /></motion.button>
@@ -938,7 +1049,7 @@ export function MarcheVirtuel() {
                         <span className="text-lg font-bold text-gray-900">Total</span>
                         <span className="text-3xl font-bold text-[var(--commerce-action)]"><Montant value={cartTotal} size="2xl" color="var(--commerce-action)" masque={montantsMasques} /></span>
                       </div>
-                      <motion.button onClick={() => { speakSilent('Choisis ton mode de paiement'); setShowPaymentModal(true); }} className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--commerce-action)] to-[var(--herite-ambre-fonce)] text-white font-bold text-lg shadow-lg" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>
+                       <motion.button onClick={() => { setVoiceStep('reception'); speakSilent('Choisis comment recevoir ta commande'); setShowPaymentModal(true); }} className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--commerce-action)] to-[var(--herite-ambre-fonce)] text-white font-bold text-lg shadow-lg" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>
                         <span className="flex items-center justify-center gap-2"><Zap className="w-5 h-5" />Commander maintenant</span>
                       </motion.button>
                     </div>
@@ -954,7 +1065,7 @@ export function MarcheVirtuel() {
       <AnimatePresence>
         {showFavorites && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-end px-4 pb-4" onClick={() => setShowFavorites(false)}>
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
+             <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="marche-virtuel-modal bg-white rounded-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
               <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10">
                 <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2"><Heart className="w-6 h-6 text-[var(--commerce-action)]" />Favoris ({favoritesCount})</h2>
                 <motion.button onClick={() => setShowFavorites(false)} className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center" whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }}><X className="w-5 h-5 text-gray-600" /></motion.button>
@@ -978,7 +1089,7 @@ export function MarcheVirtuel() {
                       </div>
                       <div className="flex gap-2">
                         <motion.button onClick={() => { addToCart(product.id); showToast(`${product.name} ajouté au panier`, 'success'); }} className="flex-1 py-3 rounded-xl bg-[var(--commerce-action)] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}><ShoppingCart className="w-4 h-4" />Ajouter au panier</motion.button>
-                        <motion.button onClick={() => setSelectedProduct(product)} className="px-4 py-3 rounded-xl bg-gray-100 text-gray-700 font-bold text-sm" whileTap={{ scale: 0.95 }}>Détails</motion.button>
+                         <motion.button onClick={() => { setSelectedProduct(product); setProductQuantity(1); setVoiceStep('quantite'); }} className="px-4 py-3 rounded-xl bg-gray-100 text-gray-700 font-bold text-sm" whileTap={{ scale: 0.95 }}>Détails</motion.button>
                       </div>
                     </motion.div>
                   ))
@@ -993,7 +1104,7 @@ export function MarcheVirtuel() {
       <AnimatePresence>
         {showPaymentModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-end px-4 pb-4" onClick={() => { setShowPaymentModal(false); setPaymentMethod(null); setSelectedOperator(null); setPhoneNumber(''); setCardNumber(''); setShowMobileOperators(false); }}>
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl w-full max-w-2xl mx-auto shadow-2xl overflow-hidden">
+             <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="marche-virtuel-modal bg-white rounded-3xl w-full max-w-2xl mx-auto shadow-2xl overflow-hidden">
               <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10">
                 <h2 className="text-xl font-bold text-gray-900">Mode de paiement</h2>
                 <motion.button onClick={() => { setShowPaymentModal(false); setPaymentMethod(null); setSelectedOperator(null); setPhoneNumber(''); setCardNumber(''); setShowMobileOperators(false); }} className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center" whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }}><X className="w-5 h-5 text-gray-600" /></motion.button>
@@ -1022,8 +1133,11 @@ export function MarcheVirtuel() {
                       />
                       Livrer à une autre personne
                     </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
+                   </div>
+                   <motion.button type="button" onClick={() => demarrerVoixMarche('reception')} className="marche-virtuel-modal-voice" whileTap={{ scale: 0.97 }} aria-pressed={isListening}>
+                     {isListening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {isListening ? (liveTranscript || 'Je t’écoute...') : 'Dire : livraison ou retrait'}
+                   </motion.button>
+                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setModeReception('livraison')}
@@ -1112,7 +1226,10 @@ export function MarcheVirtuel() {
                     />
                   </div>
                 </div>
-                {ALL_PAYMENT_METHODS.map((method) => {
+                 <motion.button type="button" onClick={() => demarrerVoixMarche('paiement')} className="marche-virtuel-modal-voice" whileTap={{ scale: 0.97 }} aria-pressed={isListening}>
+                   {isListening ? <Square className="w-4 h-4" /> : <Mic className="w-4 h-4" />} {isListening ? (liveTranscript || 'Je t’écoute...') : 'Dire comment tu veux payer'}
+                 </motion.button>
+                 {ALL_PAYMENT_METHODS.map((method) => {
                   const isSelected = paymentMethod === method.id;
                   const IconComp = method.icon || Zap;
                   return (
@@ -1161,7 +1278,7 @@ export function MarcheVirtuel() {
       <AnimatePresence>
         {showPinModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-end px-4 pb-4" onClick={() => { if (commandeEnCoursRef.current) return; setShowPinModal(false); setPinCode(''); }}>
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl w-full max-w-2xl mx-auto shadow-2xl overflow-hidden">
+             <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25 }} onClick={(e) => e.stopPropagation()} className="marche-virtuel-modal bg-white rounded-3xl w-full max-w-2xl mx-auto shadow-2xl overflow-hidden">
               <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10">
                 <h2 className="text-xl font-bold text-gray-900">Confirmer la commande</h2>
                 <motion.button onClick={() => { if (commandeEnCoursRef.current) return; setShowPinModal(false); setPinCode(''); }} className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center" whileHover={{ rotate: 90, scale: 1.1 }} whileTap={{ scale: 0.9 }}><X className="w-5 h-5 text-gray-600" /></motion.button>
@@ -1169,7 +1286,8 @@ export function MarcheVirtuel() {
               <div className="p-6 space-y-4">
                 <div className="bg-orange-50 rounded-2xl p-4 mb-6"><p className="text-sm text-gray-600 mb-1">Montant de la commande</p><p className="text-3xl font-bold text-[var(--commerce-action)]">{montantPrive(cartTotal || 0, montantsMasques, 'FCFA')}</p></div>
                 <div className="bg-gray-50 rounded-2xl p-4"><p className="text-sm text-gray-600 mb-1">Entrez votre code PIN à 4 chiffres</p><input type="password" value={pinCode} onChange={(e) => setPinCode(e.target.value)} className="w-full px-4 py-3 rounded-xl bg-white border-2 border-gray-200 focus:border-[var(--commerce-action)] focus:outline-none text-base placeholder:text-gray-400 shadow-sm" maxLength={4} /></div>
-                <motion.button onClick={handlePinValidation} disabled={commandeEnCours} className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--commerce-action)] to-[var(--herite-ambre-fonce)] text-white font-bold text-lg shadow-lg" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>{commandeEnCours ? 'Envoi…' : 'Valider'}</motion.button>
+                 <div className="marche-virtuel-pin-note"><Mic className="w-4 h-4" /> La voix peut te guider, mais ton code PIN se tape uniquement.</div>
+                 <motion.button onClick={handlePinValidation} disabled={commandeEnCours} className="w-full py-4 rounded-2xl bg-gradient-to-r from-[var(--commerce-action)] to-[var(--herite-ambre-fonce)] text-white font-bold text-lg shadow-lg" whileTap={{ scale: 0.95 }} whileHover={{ scale: 1.02 }}>{commandeEnCours ? 'Envoi…' : 'Valider'}</motion.button>
               </div>
             </motion.div>
           </motion.div>
