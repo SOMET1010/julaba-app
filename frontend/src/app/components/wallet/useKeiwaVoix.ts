@@ -1,0 +1,175 @@
+/**
+ * KEIWA — voix dans le NAVIGATEUR (Web Speech API).
+ *
+ * Mêmes briques que le marché virtuel, volontairement sans backend ni
+ * service cloud :
+ *   · la reconnaissance : `SpeechRecognition` / `webkitSpeechRecognition`
+ *     du navigateur (Chrome, Edge, Safari…), en `fr-FR` — « la voix du
+ *     navigateur », disponible même hors-ligne côté application ;
+ *   · la voix de Tantie : `speechSynthesis` avec la première voix
+ *     française disponible, pour relire les confirmations du portefeuille.
+ *
+ * Le mode `demo` (aperçu visuel / captures) simule une reconnaissance :
+ * le micro s'anime, l'exemple de l'écran s'affiche puis l'action est
+ * jouée. Il n'ouvre jamais le micro — le banc de capture n'a pas de
+ * périphérique.
+ *
+ * Les erreurs sont explicites : sans API (Firefox), sans permission, ou
+ * sans parole reçue, l'écran dit quoi faire au lieu de rester silencieux.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export interface OptionsUseKeiwaVoix {
+  /** Simulation pour l'aperçu : aucun micro, aucune API. */
+  demo?: boolean;
+  /** Exemple de phrase de l'écran, joué en mode démo. */
+  exemple?: string;
+  /** Maintient l'overlay d'écoute ouvert (captures d'écran). */
+  forceEcoute?: boolean;
+  /** Transcript affiché d'emblée (captures d'écran). */
+  transcriptInitial?: string;
+  /** Action à jouer quand une phrase est comprise. */
+  onCommande: (texte: string) => void;
+}
+
+type Reconnaissance = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((evenement: any) => void) | null;
+  onerror: ((evenement: any) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  abort: () => void;
+};
+
+type ConstructeurReconnaissance = new () => Reconnaissance;
+
+function constructeurReconnaissance(): ConstructeurReconnaissance | null {
+  const fenetre = window as unknown as Record<string, unknown>;
+  return (fenetre.SpeechRecognition ?? fenetre.webkitSpeechRecognition) as ConstructeurReconnaissance | null;
+}
+
+/** Choisit une voix française si le navigateur en a une. */
+function voixFrancaise(): SpeechSynthesisVoice | null {
+  try {
+    const voix = window.speechSynthesis.getVoices();
+    return voix.find((v) => v.lang?.toLowerCase().startsWith('fr')) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function useKeiwaVoix({
+  demo = false,
+  exemple = '',
+  forceEcoute = false,
+  transcriptInitial = '',
+  onCommande,
+}: OptionsUseKeiwaVoix) {
+  const [enEcoute, setEnEcoute] = useState(forceEcoute);
+  const [transcript, setTranscript] = useState(transcriptInitial);
+  const [erreur, setErreur] = useState('');
+  const reconnaissance = useRef<Reconnaissance | null>(null);
+  const minuteur = useRef<number | null>(null);
+  const onCommandeRef = useRef(onCommande);
+  onCommandeRef.current = onCommande;
+
+  const viderMinuteur = useCallback(() => {
+    if (minuteur.current !== null) {
+      window.clearTimeout(minuteur.current);
+      minuteur.current = null;
+    }
+  }, []);
+
+  const arreter = useCallback(() => {
+    viderMinuteur();
+    try { reconnaissance.current?.abort(); } catch { /* déjà arrêtée */ }
+    reconnaissance.current = null;
+    setEnEcoute(false);
+  }, [viderMinuteur]);
+
+  const ecouter = useCallback(() => {
+    if (demo) {
+      // Simulation : l'overlay s'ouvre, l'exemple s'affiche, l'action se joue.
+      setTranscript('');
+      setErreur('');
+      setEnEcoute(true);
+      minuteur.current = window.setTimeout(() => {
+        const texte = exemple || "Combien j'ai sur mon Keiwa ?";
+        setTranscript(texte);
+        onCommandeRef.current(texte);
+        minuteur.current = window.setTimeout(() => setEnEcoute(false), 1400);
+      }, 1600);
+      return;
+    }
+    const Constructeur = constructeurReconnaissance();
+    if (!Constructeur) {
+      setErreur("La voix n'est pas disponible dans ce navigateur. Essaie Chrome ou Safari, ou touche les boutons du portefeuille.");
+      return;
+    }
+    try {
+      const instance = new Constructeur();
+      instance.lang = 'fr-FR';
+      instance.interimResults = true;
+      instance.continuous = false;
+      instance.maxAlternatives = 1;
+      instance.onstart = () => { setEnEcoute(true); setTranscript(''); setErreur(''); };
+      instance.onresult = (evenement: any) => {
+        let texte = '';
+        for (let i = evenement.resultIndex ?? 0; i < evenement.results.length; i++) {
+          texte += evenement.results[i][0].transcript;
+        }
+        const propre = texte.trim();
+        setTranscript(propre);
+        const dernier = evenement.results[evenement.results.length - 1];
+        if (dernier?.isFinal && propre) {
+          setEnEcoute(false);
+          onCommandeRef.current(propre);
+        }
+      };
+      instance.onerror = (evenement: any) => {
+        const code = String(evenement?.error ?? '');
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setErreur('Autorise le micro dans ton navigateur pour piloter ton Keiwa à la voix.');
+        } else if (code === 'no-speech') {
+          setErreur("Je n'ai rien entendu. Essaie encore, plus près du micro.");
+        } else if (code !== 'aborted') {
+          setErreur('Le micro a rencontré un problème. Réessaie.');
+        }
+        setEnEcoute(false);
+      };
+      instance.onend = () => { setEnEcoute(false); reconnaissance.current = null; };
+      reconnaissance.current = instance;
+      instance.start();
+    } catch {
+      setErreur('Impossible de démarrer le micro. Réessaie.');
+      setEnEcoute(false);
+    }
+  }, [demo, exemple]);
+
+  /** Voix de Tantie : lecture courte en français, silencieuse si aucune voix. */
+  const parler = useCallback((texte: string) => {
+    const propre = texte.trim();
+    if (!propre || !('speechSynthesis' in window)) return;
+    try {
+      const synthese = window.speechSynthesis;
+      synthese.cancel();
+      const proposition = new SpeechSynthesisUtterance(propre);
+      proposition.lang = 'fr-FR';
+      proposition.rate = 1.02;
+      proposition.pitch = 1.04;
+      const voix = voixFrancaise();
+      if (voix) proposition.voice = voix;
+      synthese.speak(proposition);
+    } catch {
+      /* voix indisponible : silence, jamais un plantage */
+    }
+  }, []);
+
+  useEffect(() => () => { arreter(); }, [arreter]);
+
+  return { enEcoute, transcript, erreur, ecouter, arreter, parler, setTranscript, setErreur };
+}

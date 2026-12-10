@@ -1,0 +1,3 @@
+/* Aperçu isolé : le portefeuille occupe l'écran, centré comme sur un téléphone. */
+html, body, #root { min-height: 100%; margin: 0; }
+body { background: #ede4d6; }

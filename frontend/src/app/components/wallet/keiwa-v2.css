@@ -1,0 +1,674 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   KEIWA — portefeuille V2 (proposition « un portefeuille qui rassure »).
+   Palette, typographie (Inter) et composants repris de la maquette :
+   encre #332533, papier #f6f0e4, orange #b74725, vert #00563b.
+   L'orange porte les actions KEIWA, le vert confirme.
+   Styles préfixés .kw2 : aucun effet sur le reste de l'application.
+   ───────────────────────────────────────────────────────────────────────── */
+
+.kw2 {
+  --ink: #332533;
+  --muted: #655866;
+  --faint: #8a7c8b;
+  --paper: #f6f0e4;
+  --surface: #fffdf8;
+  --line: #e5d9c8;
+  --orange: #b74725;
+  --orange-dark: #7d2f1b;
+  --orange-soft: #fff0e5;
+  --green: #00563b;
+  --green-soft: #e3f2e9;
+  --red: #b64242;
+  --shadow: 0 22px 56px rgba(36, 30, 37, .2);
+
+  width: 100%;
+  max-width: 430px;
+  margin-inline: auto;
+  min-height: calc(100dvh - 88px);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.kw2--demo { min-height: 100dvh; }
+
+.kw2 *,
+.kw2 *::before,
+.kw2 *::after { box-sizing: border-box; }
+
+.kw2 :where(button) { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; padding: 0; text-align: inherit; }
+.kw2 :where(input) { font: inherit; color: inherit; }
+.kw2 :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.kw2 svg { display: block; }
+
+.kw2-corps { flex: 1; display: flex; flex-direction: column; }
+
+/* ── Écran ─────────────────────────────────────────────────────────────── */
+
+.kw2-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  animation: kw2-entrer .22s ease-out;
+}
+
+.kw2-screen--centre { justify-content: center; text-align: center; }
+
+@keyframes kw2-entrer {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Barre haute ───────────────────────────────────────────────────────── */
+
+.kw2-topbar { display: flex; align-items: center; justify-content: space-between; }
+
+.kw2-retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.kw2-retour svg { width: 16px; height: 16px; }
+
+.kw2-tante {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--orange);
+  flex: 0 0 auto;
+}
+
+.kw2-tante img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.kw2-etiquette {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: rgba(255, 253, 248, .72);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ── Titres ────────────────────────────────────────────────────────────── */
+
+.kw2-titre { font-size: 24px; line-height: 1.05; font-weight: 900; letter-spacing: -.04em; }
+.kw2-titre--centre { text-align: center; }
+
+.kw2-sub { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.kw2-sub--centre { text-align: center; }
+
+/* ── Carte solde (le portefeuille) ─────────────────────────────────────── */
+
+.kw2-portefeuille {
+  padding: 19px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, var(--orange-dark), var(--orange));
+  color: #fff;
+  box-shadow: 0 15px 26px rgba(183, 71, 37, .19);
+}
+
+.kw2-portefeuille small { display: block; opacity: .7; font-size: 11px; font-weight: 700; }
+.kw2-portefeuille strong { display: block; margin: 8px 0 5px; font-size: 32px; letter-spacing: -.05em; }
+.kw2-portefeuille > span { font-size: 10px; color: #f8ede4; }
+
+.kw2-portefeuille--centre { text-align: center; padding: 15px; }
+.kw2-portefeuille--centre strong { margin: 6px 0 4px; font-size: 28px; }
+
+.kw2-secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .1);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.kw2-secure svg { width: 12px; height: 12px; }
+
+/* ── Grille d'actions ──────────────────────────────────────────────────── */
+
+.kw2-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.kw2-actions--trois { grid-template-columns: repeat(3, 1fr); }
+
+.kw2-action {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 10px 4px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--orange-dark);
+}
+
+.kw2-action svg { width: 20px; height: 20px; }
+.kw2-action span { font-size: 10px; font-weight: 800; }
+.kw2-action:active { transform: scale(.97); }
+
+.kw2-action--actif {
+  border: 2px solid var(--orange);
+  background: var(--orange-soft);
+}
+
+/* ── Liens services discrets (banque, carte, QR, scanner) ──────────────── */
+
+.kw2-services { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.kw2-services button {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: rgba(255, 253, 248, .6);
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.kw2-services button:active { color: var(--orange); }
+
+/* ── Titre de section ──────────────────────────────────────────────────── */
+
+.kw2-section { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.kw2-section b { font-size: 13px; }
+.kw2-section button { color: var(--orange); font-size: 11px; font-weight: 800; }
+
+/* ── Lignes de mouvement ───────────────────────────────────────────────── */
+
+.kw2-mouvement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+}
+
+.kw2-mouvement:last-child { border-bottom: 0; }
+
+.kw2-mouvement > div { flex: 1; min-width: 0; }
+.kw2-mouvement b { display: block; font-size: 11px; }
+.kw2-mouvement > div > span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+
+.kw2-mouvement--lien:active { opacity: .7; }
+
+.kw2-icn {
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--orange-soft);
+  color: var(--orange-dark);
+  flex: 0 0 auto;
+}
+
+.kw2-icn svg { width: 16px; height: 16px; }
+
+.kw2-montant { font-size: 11px; font-weight: 900; white-space: nowrap; }
+.kw2-montant--entree { color: var(--green); }
+.kw2-montant--sortie { color: var(--red); }
+.kw2-montant--attente { color: var(--muted); }
+.kw2-montant--chevron { color: var(--faint); }
+
+.kw2-mouvement--attente { animation: kw2-pulse 1.6s ease-in-out infinite; }
+
+@keyframes kw2-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+
+/* ── Barre de navigation basse ──────────────────────────────────────────── */
+
+.kw2-bas {
+  display: flex;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.kw2-nav {
+  flex: 1;
+  text-align: center;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.kw2-nav i {
+  display: block;
+  font-style: normal;
+  margin-bottom: 3px;
+  place-items: center;
+}
+
+.kw2-nav svg { width: 17px; height: 17px; margin-inline: auto; }
+.kw2-nav--actif { color: var(--orange); }
+
+/* ── Notes (encarts d'information honnêtes) ────────────────────────────── */
+
+.kw2-note {
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: #fff4e7;
+  border: 1px solid #f0dcc5;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.kw2-note b, .kw2-note strong { color: var(--ink); }
+
+.kw2-note--gauche { text-align: left; }
+
+.kw2-note--attente { background: var(--orange-soft); border-color: #ecd9c8; }
+
+/* ── Champs (lignes de formulaire) ─────────────────────────────────────── */
+
+.kw2-champ {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.kw2-champ svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+.kw2-champ strong { margin-left: auto; color: var(--ink); font-size: 12px; }
+
+.kw2-champ input {
+  margin-left: auto;
+  width: 40%;
+  border: 0;
+  background: none;
+  text-align: right;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+.kw2-champ input:focus { outline: none; }
+.kw2-champ:focus-within { border-color: var(--orange); }
+
+/* ── Fournisseurs mobile money ─────────────────────────────────────────── */
+
+.kw2-fournisseurs { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.kw2-fournisseur {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.kw2-fournisseur--actif {
+  border: 2px solid var(--orange);
+  background: var(--orange-soft);
+  color: var(--orange-dark);
+}
+
+/* ── Boutons ────────────────────────────────────────────────────────────── */
+
+.kw2-bouton {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 14px;
+  font-weight: 900;
+  font-size: 12px;
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(183, 71, 37, .18);
+}
+
+.kw2-bouton:active { transform: scale(.985); }
+.kw2-bouton:disabled { opacity: .6; }
+
+.kw2-bouton--secondaire {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--orange-dark);
+  box-shadow: none;
+}
+
+.kw2-pile { display: grid; gap: 8px; margin-top: auto; }
+.kw2-pile--serree { margin-top: 8px; }
+.kw2-pile--espace { margin-top: 20px; }
+
+/* ── Choix (radios) ────────────────────────────────────────────────────── */
+
+.kw2-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  font-size: 11px;
+  text-align: left;
+}
+
+.kw2-radio--actif {
+  border: 2px solid var(--orange);
+  background: var(--orange-soft);
+}
+
+.kw2-radio i {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--orange);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.kw2-radio--actif i { box-shadow: inset 0 0 0 3px var(--orange); background: #fff; }
+
+.kw2-radio b { display: block; }
+.kw2-radio span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+
+/* ── PIN ────────────────────────────────────────────────────────────────── */
+
+.kw2-pin-titre { text-align: center; font-size: 14px; font-weight: 900; }
+
+.kw2-pin { display: flex; justify-content: center; gap: 12px; padding: 12px; }
+
+.kw2-pin i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--orange);
+}
+
+.kw2-pin i.on { background: var(--orange); }
+
+.kw2-erreur-pin {
+  margin: 0;
+  text-align: center;
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kw2-clavier {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: auto;
+}
+
+.kw2-clavier button {
+  height: 39px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.kw2-clavier button:active { background: var(--orange-soft); }
+.kw2-clavier button svg { width: 17px; height: 17px; }
+
+/* ── Graphique du mois ─────────────────────────────────────────────────── */
+
+.kw2-graphique {
+  height: 75px;
+  display: flex;
+  align-items: end;
+  gap: 7px;
+  padding: 9px 5px;
+  border-bottom: 1px solid var(--line);
+}
+
+.kw2-graphique i {
+  flex: 1;
+  border-radius: 5px 5px 0 0;
+  background: var(--orange);
+  min-height: 4px;
+}
+
+/* ── Progression d'objectif ─────────────────────────────────────────────── */
+
+.kw2-progres {
+  height: 9px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.kw2-progres i {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+  border-radius: inherit;
+  transition: width .4s ease-out;
+}
+
+/* ── Carte virtuelle ───────────────────────────────────────────────────── */
+
+.kw2-carte {
+  height: 155px;
+  border-radius: 22px;
+  padding: 18px;
+  background: linear-gradient(135deg, #302331, #5c3526);
+  color: #fff;
+  box-shadow: 0 15px 25px rgba(61, 41, 29, .21);
+}
+
+.kw2-carte small {
+  opacity: .7;
+  font-weight: 800;
+  letter-spacing: .12em;
+  font-size: 12px;
+  color: #f4a35c;
+}
+
+.kw2-carte strong {
+  display: block;
+  margin-top: 35px;
+  letter-spacing: .18em;
+  font-size: 17px;
+}
+
+.kw2-carte > span { display: block; margin-top: 15px; font-size: 10px; opacity: .8; }
+.kw2-carte > span i { float: right; font-style: normal; letter-spacing: .08em; }
+
+.kw2-carte--verrouillee { filter: saturate(.45); }
+
+/* ── QR ────────────────────────────────────────────────────────────────── */
+
+.kw2-cadre-qr {
+  width: 210px;
+  height: 210px;
+  margin: 8px auto 2px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 25px rgba(48, 35, 49, .12);
+  display: grid;
+  place-items: center;
+}
+
+.kw2-cadre-qr canvas { display: block; }
+
+.kw2-nom { font-size: 14px; }
+.kw2-tel { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+
+/* ── Scanner ───────────────────────────────────────────────────────────── */
+
+.kw2-scanner {
+  height: 260px;
+  border-radius: 24px;
+  background: #302331;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.kw2-scanner-cadre {
+  width: 184px;
+  height: 184px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(48, 35, 49, .5);
+}
+
+.kw2-scanner-ligne {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  height: 3px;
+  background: #f4a35c;
+  box-shadow: 0 0 14px #f4a35c;
+  animation: kw2-scan 2.4s ease-in-out infinite;
+}
+
+@keyframes kw2-scan {
+  0%, 100% { top: 22%; }
+  50% { top: 72%; }
+}
+
+.kw2-scanner > span {
+  position: absolute;
+  bottom: 15px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.kw2-scanner--lampe .kw2-scanner-cadre { border-color: #f4d6a8; box-shadow: 0 0 0 999px rgba(48, 35, 49, .32), 0 0 24px #f4a35c88; }
+
+/* ── Grande icône centrée ──────────────────────────────────────────────── */
+
+.kw2-grand-icn {
+  width: 64px;
+  height: 64px;
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+
+.kw2-grand-icn svg { width: 34px; height: 34px; }
+
+.kw2-grand-icn--vert { background: var(--green-soft); color: var(--green); }
+
+/* ── Écoute de Tantie (overlay) ────────────────────────────────────────── */
+
+.kw2-voile {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(36, 30, 37, .45);
+  display: flex;
+  align-items: flex-end;
+}
+
+.kw2-voix {
+  width: 100%;
+  padding: 18px 16px 20px;
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -12px 30px rgba(36, 30, 37, .25);
+  display: grid;
+  gap: 9px;
+  text-align: center;
+}
+
+.kw2-voix-micro {
+  width: 52px;
+  height: 52px;
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  animation: kw2-pulse 1.4s ease-in-out infinite;
+}
+
+.kw2-voix-micro svg { width: 24px; height: 24px; }
+
+.kw2-voix b { font-size: 13px; }
+
+.kw2-voix-transcript { color: var(--ink); font-size: 12px; font-weight: 700; min-height: 16px; }
+
+.kw2-voix-exemple { color: var(--faint); font-size: 11px; }
+
+.kw2-voix-erreur { color: var(--red); font-size: 11px; font-weight: 700; }
+
+/* ── Bulle « Tu as dit » ───────────────────────────────────────────────── */
+
+.kw2-bulle {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 30;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #f6f0e4;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 10px 22px rgba(36, 30, 37, .3);
+}
+
+/* ── Toast ─────────────────────────────────────────────────────────────── */
+
+.kw2-toast {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 50;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #f6f0e4;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 10px 22px rgba(36, 30, 37, .3);
+}
+
+.kw2-toast--info { background: var(--orange-dark); }
+
+/* ── Mouvement réduit ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .kw2-screen, .kw2-scanner-ligne, .kw2-mouvement--attente, .kw2-voix-micro { animation: none; }
+}

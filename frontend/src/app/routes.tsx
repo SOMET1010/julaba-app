@@ -64,6 +64,7 @@ function ExigerRoleBO({ children }: { children: React.ReactNode }) {
 const isDev = import.meta.env.DEV;
 const diagnosticRoutes = isDev ? [
   { path: "/apercu-marche", element: L(() => import("./components/marchand/MarcheVirtuelV2").then(m => ({ default: m.ApercuMarche }))), errorElement: <ErrorFallback /> },
+  { path: "/apercu-keiwa", element: L(() => import("./components/wallet/KeiwaV2").then(m => ({ default: m.ApercuKeiwa }))), errorElement: <ErrorFallback /> },
   { path: "/database", element: L(() => import("./pages/DatabaseViewer")), errorElement: <ErrorFallback /> },
   { path: "/create-super-admin", element: L(() => import("./pages/CreateSuperAdmin")), errorElement: <ErrorFallback /> },
   { path: "/setup-marchand", element: L(() => import("./pages/SetupMarchand")), errorElement: <ErrorFallback /> },
@@ -133,7 +134,7 @@ export const router = createBrowserRouter([
         { path: "protection-sociale", element: L(() => import("./components/marchand/ProtectionSociale").then(m => ({ default: m.ProtectionSociale }))), errorElement: <ErrorFallback /> },
         { path: "fidelite", element: L(() => import("./components/marchand/Fidelite").then(m => ({ default: m.Fidelite }))), errorElement: <ErrorFallback /> },
         { path: "academy", element: L(() => import("./components/academy/UniversalAcademy").then(m => ({ default: m.UniversalAcademy }))), errorElement: <ErrorFallback /> },
-        { path: "keiwa", element: L(() => import("./components/wallet/WalletPage").then(m => ({ default: m.WalletPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa", element: L(() => import("./components/wallet/KeiwaV2").then(m => ({ default: m.KeiwaV2 }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/transfert", element: L(() => import("./components/wallet/TransfertPage").then(m => ({ default: m.TransfertPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/paiements", element: L(() => import("./components/wallet/PaiementsPage").then(m => ({ default: m.PaiementsPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/banque", element: L(() => import("./components/wallet/BanquePage").then(m => ({ default: m.BanquePage }))), errorElement: <ErrorFallback /> },
@@ -152,7 +153,7 @@ export const router = createBrowserRouter([
         { path: "stocks", element: L(() => import("./components/producteur/StocksWrapper").then(m => ({ default: m.StocksWrapper }))), errorElement: <ErrorFallback /> },
         { path: "publier-recolte", element: L(() => import("./components/producteur/PublierRecolte").then(m => ({ default: m.PublierRecolte }))), errorElement: <ErrorFallback /> },
         { path: "academy", element: L(() => import("./components/academy/UniversalAcademy").then(m => ({ default: m.UniversalAcademy }))), errorElement: <ErrorFallback /> },
-        { path: "keiwa", element: L(() => import("./components/wallet/WalletPage").then(m => ({ default: m.WalletPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa", element: L(() => import("./components/wallet/KeiwaV2").then(m => ({ default: m.KeiwaV2 }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/transfert", element: L(() => import("./components/wallet/TransfertPage").then(m => ({ default: m.TransfertPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/paiements", element: L(() => import("./components/wallet/PaiementsPage").then(m => ({ default: m.PaiementsPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/banque", element: L(() => import("./components/wallet/BanquePage").then(m => ({ default: m.BanquePage }))), errorElement: <ErrorFallback /> },
@@ -178,7 +179,7 @@ export const router = createBrowserRouter([
         { path: "marche", element: L(() => import("./components/cooperative/MarcheHub").then(m => ({ default: m.MarcheHub }))), errorElement: <ErrorFallback /> },
         { path: "commandes", element: L(() => import("./components/cooperative/Commandes").then(m => ({ default: m.Commandes }))), errorElement: <ErrorFallback /> },
         { path: "academy", element: L(() => import("./components/academy/UniversalAcademy").then(m => ({ default: m.UniversalAcademy }))), errorElement: <ErrorFallback /> },
-        { path: "keiwa", element: L(() => import("./components/wallet/WalletPage").then(m => ({ default: m.WalletPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa", element: L(() => import("./components/wallet/KeiwaV2").then(m => ({ default: m.KeiwaV2 }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/transfert", element: L(() => import("./components/wallet/TransfertPage").then(m => ({ default: m.TransfertPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/paiements", element: L(() => import("./components/wallet/PaiementsPage").then(m => ({ default: m.PaiementsPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/banque", element: L(() => import("./components/wallet/BanquePage").then(m => ({ default: m.BanquePage }))), errorElement: <ErrorFallback /> },
@@ -202,7 +203,7 @@ export const router = createBrowserRouter([
         { path: "dashboard-analytics", element: L(() => import("./components/institution/DashboardAnalytics").then(m => ({ default: m.DashboardAnalytics }))), errorElement: <ErrorFallback /> },
         { path: "audit-trail", element: L(() => import("./components/institution/AuditTrail").then(m => ({ default: m.AuditTrail }))), errorElement: <ErrorFallback /> },
         { path: "academy", element: L(() => import("./components/academy/UniversalAcademy").then(m => ({ default: m.UniversalAcademy }))), errorElement: <ErrorFallback /> },
-        { path: "keiwa", element: L(() => import("./components/wallet/WalletPage").then(m => ({ default: m.WalletPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa", element: L(() => import("./components/wallet/KeiwaV2").then(m => ({ default: m.KeiwaV2 }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/transfert", element: L(() => import("./components/wallet/TransfertPage").then(m => ({ default: m.TransfertPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/paiements", element: L(() => import("./components/wallet/PaiementsPage").then(m => ({ default: m.PaiementsPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/banque", element: L(() => import("./components/wallet/BanquePage").then(m => ({ default: m.BanquePage }))), errorElement: <ErrorFallback /> },
@@ -242,7 +243,7 @@ export const router = createBrowserRouter([
         // L'identificateur possède un wallet personnel séparé de son rôle
         // d'enrôlement : il peut le consulter et le recharger pour ses propres
         // cotisations, sans accès aux opérations DGE de validation.
-        { path: "keiwa", element: L(() => import("./components/wallet/WalletPage").then(m => ({ default: m.WalletPage }))), errorElement: <ErrorFallback /> },
+        { path: "keiwa", element: L(() => import("./components/wallet/KeiwaV2").then(m => ({ default: m.KeiwaV2 }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/transfert", element: L(() => import("./components/wallet/TransfertPage").then(m => ({ default: m.TransfertPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/paiements", element: L(() => import("./components/wallet/PaiementsPage").then(m => ({ default: m.PaiementsPage }))), errorElement: <ErrorFallback /> },
         { path: "keiwa/banque", element: L(() => import("./components/wallet/BanquePage").then(m => ({ default: m.BanquePage }))), errorElement: <ErrorFallback /> },
