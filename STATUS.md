@@ -3,6 +3,58 @@
 **Source de vérité de la passation.** Mise à jour à chaque étape franchie et
 avant toute fin de session.
 
+## 10/12 — audit complet (lecture seule) + diagnostic du défaut stock
+
+**Livrable** : `AUDIT-COMPLET-2026-12-10.md` — audit de tout le dépôt (front,
+back, base, 3 rôles, voix, argent, stock, sécurité, tests, docs), anomalies
+classées P0/P1/P2 avec preuve `fichier:ligne`. **Aucun code corrigé**, aucune
+PR, aucun déploiement. Le défaut signalé (« 3 alertes stock, pas d'état dans
+la carte ») est traité en section 1.
+
+| DoD | Statut | Preuve |
+|---|---|---|
+| Audit de tout le dépôt (3 rôles) | ✅ | rapport §0-§7, 3 enquêtes parallèles |
+| Anomalies classées P0/P1/P2 | ✅ | rapport §2-§4 |
+| Chaque anomalie avec preuve `fichier:ligne` | ✅ | rapport §2-§4 |
+| Défaut stock expliqué et reproduit | ✅ | §1 : `/stocks` sans `actif` vs `/caisse/produits` `actif=true` ; scénario 3 produits supprimés → 3 alertes / 0 carte |
+| Aucune correction de code | ✅ | seuls `AUDIT-COMPLET-2026-12-10.md` + `STATUS.md` écrits |
+| Contrôles objectifs consignés | ✅ | §5 : `check` 6/0 ; `verify` 145/173 (28 rouges) ; `garde-argent` 3 refus |
+| Document de passation à jour | ✅ | ce STATUS.md |
+
+**Verdict `verify`** : 145 verts / **28 rouges** sur 173, dont **27 non
+déclarés** dans `verify-tout.mjs` (qui n'en connaît qu'un ; `CLAUDE.md` en
+annonce 3). Rouges d'argent/voix : `i18n-empreintes-argent` (« un comportement
+a changé »), `vente-sans-prix`, `prix-unitaire`, `prix-ambigu`,
+`vendre-unifie-unite`, `voix-trace-source`, etc.
+
+**P0 retenus** : (1) solde wallet → `NaN` sur montant non numérique
+(`wallets.controller.ts:56,117` + `wallets.service.ts:197,220`, prouvé par
+calcul) ; (2) vente vocale d'un produit inconnu/créé à la voix bloquée
+(`stock: 0` + garde serveur `qte > stock`) ; (3) VOICE-01 cassé
+(`useVoiceCore.ts` figé modifié par `b4e6db0a`, empreintes argent changées) ;
+(4) `verify` non fiable (27 rouges non déclarés) ; (5) défaut stock signalé.
+
+**Agents mobilisés** : 3 sous-agents d'audit (sécurité/argent, back/API/base,
+front/voix/accessibilité). Chaque claim sensible a été revérifié avant
+consolidation (`backend/.env` **non** suivi par git ; `produits` **a** une
+entité ; BPay re-vérifie le statut avant crédit).
+
+**État du dépôt** : branche `dev`, `HEAD = 7bb11e22`. Non commités :
+`frontend/.env.development` (3002→3001) et `frontend/src/app/components/marchand/GestionStock.tsx`
+(correctif surstock, à conserver). **`git push origin dev` échoue** :
+identifiants Azure absents en session — push à faire par le propriétaire.
+
+**À DÉFINIR (propriétaire)** :
+- Faut-il corriger les P0 maintenant, et dans quel ordre ?
+- Base `verify` : quels rouges sont « connus » ? (27 non déclarés aujourd'hui.)
+- VOICE-01 : revenir sur les 3 diffs ou régénérer les empreintes ?
+- Seuil de stock unique : 5 ou 10 ?
+- Compteur « Mes produits » : états de carte seulement, ou toute la liste
+  d'alertes (péremption/valeur incluses) ?
+
+**Prochaine étape** : arbitrage du propriétaire sur les P0, puis correction
+lot par lot avec reproduction préalable. Ne rien corriger sans cet arbitrage.
+
 ## 09/12 — ouverture de caisse avec Tantie (propositions 2 et 3)
 
 **Livrable** : l'ouverture de caisse reprend la maquette validée — Tantie
