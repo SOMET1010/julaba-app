@@ -63,6 +63,7 @@ function ExigerRoleBO({ children }: { children: React.ReactNode }) {
 
 const isDev = import.meta.env.DEV;
 const diagnosticRoutes = isDev ? [
+  { path: "/apercu-marche", element: L(() => import("./components/marchand/MarcheVirtuelV2").then(m => ({ default: m.ApercuMarche }))), errorElement: <ErrorFallback /> },
   { path: "/database", element: L(() => import("./pages/DatabaseViewer")), errorElement: <ErrorFallback /> },
   { path: "/create-super-admin", element: L(() => import("./pages/CreateSuperAdmin")), errorElement: <ErrorFallback /> },
   { path: "/setup-marchand", element: L(() => import("./pages/SetupMarchand")), errorElement: <ErrorFallback /> },
@@ -114,7 +115,7 @@ export const router = createBrowserRouter([
         { path: "cahier", element: L(() => import("./components/marchand/MarchandDepenses").then(m => ({ default: m.MarchandDepenses }))), errorElement: <ErrorFallback /> },
         { path: "depense", element: L(() => import("./components/marchand/DepenseForm").then(m => ({ default: m.DepenseForm }))), errorElement: <ErrorFallback /> },
         { path: "stock", element: L(() => import("./components/marchand/GestionStock").then(m => ({ default: m.GestionStock }))), errorElement: <ErrorFallback /> },
-        { path: "marche", element: L(() => import("./components/marchand/MarcheVirtuel").then(m => ({ default: m.MarcheVirtuel }))), errorElement: <ErrorFallback /> },
+        { path: "marche", element: L(() => import("./components/marchand/MarcheVirtuelV2").then(m => ({ default: m.MarcheVirtuelV2 }))), errorElement: <ErrorFallback /> },
         { path: "besoins", element: L(() => import("./components/marchand/ApprovisionnementB2B").then(m => ({ default: m.ApprovisionnementB2B }))), errorElement: <ErrorFallback /> },
         { path: "besoins-grossiste", element: L(() => import("./components/marchand/BesoinsGrossiste").then(m => ({ default: m.BesoinsGrossiste }))), errorElement: <ErrorFallback /> },
         { path: "recoltes-prevues", element: L(() => import("./components/marchand/RecoltesPrevues").then(m => ({ default: m.RecoltesPrevues }))), errorElement: <ErrorFallback /> },
