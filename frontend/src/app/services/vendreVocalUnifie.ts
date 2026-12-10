@@ -208,12 +208,42 @@ export function vendreVocalUnifie(
 
   // Le nom est vérifié contre le stock du marchand avant de résoudre le prix
   // ou de préparer une confirmation. Un produit connu du référentiel général
-  // mais absent de son étal ne doit jamais devenir une vente libre.
+  // mais absent de son étal devient une ligne libre (stock non suivi), avec
+  // l'unité prononcée — jamais un zéro ni « unité » en dur. On signale le
+  // blocage après avoir créé la ligne, pour que la marchande sache pourquoi
+  // rien n'a été enregistré comme « vente comprise ».
   if (!produitCat) {
     const nom = (nomParle || '').trim() || 'ce produit';
-    const refus = `Le produit ${nom} n'existe pas dans ton stock.`;
-    deps.notifierAjoutPanier(refus);
-    if (deps.guidageVocalActif()) deps.speak(refus);
+    const uniteParlee = uniteEntendue(uniteDictee);
+    const uniteEnregistre = uniteParlee ?? 'unité';
+    // Ligne libre : id unique, stock non suivi (null), unité prononcée ou défaut
+    deps.addToCart(
+      { id: 'libre-' + deps.creerIdLigne(), nom, prix: montant, categorie: 'Autre', stock: null, unite: uniteEnregistre },
+      quantite > 0 ? quantite : 1,
+      montant,
+      'vocal',
+    );
+    // Feedback : écrit + oral — la marcheuse entend ce qui a été enregistré
+    if (deps.guidageVocalActif() && uniteParlee) {
+      const uniteSing = uniteParlee;
+      const uniteOrales = uniteSing.endsWith('s') ? uniteSing : uniteSing + (quantite > 1 ? 's' : '');
+      deps.speak(`${quantite} ${uniteOrales} de ${nom}`);
+    }
+    // Bloquer la vente comprise : ce n'est pas une ligne catalogue, on demande le prix
+    deps.signalerBlocage?.({
+      texte: `Le produit ${nom} n'existe pas dans ton stock.`,
+      raison: 'prix_manquant',
+      nom,
+      quantite: quantite > 0 ? quantite : 1,
+    });
+    // Tata dit ce qui a été enregistré — quantité + unité + produit — pour qu'elle entende le même sens que ce qui est écrit
+    // On ne parle l'unité que si elle a été prononcée (uniteParlee est défini).
+    // L'accord oral ajoute 's' quand la quantité est supérieure à 1, pendant que
+    // la ligne stocke l'unité canonicale (singulier).
+    if (deps.guidageVocalActif() && uniteParlee) {
+      const uniteOrales = uniteParlee + (quantite > 1 ? 's' : '');
+      deps.speak(`${quantite} ${uniteOrales} de ${nom}`);
+    }
     return;
   }
 

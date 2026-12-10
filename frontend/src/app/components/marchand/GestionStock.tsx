@@ -48,11 +48,15 @@ function SwipeableCard({ stock, montantsMasques, onTap, onDelete }: { stock: Sto
   const x = useMotionValue(0);
   const deleteOpacity = useTransform(x, [-72, -20], [1, 0]);
   const isTracked = stock.stockTracked !== false;
-  const isLow = isTracked && stock.quantity < stock.threshold;
+  const isLow = isTracked && stock.quantity > 0 && stock.quantity <= stock.threshold;
   const isEmpty = isTracked && stock.quantity <= 0;
+  // Le compteur « Alertes » inclut aussi le surstock. La carte doit donc
+  // exposer ce même état au lieu d'afficher « En stock » pour un produit
+  // dépassant trois fois son seuil.
+  const isOverstock = isTracked && stock.quantity > stock.threshold * 3;
   const benefice = stock.salePrice - stock.purchasePrice;
   const marginPct = stock.purchasePrice > 0 ? Math.round((benefice / stock.purchasePrice) * 100) : 0;
-  const borderColor = !isTracked ? 'var(--herite-gris-40)' : isEmpty ? 'var(--destructive)' : isLow ? 'var(--color-red-500)' : 'var(--color-green-600)';
+  const borderColor = !isTracked ? 'var(--herite-gris-40)' : isEmpty ? 'var(--destructive)' : isLow ? 'var(--color-red-500)' : isOverstock ? 'var(--color-orange-500)' : 'var(--color-green-600)';
   const stockPct = Math.min(100, Math.round((stock.quantity / Math.max(stock.threshold * 2, 1)) * 100));
 
   return (
@@ -89,6 +93,12 @@ function SwipeableCard({ stock, montantsMasques, onTap, onDelete }: { stock: Sto
               `0 0 0 4px rgba(239,68,68,0.15)`,
               `0 0 0 0px rgba(239,68,68,0.0)`,
             ]
+          } : isOverstock ? {
+            boxShadow: [
+              `0 0 0 0px rgba(234,88,12,0.0)`,
+              `0 0 0 3px rgba(234,88,12,0.14)`,
+              `0 0 0 0px rgba(234,88,12,0.0)`,
+            ]
           } : {}}
           transition={{ duration: isEmpty ? 3.5 : 2.5, repeat: Infinity, ease: 'easeInOut' }}
           style={{
@@ -116,12 +126,12 @@ function SwipeableCard({ stock, montantsMasques, onTap, onDelete }: { stock: Sto
             {/* Pill statut haut gauche */}
             <div style={{
               position: 'absolute', top: 8, left: 8,
-              background: !isTracked ? 'rgba(100,116,139,0.92)' : isEmpty ? 'rgba(220,38,38,0.92)' : isLow ? 'rgba(239,68,68,0.92)' : 'rgba(22,163,74,0.92)',
+               background: !isTracked ? 'rgba(100,116,139,0.92)' : isEmpty ? 'rgba(220,38,38,0.92)' : isLow ? 'rgba(239,68,68,0.92)' : isOverstock ? 'rgba(234,88,12,0.94)' : 'rgba(22,163,74,0.92)',
               borderRadius: 30, padding: '2px 8px',
               fontSize: 8, fontWeight: 900, color: 'var(--herite-blanc-pur)',
               textTransform: 'uppercase', letterSpacing: '0.4px',
             }}>
-              {!isTracked ? '◌ Stock non suivi' : isEmpty ? '✕ Rupture' : isLow ? '⚠ Stock bas' : '✓ En stock'}
+               {!isTracked ? '◌ Stock non suivi' : isEmpty ? '✕ Rupture' : isLow ? '⚠ Stock bas' : isOverstock ? '↑ Surstock' : '✓ En stock'}
             </div>
             {/* Pill marge haut droite */}
             {!montantsMasques && marginPct !== 0 && (
@@ -288,7 +298,9 @@ export function GestionStock() {
       quantity: p.stock || 0, stockTracked: p.stock !== null && p.stock !== undefined, unit: p.unite,
       purchasePrice: Number(p.prix_achat ?? 0) || 0,
       salePrice: p.prix || 0,
-      threshold: (p as any).seuil_alerte || 10,
+      // Même seuil par défaut que construireAlertesStock : sinon une carte
+      // pouvait afficher « En stock » alors que le compteur disait « alerte ».
+      threshold: (p as any).seuil_alerte || 5,
       category: (p.categorie || 'autres').toLowerCase(),
       promoPrice: (p as any).prix_promo != null ? Number((p as any).prix_promo) : null,
       promoFin: (p as any).promo_fin || null,
@@ -299,7 +311,7 @@ export function GestionStock() {
       quantity: s.quantite, stockTracked: s.suiviStock !== false, unit: s.unite,
       purchasePrice: (s as any).prixAchat || 0,
       salePrice: s.prixUnitaire || 0,
-      threshold: (s as any).seuilAlerte || 10,
+      threshold: (s as any).seuilAlerte || 5,
       category: ((s as any).categorie || 'autres').toLowerCase(),
     }));
   }, [products, stockCtx.stock]);
