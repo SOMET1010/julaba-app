@@ -10,8 +10,10 @@
 // à son propre réseau de reconnaissance, il le dit : cf. l'erreur 'reseau'
 // ci-dessous, jamais masquée derrière « vérifie le réseau ».
 //
-// Les plateformes Capacitor (android/ios) sont EXCLUES ici : sur l'APK, le
-// chemin reste sherpa natif, même si le WebView exposait un SpeechRecognition.
+// Une WebView Capacitor qui expose SpeechRecognition peut utiliser ce moteur
+// exactement comme Chrome. Sherpa reste le repli uniquement quand l'API Web
+// n'existe pas, ce qui permet au même parcours de fonctionner sur toutes les
+// surfaces vocales (dépense, stock, vente, assistant).
 //
 // Contrat d'arrêt (les deux fins, jamais mélangées) :
 //   - conclure()  → la dictée est terminée : le texte accumulé est livré UNE
@@ -49,11 +51,7 @@ function lecteurWeb(): RecoCtor | null {
   const w = window as unknown as {
     SpeechRecognition?: RecoCtor;
     webkitSpeechRecognition?: RecoCtor;
-    Capacitor?: { getPlatform?: () => string };
   };
-  // APK : sherpa natif, jamais le navigateur (même si le WebView l'exposait).
-  const plateforme = w.Capacitor?.getPlatform?.();
-  if (plateforme === 'android' || plateforme === 'ios') return null;
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 

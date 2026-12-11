@@ -35,8 +35,8 @@ import { useNavigate } from 'react-router';
 import {
   ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronLeft, ChevronRight,
   Clock3, CreditCard, Delete, Eye, Filter, Flashlight, HelpCircle, Image as ImageGalerie,
-  EyeOff, LayoutGrid, Lock, Mic, Phone, Plus, Receipt, ScanLine, Send, ShieldCheck, Target,
-  User, Wallet as IconeWallet,
+  EyeOff, Lock, Mic, Phone, Plus, Receipt, ScanLine, Send, ShieldCheck, Target,
+  User, Volume2, Wallet as IconeWallet,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { useUser } from '../../contexts/UserContext';
@@ -819,14 +819,16 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
         const mouvementsAccueilAffiches = demo ? mouvementsAccueil : mouvementsReels;
         const liste = attente ? [attente, ...mouvementsAccueilAffiches].slice(0, 4) : mouvementsAccueilAffiches.slice(0, 3);
         return (
-          <div className="kw2-screen" key="accueil">
-            <div className="kw2-topbar">
-              <button type="button" className="kw2-retour" onClick={retourMoi}><ChevronLeft /> Moi</button>
-              <button type="button" className="kw2-tante" onClick={ecouter} aria-label="Parler à Tantie">
-                <img src={tataAccueil} alt="Tantie" />
-              </button>
-            </div>
-            <div className="kw2-solde-entete">
+          <div className="kw2-screen kw2-screen--home" key="accueil">
+            <header className="kw2-home-band">
+              <div className="kw2-topbar">
+                <button type="button" className="kw2-home-back" onClick={retourMoi}><ChevronLeft /> Moi</button>
+                <div className="kw2-home-tools">
+                  <button type="button" className="kw2-listen" onClick={ecouter}><Volume2 /> Écouter</button>
+                  <button type="button" className="kw2-tante" onClick={() => choisirNav('moi')} aria-label="Profil"><img src={tataAccueil} alt="Profil" /></button>
+                </div>
+              </div>
+              <div className="kw2-solde-entete">
               <div className="kw2-titre">Mon Keiwa</div>
               <div className="kw2-solde-ligne">
                 <div>
@@ -843,7 +845,8 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
                 </button>
               </div>
               <p className="kw2-sub">Ton argent disponible, en sécurité.</p>
-            </div>
+              </div>
+            </header>
             <button type="button" className="kw2-qr-accueil kw2-qr-accueil--cliquable" onClick={() => setEcran('qr')} aria-label="Ouvrir mon QR Keiwa et le scanner">
               <span className="kw2-qr-accueil-titre">Mon QR Keiwa</span>
               <div className="kw2-cadre-qr" ref={cadreQR}>
@@ -855,9 +858,9 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
             </button>
             <div className="kw2-actions">
               <button type="button" className="kw2-action" onClick={() => setEcran('envoyer')}><Send /><span>Envoyer</span></button>
+              <button type="button" className="kw2-action" onClick={() => setEcran('qr')}><ScanLine /><span>Paiements</span></button>
               <button type="button" className="kw2-action" onClick={() => setEcran('recharger')}><Plus /><span>Recharger</span></button>
               <button type="button" className="kw2-action" onClick={() => setEcran('retirer')}><ArrowDownToLine /><span>Retirer</span></button>
-              <button type="button" className="kw2-action" onClick={() => setEcran('mouvements')}><LayoutGrid /><span>Voir tout</span></button>
             </div>
             <div className="kw2-section">
               <b>Derniers mouvements</b>

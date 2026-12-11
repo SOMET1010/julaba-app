@@ -224,6 +224,7 @@ export function relireNombres(
 export function lireVenteAuCatalogue(
   texte: string,
   produits: readonly ProduitNomme[] | null | undefined,
+  autoriserProduitSeul = false,
 ): VenteAuCatalogue | null {
   if (!texte || !texte.trim() || !produits || produits.length === 0) return null;
 
@@ -286,7 +287,7 @@ export function lireVenteAuCatalogue(
   // permissive que l'autre, « tomate mille francs » vaudrait une vente pour les
   // 28 produits du lexique et un « pas compris » pour les 111 autres — la même
   // phrase avec deux sens selon le produit.
-  if (p.intention !== 'vente' && quantiteLue == null && montantLu == null) return null;
+  if (!autoriserProduitSeul && p.intention !== 'vente' && quantiteLue == null && montantLu == null) return null;
 
   // SON NOM, PAR LA SEULE FONCTION QUI SACHE LE RECONNAÎTRE — `nomDeSonEtal`,
   // que l'écran du stock appelle désormais lui aussi (STK-05b).

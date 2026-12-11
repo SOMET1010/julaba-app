@@ -66,13 +66,13 @@ console.log('\n[1] HORS NAVIGATEUR — RIEN NE BOUGE, LE PAVÉ RESTE LE FILET');
   ok(demarrerRecoWeb({ conclure: () => {} }) === null, '→ l\'appelant garde son filet (siPasPrete / message)');
 }
 
-console.log('\n[2] APK EXCLUE — SHERPA GARDE LA MAIN, MÊME SI LE WEBVIEW SAIT RECONNAÎTRE');
+console.log('\n[2] WEBVIEW — SpeechRecognition reste prioritaire quand elle est exposée');
 {
   poser({ SpeechRecognition: RecoStub, Capacitor: { getPlatform: () => 'android' } });
-  ok(recoWebDispo() === false, 'Capacitor android : la reconnaissance navigateur est exclue');
-  ok(demarrerRecoWeb({ conclure: () => {} }) === null, '→ jamais de double moteur sur l\'APK');
+  ok(recoWebDispo() === true, 'Capacitor android : SpeechRecognition Web reste disponible');
+  ok(demarrerRecoWeb({ conclure: () => {} }) !== null, '→ le même moteur Web sert aussi la WebView');
   poser({ SpeechRecognition: RecoStub, Capacitor: { getPlatform: () => 'ios' } });
-  ok(recoWebDispo() === false, 'Capacitor ios : exclue aussi');
+  ok(recoWebDispo() === true, 'Capacitor ios : SpeechRecognition Web reste disponible');
 }
 
 console.log('\n[3] ÉCOUTE WEB — LE TEXTE EST LIVRÉ UNE FOIS, INTERPRETÉ ENSUITE LOCALEMENT');

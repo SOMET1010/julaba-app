@@ -298,7 +298,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     }
   };
 
-  const proposerLigneVocale = (produit: { id: string; nom: string; prix: number; unite?: string }, quantite: number, totalExact?: number) => {
+  const proposerLigneVocale = (produit: { id: string; nom: string; prix: number; unite?: string }, quantite: number, totalExact?: number, _origine?: 'vocal', interpretationPrix: 'unitaire' | 'total' = 'unitaire') => {
     const qte = Math.max(1, Math.floor(quantite || 1));
     const total = totalExact ?? produit.prix * qte;
     setLigneVocale({
@@ -310,7 +310,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       unite: produit.unite || 'unité',
       prixUnitaire: Math.round(total / qte),
       total,
-      interpretationPrix: 'unitaire',
+       interpretationPrix,
       statut: 'a_confirmer',
       creeLe: new Date().toISOString(),
     });
@@ -469,7 +469,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       // CAT-01 — son catalogue peut nommer ce que le lexique ignore (« deux
       // maniocs »). Même relecture que l'effet, même point d'entrée : le
       // moteur ne dit pas « pas compris » sur une vente que l'écran sait lire.
-      const vente = lireVenteAuCatalogue(dit, products);
+      const vente = lireVenteAuCatalogue(dit, products, true);
       if (!vente) return undefined;
       venteLueParLeMoteur.current = dit;
       return {
@@ -539,7 +539,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
          * preuve plus forte que le mot canonique du lexique, et elle rend
          * `null` au moindre doute — auquel cas le moteur garde la main.
          */
-        const reluAuCatalogue = lireVenteAuCatalogue(data.transcript || '', products);
+         const reluAuCatalogue = lireVenteAuCatalogue(data.transcript || '', products, true);
         /**
          * CAT-02 — ET QUAND ELLE NOMME CE QU'ELLE NE VEND PAS.
          *
@@ -572,7 +572,18 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
         // veut dire (« à » / « pour » / négociation) viennent de la même
         // extraction, jamais de deux relectures qui pourraient diverger.
         const lu = extraire(data.transcript || '');
-        const quantite = vente.quantite || (lu.quantite ?? 1);
+        const produitCatalogue = apparierProduit(vente.produit || '', products);
+        const prixCatalogue = Number(produitCatalogue?.prix);
+        // « Banane 2000 francs » exprime le total quand aucun nombre d'articles
+        // ni marqueur unitaire n'est prononcé. Avec un régime à 100 F, cela
+        // signifie 20 régimes, pas un régime vendu 2 000 F.
+        const totalCatalogue = lu.quantite == null
+          && lu.lecturePrix !== 'unitaire'
+          && montant > 0
+          && prixCatalogue > 0
+          && montant !== prixCatalogue
+          && Number.isInteger(montant / prixCatalogue);
+        const quantite = lu.quantite ?? (totalCatalogue ? montant / prixCatalogue : (vente.quantite || 1));
         // LE PRODUIT DÉJÀ TOUCHÉ N'EST PAS À REDIRE (lot B2). Elle vient de
         // toucher « Tomate » dans Mon stock et dit « trois tas » : sans ce
         // repli, le moteur recevait `undefined`, n'appariait rien, et Tata
@@ -935,7 +946,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
    * `vendreUnifie` traite ensuite, prix du catalogue compris.
    */
   const venteCatalogue = useMemo(
-    () => lireVenteAuCatalogue((transcript || '').trim(), products),
+     () => lireVenteAuCatalogue((transcript || '').trim(), products, true),
     [transcript, products],
   );
   /** CE QUE LE MOTEUR A RÉELLEMENT EXTRAIT — jamais ce qu'il a entendu.
@@ -965,7 +976,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     // traitée ailleurs : on ne la relit pas en vente.
     if (local && local.action?.type !== 'vendre') return;
     // CAT-01 — son catalogue d'abord, le lexique du moteur ensuite.
-    const vente = lireVenteAuCatalogue(texte, products) ?? (local?.action?.type === 'vendre' ? local.action : null);
+    const vente = lireVenteAuCatalogue(texte, products, true) ?? (local?.action?.type === 'vendre' ? local.action : null);
     if (!vente) return;
     const brut = Number(vente.montant);
     const montant = Number.isFinite(brut) && brut > 0 ? brut : 0;
@@ -974,9 +985,19 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     // Si le moteur/le catalogue n'a pas lu de quantité mais que la même
     // phrase en porte une pour l'extraction, c'est ELLE qui gagne — le « 1 »
     // ne vient que quand AUCUN nombre n'a été dit (F4NT-B intact).
+    const produitCatalogue = apparierProduit(vente.produit || '', products);
+    const prixCatalogue = Number(produitCatalogue?.prix);
+    const totalCatalogue = lu.quantite == null
+      && lu.lecturePrix !== 'unitaire'
+      && montant > 0
+      && prixCatalogue > 0
+      && montant !== prixCatalogue
+      && Number.isInteger(montant / prixCatalogue);
     vendreUnifie(
       produitPourVente(vente.produit, produitPreselectionne),
-      vente.quantite || lu.quantite || 1,
+      vente.quantite && lu.quantite != null
+        ? vente.quantite
+        : (lu.quantite ?? (totalCatalogue ? montant / prixCatalogue : (vente.quantite || 1))),
       montant,
       lu.uniteParlee,
       lu.lecturePrix,
@@ -1094,6 +1115,13 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'dictee_marche' });
       ecouterMarche();
       return;
+    }
+    if (!navigateurReconnaissance && (state === 'idle' || state === 'error')) {
+      console.warn('[JULABA][VENTE_VOIX] API SpeechRecognition absente, repli useVoiceCore', {
+        speechRecognition: typeof (window as any).SpeechRecognition,
+        webkitSpeechRecognition: typeof (window as any).webkitSpeechRecognition,
+        capacitor: typeof (window as any).Capacitor,
+      });
     }
     handleMicClick();
   };
@@ -1373,6 +1401,11 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
               onLigneChange={setLigneVocale}
               onAnnuler={() => { setLigneVocale(null); setSaisieOuverte(false); oublierLigneVocale(); }}
               onConfirmer={ajouterLigneAuPanier}
+              onPretAConfirmer={() => {
+                traceEcoute('debut', 'MicroVenteCaisse', { raison: 'confirmation_ligne_dite' });
+                if (navigateurReconnaissance) ecouterMarche();
+                else void startRecording();
+              }}
             />
           ) : <SaisieGuidee
             etal={products}

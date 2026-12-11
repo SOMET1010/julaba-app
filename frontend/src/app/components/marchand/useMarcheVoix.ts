@@ -17,6 +17,7 @@
  * parole reçue, l'écran dit quoi faire au lieu de rester silencieux.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import * as vtrace from '../../utils/voiceTrace';
 
 export interface OptionsUseMarcheVoix {
   /** Simulation pour l'aperçu : aucun micro, aucune API. */
@@ -106,6 +107,11 @@ export function useMarcheVoix({
     }
     const Constructeur = constructeurReconnaissance();
     if (!Constructeur) {
+      console.warn('[JULABA][VENTE_VOIX] SpeechRecognition indisponible', {
+        speechRecognition: typeof (window as any).SpeechRecognition,
+        webkitSpeechRecognition: typeof (window as any).webkitSpeechRecognition,
+      });
+      vtrace.erreur('useMarcheVoix', 'SpeechRecognition indisponible');
       setErreur("La voix n'est pas disponible dans ce navigateur. Essaie Chrome ou Safari, ou tape ta recherche.");
       return;
     }
@@ -115,13 +121,19 @@ export function useMarcheVoix({
       instance.interimResults = true;
       instance.continuous = false;
       instance.maxAlternatives = 1;
-      instance.onstart = () => { setEnEcoute(true); setTranscript(''); setErreur(''); };
+      instance.onstart = () => {
+        console.info('[JULABA][VENTE_VOIX] SpeechRecognition démarré', { lang: instance.lang });
+        vtrace.ecoute('debut', 'useMarcheVoix', { moteur: 'SpeechRecognition', lang: instance.lang });
+        setEnEcoute(true); setTranscript(''); setErreur('');
+      };
       instance.onresult = (evenement: any) => {
         let texte = '';
         for (let i = evenement.resultIndex ?? 0; i < evenement.results.length; i++) {
           texte += evenement.results[i][0].transcript;
         }
         const propre = texte.trim();
+        console.info('[JULABA][VENTE_VOIX] résultat', { texte: propre, final: !!evenement.results[evenement.results.length - 1]?.isFinal });
+        vtrace.info('STT_INTERIM', { source: 'useMarcheVoix', texte: propre });
         setTranscript(propre);
         const dernier = evenement.results[evenement.results.length - 1];
         if (dernier?.isFinal && propre) {
@@ -131,6 +143,8 @@ export function useMarcheVoix({
       };
       instance.onerror = (evenement: any) => {
         const code = String(evenement?.error ?? '');
+        console.error('[JULABA][VENTE_VOIX] erreur SpeechRecognition', code);
+        vtrace.erreur('useMarcheVoix.SpeechRecognition', code || 'erreur inconnue');
         if (code === 'not-allowed' || code === 'service-not-allowed') {
           setErreur("Autorise le micro dans ton navigateur pour commander à la voix.");
         } else if (code === 'no-speech') {
@@ -140,10 +154,17 @@ export function useMarcheVoix({
         }
         setEnEcoute(false);
       };
-      instance.onend = () => { setEnEcoute(false); reconnaissance.current = null; };
+      instance.onend = () => {
+        console.info('[JULABA][VENTE_VOIX] SpeechRecognition terminé');
+        vtrace.ecoute('fin', 'useMarcheVoix', { moteur: 'SpeechRecognition' });
+        setEnEcoute(false); reconnaissance.current = null;
+      };
       reconnaissance.current = instance;
+      console.info('[JULABA][VENTE_VOIX] lancement SpeechRecognition', { lang: instance.lang });
       instance.start();
-    } catch {
+    } catch (error) {
+      console.error('[JULABA][VENTE_VOIX] démarrage impossible', error);
+      vtrace.erreur('useMarcheVoix.start', error);
       setErreur('Impossible de démarrer le micro. Réessaie.');
       setEnEcoute(false);
     }

@@ -725,3 +725,47 @@
 @media (prefers-reduced-motion: reduce) {
   .kw2-screen, .kw2-scanner-ligne, .kw2-mouvement--attente, .kw2-voix-micro { animation: none; }
 }
+
+/* Accueil Keiwa : bandeau supérieur et carte QR façon portefeuille mobile. */
+.kw2 { --paper: #fff8f6; --surface: #ffffff; --line: #dec0b7; --ink: #241916; --muted: #57423c; --orange: #953411; --orange-dark: #953411; --orange-soft: #ffe9e3; --green: #296a45; --green-soft: #aef2c2; max-width: 390px; background: var(--paper); font-family: 'Instrument Sans', Inter, sans-serif; }
+.kw2-screen--home { gap: 16px; padding: 0 16px 86px; }
+.kw2-home-band { margin: 0 -16px; padding: 16px 16px 76px; background: var(--orange); color: #fff; }
+.kw2-home-band .kw2-topbar { margin-bottom: 36px; }
+.kw2-home-back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: #b54b27; color: #ffeae5; font-size: 12px; font-weight: 700; }
+.kw2-home-back svg { width: 18px; height: 18px; }
+.kw2-home-tools { display: flex; align-items: center; gap: 8px; }
+.kw2-listen { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: #b54b27; color: #ffeae5; font-size: 11px; font-weight: 700; }
+.kw2-listen svg { width: 16px; height: 16px; }
+.kw2-home-band .kw2-tante { width: 36px; height: 36px; border-color: #ffeae5; }
+.kw2-home-band .kw2-solde-entete { color: #fff; }
+.kw2-home-band .kw2-titre { color: #ffeae5; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.kw2-home-band .kw2-solde-ligne { margin-top: 4px; }
+.kw2-home-band .kw2-solde-ligne small { color: #ffeae5; font-size: 12px; }
+.kw2-home-band .kw2-solde-ligne strong { color: #fff; font-size: 28px; }
+.kw2-home-band .kw2-solde-toggle { color: #ffeae5; background: #b54b27; }
+.kw2-home-band .kw2-sub { color: #ffeae5; font-size: 12px; }
+.kw2-screen--home .kw2-qr-accueil { position: relative; z-index: 2; width: 100%; margin: -60px auto 0; padding: 16px; border-radius: 16px; background: #fff; border-color: var(--line); box-shadow: 0 8px 18px rgba(36, 25, 22, .12); }
+.kw2-screen--home .kw2-qr-accueil-titre { color: var(--ink); font-size: 16px; }
+.kw2-screen--home .kw2-cadre-qr { width: 160px; height: 160px; margin-inline: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.kw2-screen--home .kw2-cadre-qr canvas { width: 100% !important; height: 100% !important; }
+.kw2-screen--home .kw2-nom { display: block; margin-top: 8px; font-size: 16px; }
+.kw2-screen--home .kw2-tel { font-size: 12px; }
+.kw2-screen--home .kw2-qr-legende { display: none; }
+.kw2-screen--home .kw2-actions { gap: 8px; }
+.kw2-screen--home .kw2-action { border: 0; border-radius: 0; background: transparent; padding: 0; color: var(--ink); }
+.kw2-screen--home .kw2-action::before { content: ''; width: 48px; height: 48px; margin-bottom: -42px; border-radius: 50%; background: var(--orange-soft); }
+.kw2-screen--home .kw2-action:nth-child(2)::before { background: var(--green-soft); }
+.kw2-screen--home .kw2-action svg { position: relative; z-index: 1; color: var(--orange); }
+.kw2-screen--home .kw2-action:nth-child(2) svg { color: var(--green); }
+.kw2-screen--home .kw2-action span { margin-top: 4px; font-size: 11px; }
+.kw2-screen--home .kw2-section { margin-top: 4px; }
+.kw2-screen--home .kw2-section b { font-size: 16px; }
+.kw2-screen--home .kw2-section button { font-size: 12px; }
+.kw2-screen--home .kw2-mouvement { padding: 14px 16px; border: 0; border-bottom: 1px solid rgba(222, 192, 183, .5); border-radius: 0; background: #fff; }
+.kw2-screen--home .kw2-mouvement:first-child { border-radius: 16px 16px 0 0; }
+.kw2-screen--home .kw2-mouvement:last-child { border-bottom: 0; border-radius: 0 0 16px 16px; }
+.kw2-screen--home .kw2-mouvement + .kw2-mouvement { margin-top: 0; }
+.kw2-screen--home .kw2-mouvement > div b { font-size: 14px; }
+.kw2-screen--home .kw2-mouvement > div span { font-size: 12px; }
+.kw2-screen--home .kw2-montant { font-size: 14px; }
+.kw2-screen--home .kw2-bas { position: fixed; z-index: 30; left: 50%; bottom: 0; width: 100%; max-width: 390px; transform: translateX(-50%); background: #fff; border-top: 1px solid var(--line); padding-bottom: max(5px, env(safe-area-inset-bottom)); }

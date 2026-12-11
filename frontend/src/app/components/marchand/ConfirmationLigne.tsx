@@ -64,6 +64,8 @@ interface Props {
   onLigneChange: (l: LigneProvisoire) => void;
   onConfirmer: (l: LigneProvisoire) => void;
   onAnnuler: () => void;
+  /** Ouvre l'écoute après que la confirmation a été dite. */
+  onPretAConfirmer?: () => void;
 }
 
 const btnBase: React.CSSProperties = {
@@ -72,7 +74,7 @@ const btnBase: React.CSSProperties = {
   justifyContent: 'center', gap: 8, width: '100%',
 };
 
-export function ConfirmationLigne({ ligne, montantAmbigu, onLigneChange, onConfirmer, onAnnuler }: Props) {
+export function ConfirmationLigne({ ligne, montantAmbigu, onLigneChange, onConfirmer, onAnnuler, onPretAConfirmer }: Props) {
   const [corrige, setCorrige] = useState(false);
   const [prixSaisi, setPrixSaisi] = useState('');
   const [modePrix, setModePrix] = useState<'unitaire' | 'total'>('unitaire');
@@ -100,9 +102,9 @@ export function ConfirmationLigne({ ligne, montantAmbigu, onLigneChange, onConfi
   // phrase → silence) et alimente « réécouter ». Le guidage automatique suit
   // le profil (muet seulement si elle a choisi « je lis »).
   const dernierePhraseRef = useRef('');
-  const dire = (t: string) => {
+  const dire = (t: string): void | Promise<void> => {
     dernierePhraseRef.current = t;
-    if (guidageVocal()) speak(t);
+    if (guidageVocal()) return speak(t) as unknown as Promise<void>;
   };
   // Même règle, pour une CLÉ du catalogue i18n (lot langues) : résolue dans la
   // langue active, retenue pour « réécouter », remise au rendu vocal.
@@ -114,7 +116,16 @@ export function ConfirmationLigne({ ligne, montantAmbigu, onLigneChange, onConfi
   // Une fois par ÉTAT de ligne : la phrase change quand la ligne change
   // (correction, levée d'ambiguïté), pas quand l'écran se redessine.
   useEffect(() => {
-    if (dernierePhraseRef.current !== phrase.texteParle) dire(phrase.texteParle);
+    if (dernierePhraseRef.current !== phrase.texteParle) {
+      const parole = dire(phrase.texteParle);
+      if (onPretAConfirmer) {
+        if (parole && typeof (parole as Promise<void>).then === 'function') {
+          void (parole as Promise<void>).then(() => onPretAConfirmer());
+        } else {
+          onPretAConfirmer();
+        }
+      }
+    }
   }, [phrase.texteParle]); // eslint-disable-line react-hooks/exhaustive-deps -- `dire` ne dépend que d'un ref et du contexte
 
   const reecouter = () => dernierePhraseRef.current || texteAffiche;

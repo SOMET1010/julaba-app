@@ -65,7 +65,7 @@ export interface DependancesVendreVocalUnifie {
    * tapée au doigt. */
   addToCart: (produit: ProduitPourPanier, quantite: number, totalExact?: number, origine?: 'vocal') => void;
   /** Capture la ligne vocale avant confirmation ; le panier ne doit pas muter ici. */
-  proposerLigne?: (produit: ProduitPourPanier, quantite: number, totalExact?: number, origine?: 'vocal') => void;
+  proposerLigne?: (produit: ProduitPourPanier, quantite: number, totalExact?: number, origine?: 'vocal', interpretationPrix?: 'unitaire' | 'total') => void;
   /** Synthèse vocale — jamais appelée sans être gardée par `guidageVocalActif()`. */
   speak: (texte: string) => void;
   /** Retour haptique de succès (même geste que le chemin guidé). */
@@ -335,18 +335,16 @@ export function vendreVocalUnifie(
     // doit pouvoir le retrouver. Ce chemin-ci l'oubliait — il passait par
     // deps.addToCart, pas par les appels directs de la modale.
      const produit = { ...produitCat, categorie, prix: ligne.prix, prix_promo: null, promo_fin: null };
-     (deps.proposerLigne ?? deps.addToCart)(produit, qte, ligne.total, 'vocal');
+     if (deps.proposerLigne) deps.proposerLigne(produit, qte, ligne.total, 'vocal', prix.lecture === 'total' ? 'total' : 'unitaire');
+     else deps.addToCart(produit, qte, ligne.total, 'vocal');
   } else {
     // Produit inconnu → ligne libre (comme « Autre article »), id TOUJOURS
     // unique (voir DependancesVendreVocalUnifie.creerIdLigne) : deux énoncés
     // du même produit inconnu créent deux lignes distinctes plutôt que de
     // risquer d'écraser silencieusement un prix différent.
-    (deps.proposerLigne ?? deps.addToCart)(
-      { id: 'libre-' + deps.creerIdLigne(), nom: ligne.nom, prix: ligne.prix, categorie: 'Autre', stock: 0, unite: uniteParlee ?? 'unité' },
-      qte,
-      ligne.total,
-      'vocal',
-    );
+    const produitLibre = { id: 'libre-' + deps.creerIdLigne(), nom: ligne.nom, prix: ligne.prix, categorie: 'Autre', stock: 0, unite: uniteParlee ?? 'unité' };
+    if (deps.proposerLigne) deps.proposerLigne(produitLibre, qte, ligne.total, 'vocal', prix.lecture === 'total' ? 'total' : 'unitaire');
+    else deps.addToCart(produitLibre, qte, ligne.total, 'vocal');
   }
 
   const enAttenteConfirmation = Boolean(deps.proposerLigne);

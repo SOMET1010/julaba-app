@@ -21,8 +21,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
 import {
-  Check, ChevronLeft, ChevronRight, Clock3, Heart, Home, MapPin, Mic,
-  Minus, Phone, Plus, Search, ShoppingCart, User, Volume2, X,
+  Check, ChevronLeft, ChevronRight, Flag, Home, MapPin, Mic,
+  Minus, Phone, Plus, Search, ShoppingCart, Store, User, Volume2, X,
 } from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useUser } from '../../contexts/UserContext';
@@ -196,35 +196,17 @@ function BulleVoix({ texte, fermer }: { texte: string; fermer: () => void }) {
 }
 
 
-function BulleBadge({ panier, ouvrir }: {
-  panier: Record<string, number>;
-  ouvrir: () => void;
-}) {
-  const count = Object.values(panier).reduce((sum, q) => sum + q, 0);
-  if (count === 0) return null;
-  return (
-    <button
-      type="button"
-      className="mv2-badge mv2-badge--orange"
-      onClick={ouvrir}
-      aria-label={count === 1 ? "Ouvrir le panier, 1 article" : `Ouvrir le panier, ${count} articles`}
-    >
-      <ShoppingCart aria-hidden="true" />
-      <span>{count}</span>
-    </button>
-  );
-}
 function NavigationInterne({ etape, aller, info }: {
   etape: EtapeMarche; aller: (etape: EtapeMarche) => void; info: (texte: string) => void;
 }) {
   const items: Array<{ id: string; label: string; icone: typeof Home; action: () => void }> = [
-    { id: 'marche', label: 'Marché', icone: Home, action: () => aller('decouverte') },
-    { id: 'favoris', label: 'Favoris', icone: Heart, action: () => info('Aperçu : l’écran Favoris n’est pas inclus.') },
-    { id: 'commandes', label: 'Commandes', icone: Clock3, action: () => aller('historique') },
+    { id: 'accueil', label: 'Accueil', icone: Home, action: () => info('Accueil') },
+    { id: 'keiwa', label: 'KEIWA', icone: Store, action: () => info('KEIWA') },
+    { id: 'marche', label: 'Marché', icone: ShoppingCart, action: () => aller('decouverte') },
     { id: 'moi', label: 'Moi', icone: User, action: () => info('Aperçu : l’écran profil n’est pas inclus.') },
   ];
   return (
-    <nav className="mv2-nav" aria-label="Navigation principale">
+      <nav className="mv2-nav" aria-label="Navigation principale">
       {items.map((item) => {
         const Icone = item.icone;
         const actif = (item.id === 'marche' && etape === 'decouverte') || (item.id === 'commandes' && etape === 'historique');
@@ -235,6 +217,10 @@ function NavigationInterne({ etape, aller, info }: {
           </button>
         );
       })}
+      <button type="button" className="mv2-nav-tantie" onClick={() => info('Parle à Tantie pour chercher un produit.')} aria-label="Parler à Tantie">
+        <img src={tataAccueil} alt="Tantie" />
+        <span>Tantie</span>
+      </button>
     </nav>
   );
 }
@@ -290,7 +276,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
   const transcriptInitial = demo && voixParam === 'dire'
     ? (params.get('dit') || EXEMPLES_VOIX[etapeInitiale])
     : '';
-  const panierInitial = demo && etapeInitiale !== 'produit' && etapeInitiale !== 'historique'
+  const panierInitial = demo && etapeInitiale !== 'decouverte' && etapeInitiale !== 'produit' && etapeInitiale !== 'historique'
     ? { ...PANIER_DEMO }
     : {};
 
@@ -917,35 +903,38 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
     switch (etape) {
       case 'decouverte':
         return (
-          <div className="mv2-screen">
+          <div className="mv2-screen mv2-screen--catalogue">
             <div className="mv2-topbar">
               <span className="mv2-brand"><b>J</b> JULABA</span>
               <div className="mv2-top-actions">
-                <img className="mv2-avatar" src={tataAccueil} alt="Tantie" />
-                <BulleBadge panier={panier} ouvrir={() => setEtape('panier')} />
+                <button type="button" className="mv2-report" onClick={() => setSignalementOuvert(true)} aria-label="Signaler un problème"><Flag aria-hidden="true" /></button>
+                <button type="button" className="mv2-avatar-button" onClick={() => afficherToast('Aperçu : l’écran profil n’est pas inclus.', 'info')} aria-label="Profil commerçante"><img className="mv2-avatar" src={tataAccueil} alt="Profil Tantie" /></button>
               </div>
             </div>
             {bulleVoix}
-            <div>
+            <div className="mv2-heading">
               <div className="mv2-title">Acheter pour ma boutique</div>
               <p className="mv2-sub">Trouve les produits près de toi.</p>
+            </div>
+            <div className="mv2-catalogue-actions">
+              <BoutonConsigne parler={parler} ecouter={ecouter} texte="Choisis tes produits ou appuie sur le micro pour commander à la voix." />
+              <span className="mv2-localisation"><MapPin aria-hidden="true" /> Côte d’Ivoire</span>
             </div>
             <label className="mv2-search">
               <Search className="mv2-icone" aria-hidden="true" />
               <input
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
-                placeholder="Rechercher un produit"
+                placeholder="Rechercher ou dicter un produit…"
                 aria-label="Rechercher un produit"
               />
                <button type="button" className={`mv2-micro mv2-micro--nu${microInvite ? ' mv2-micro--invite' : ''}`} onClick={ecouter} aria-label="Rechercher à la voix">
                  <Mic aria-hidden="true" />
                </button>
              </label>
-             <p className={`mv2-voix-invitation${microInvite ? ' mv2-voix-invitation--active' : ''}`} aria-live="polite">
-               <Mic aria-hidden="true" /> Clique sur le micro et dis ce que tu veux acheter.
-             </p>
-             <BoutonConsigne parler={parler} ecouter={ecouter} texte="Tu peux cliquer sur le micro pour me dire ce que tu veux acheter." />
+              <p className={`mv2-voix-invitation${microInvite ? ' mv2-voix-invitation--active' : ''}`} aria-live="polite">
+                Appuie sur le micro et dis ce que tu veux acheter.
+              </p>
             <div className="mv2-tabs" role="tablist" aria-label="Catégories du marché">
               {ONGLETS.map((o) => (
                 <button
@@ -981,7 +970,8 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
                     Près de moi
                   </button>
                 </div>
-                <div className="mv2-produits">
+                <div className="mv2-resultats-entete"><h2>Disponibles aujourd’hui</h2><span>{produitsFiltres.length} produit{produitsFiltres.length > 1 ? 's' : ''}</span></div>
+                <div className="mv2-produits mv2-produits--grille">
                   {chargement ? (
                     <p className="mv2-vide">Chargement du marché…</p>
                   ) : produitsFiltres.length === 0 ? (
@@ -995,7 +985,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
                         <div className="mv2-produit-info">
                           <button type="button" className="mv2-produit-nom" onClick={() => ouvrirProduit(p)}>{p.nom}</button>
                           <span>{p.vendeurNom} · {p.localisation}</span>
-                          <strong>{formatFcfa(p.prix)} · {p.unite}</strong>
+                          <strong>{formatFcfa(p.prix)}</strong><small>par {p.unite}</small>
                         </div>
                         <button type="button" className="mv2-plus" onClick={() => ajouterDirect(p)} aria-label={`Ajouter ${p.nom} au panier`}>
                           <Plus aria-hidden="true" />
@@ -1034,65 +1024,23 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
 
       case 'produit':
         return (
-          <div className="mv2-screen">
-            <div className="mv2-topline">
-              <button type="button" className="mv2-retour" onClick={retour}>
-                <ChevronLeft aria-hidden="true" /> Marché
-              </button>
-              <div className="mv2-top-actions">
-                <BoutonMicro ecouter={ecouter} actif={enEcoute} />
-                <span className="mv2-badge mv2-badge--orange">Disponible</span>
-              </div>
+          <div className="mv2-screen mv2-screen--detail">
+            <div className="mv2-detail-header">
+              <button type="button" className="mv2-detail-back" onClick={retour} aria-label="Retour au marché"><ChevronLeft aria-hidden="true" /></button>
+              <span className="mv2-detail-header-title">Détail du produit</span>
+              <BoutonConsigne parler={parler} ecouter={ecouter} texte={produit ? `${produit.nom} de ${produit.vendeurNom}, ${formatFcfa(produit.prix)} par ${produit.unite}.` : 'Détail du produit.'} />
             </div>
             {bulleVoix}
-            <BoutonConsigne
-              parler={parler}
-              ecouter={ecouter}
-              texte={produit
-                ? `${produit.nom}. Vendu par ${produit.vendeurNom}, au prix de ${formatFcfa(produit.prix)} par ${produit.unite}. Choisis ensuite la quantité.`
-                : 'Choisis la quantité que tu veux acheter, puis ajoute le produit au panier.'}
-            />
-            <div className="mv2-hero">{produit?.emoji ?? '🌾'}</div>
-            <div>
-              <div className="mv2-title">{produit?.nom}</div>
-              <p className="mv2-sub">{produit?.description}</p>
-            </div>
-            <div className="mv2-prix">
-              <strong>{formatFcfa(produit?.prix ?? 0)}</strong>
-              <span>/ {produit?.unite ?? 'kg'}</span>
-            </div>
-             <div className="mv2-vendeur">
-               <span className="mv2-vendeur-avatar">{produit?.vendeurType === 'producteur' ? '🌾' : '🤝'}</span>
-               <div style={{ flex: 1, minWidth: 0 }}>
-                 <small className="mv2-vendeur-label">Vendu par</small>
-                 <b>{produit?.vendeurNom} · {produit?.vendeurType === 'producteur' ? 'Producteur' : 'Coopérative'}</b>
-                 <span>{produit?.localisation} · <span className="mv2-etoiles">{etoiles(produit?.note ?? 0)}</span> {formatNote(produit?.note ?? 0)}</span>
-               </div>
-               <ChevronRight className="mv2-icone" aria-hidden="true" />
-             </div>
-             <div className="mv2-produit-details" aria-label="Informations de l'offre">
-               <div><span>Prix</span><strong>{formatFcfa(produit?.prix ?? 0)} / {produit?.unite ?? 'kg'}</strong></div>
-               <div><span>Stock disponible</span><strong>{produit?.stock ?? 0} {produit?.unite ?? 'unité'}{(produit?.stock ?? 0) > 1 ? 's' : ''}</strong></div>
-               <div><span>Zone</span><strong>{produit?.localisation || 'Côte d’Ivoire'}</strong></div>
-             </div>
-             <div className="mv2-notice">
-              <b>i</b>
-              <span>{produit?.conditionsVente || 'Retrait possible demain ou livraison au marché d’Adjamé.'}</span>
-            </div>
-            <div className="mv2-quantite">
-              <span>Quantité</span>
-              <button type="button" onClick={() => choisirQuantite(quantite - 1)} aria-label="Enlever un">−</button>
-              <strong>{quantite} {produit?.unite ?? ''}{quantite > 1 ? 's' : ''}</strong>
-              <button type="button" onClick={() => choisirQuantite(quantite + 1)} aria-label="Ajouter un">＋</button>
-            </div>
-            <div className="mv2-actions">
-              <button type="button" className="mv2-btn" onClick={() => ajouterAuPanier()}>
-                Ajouter au panier · {formatFcfa((produit?.prix ?? 0) * quantite)}
-              </button>
-              <button type="button" className="mv2-btn mv2-btn--secondaire" onClick={ouvrirNegociation}>
-                Proposer un autre prix
-              </button>
-            </div>
+            <section className="mv2-detail-hero-section">
+              <div className="mv2-detail-hero"><span>{produit?.emoji ?? '🌾'}</span><span className="mv2-detail-availability">✓ Disponible · Récolte du jour</span></div>
+              <div className="mv2-detail-title-row"><h1 className="mv2-title">{produit?.nom}</h1><span className="mv2-detail-category">{produit?.categorie === 'cereales' ? 'Céréales' : produit?.categorie === 'legumes' ? 'Légumes' : 'Fruits'}</span></div>
+              <div className="mv2-prix"><strong>{formatFcfa(produit?.prix ?? 0)}</strong><span>par {produit?.unite ?? 'kg'}</span></div>
+              <p className="mv2-detail-description">{produit?.description || 'Produit frais, trié avec soin pour ta boutique.'}</p>
+            </section>
+            <section className="mv2-detail-offer"><div><b>Tarif boutique (5+ {produit?.unite ?? 'unités'})</b><span>Économise 200 F par {produit?.unite ?? 'unité'}</span></div><strong>{formatFcfa(Math.max(0, (produit?.prix ?? 0) - 200))}</strong></section>
+            <section className="mv2-vendeur mv2-detail-vendeur"><span className="mv2-vendeur-avatar">{(produit?.vendeurNom ?? 'YK').slice(0, 2).toUpperCase()}</span><div style={{ flex: 1, minWidth: 0 }}><b>{produit?.vendeurNom}</b><span>{produit?.localisation} · Livraison sous 24h</span></div><button type="button" className="mv2-call" onClick={() => afficherToast('Appel du producteur indisponible dans cet aperçu.', 'info')}>☎ Appeler</button></section>
+            <section className="mv2-detail-quantity"><div><b>Quantité souhaitée</b><span>{formatFcfa(produit?.prix ?? 0)} / {produit?.unite ?? 'unité'}</span></div><div className="mv2-quantity-controls"><button type="button" onClick={() => choisirQuantite(quantite - 1)} aria-label="Diminuer la quantité">−</button><strong>{quantite}</strong><button type="button" onClick={() => choisirQuantite(quantite + 1)} aria-label="Augmenter la quantité">＋</button></div><div className="mv2-presets">{[1, 3, 5].map((valeur) => <button key={valeur} type="button" className={quantite === valeur ? 'mv2-preset mv2-preset--actif' : 'mv2-preset'} onClick={() => choisirQuantite(valeur)}>{valeur} {produit?.unite}{valeur === 5 ? ' (-8%)' : ''}</button>)}</div><button type="button" className="mv2-btn mv2-detail-cta" onClick={() => ajouterAuPanier()}><ShoppingCart aria-hidden="true" /> Ajouter au panier · {formatFcfa((produit?.prix ?? 0) * quantite)}</button></section>
+            {demo && <NavigationInterne etape={etape} aller={(prochaine) => setEtape(prochaine)} info={(texte) => afficherToast(texte, 'info')} />}
           </div>
         );
 
