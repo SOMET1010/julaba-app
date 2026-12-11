@@ -92,15 +92,15 @@ ok(effetEmpreinte !== null && /afficherRelecture\(etat, effet\)/.test(effetEmpre
 ok(!/import \{[^}]*\bphraseRelecture\b[^}]*\} from '\.\.\/\.\.\/services\/machineEncaissement'/.test(code),
   "POSCaisse n'importe pas `phraseRelecture` de la machine : il ne reconstruit jamais la phrase");
 
-console.log("\n[2] L'encart est là où l'œil est au moment d'encaisser, dans les DEUX dispositions");
+console.log("\n[2] L'encart est là où l'œil est au moment d'encaisser — dans la feuille de paiement");
 const debutFooter = code.indexOf("const renderCartFooter = () =>");
 const debutRendu = code.indexOf("<SubPageLayout");
 const encart = code.indexOf("{relectureAffichee && (");
 ok(encart !== -1, "l'encart est rendu sous la garde `relectureAffichee &&`");
 ok(debutFooter !== -1 && encart > debutFooter && encart < debutRendu,
-  "il vit dans renderCartFooter — rendu par le panneau grand écran ET la section téléphone");
+  "il vit dans renderCartFooter — rendu par LA FEUILLE DE PAIEMENT (maquette 12/12/2026)");
 const pieds = (code.match(/renderCartFooter\(\)/g) || []).length;
-ok(pieds === 2, `renderCartFooter() est rendu exactement 2 fois (${pieds}) : même compte que caisseSurfaceUnique`);
+ok(pieds === 1, `renderCartFooter() est rendu exactement 1 fois (${pieds}) : même compte que caisseSurfaceUnique`);
 const carteRecu = code.indexOf("Reçu :", encart);
 const boutonPayer = code.indexOf("Payer en espèces", encart);
 ok(carteRecu !== -1 && boutonPayer !== -1 && encart < carteRecu && carteRecu < boutonPayer,

@@ -19,6 +19,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as vtrace from '../../utils/voiceTrace';
 import { recoWebDispo } from '../../voice-offline/webReco';
+import * as audioManager from '../../services/audioManager';
+import { startLiveDictation } from '../../voice-offline/offlineStt';
+import { CONTRAINTES_MICRO_DICTEE } from '../../services/contraintesMicro';
 
 export interface OptionsUseMarcheVoix {
   /** Simulation pour l'aperçu : aucun micro, aucune API. */
@@ -53,7 +56,9 @@ function constructeurReconnaissance(): ConstructeurReconnaissance | null {
   return (fenetre.SpeechRecognition ?? fenetre.webkitSpeechRecognition) as ConstructeurReconnaissance | null;
 }
 
-/** Choisit une voix française si le navigateur en a une. */
+/** Choisit une voix française si le navigateur en a une (web — sur l'APK la
+ * synthèse passe par la voix native Sherpa de l'audioManager). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- conservée pour les harnais d'aperçu qui réutilisent ce module
 function voixFrancaise(): SpeechSynthesisVoice | null {
   try {
     const voix = window.speechSynthesis.getVoices();
@@ -75,6 +80,10 @@ export function useMarcheVoix({
   const [erreur, setErreur] = useState('');
   const reconnaissance = useRef<Reconnaissance | null>(null);
   const minuteur = useRef<number | null>(null);
+  // Le repli Sherpa (APK hors ligne) rend un handle { stop } et non une
+  // instance SpeechRecognition : il vit à côté, coupé par le même `arreter`.
+  const arretSherpaRef = useRef<(() => void) | null>(null);
+  const minuteurSherpa = useRef<number | null>(null);
   const onCommandeRef = useRef(onCommande);
   onCommandeRef.current = onCommande;
 
@@ -89,8 +98,41 @@ export function useMarcheVoix({
     viderMinuteur();
     try { reconnaissance.current?.abort(); } catch { /* déjà arrêtée */ }
     reconnaissance.current = null;
+    // LE REPLI SHERPA se coupe par le même geste que la reconnaissance Web.
+    try { arretSherpaRef.current?.(); } catch { /* déjà arrêtée */ }
+    arretSherpaRef.current = null;
     setEnEcoute(false);
   }, [viderMinuteur]);
+
+  /** Dictée Sherpa hors-ligne (APK) quand la reconnaissance Web manque.
+   * Même contrat que la reconnaissance Web : transcript en direct, commande
+   * sur la première phrase finale, filet de 12 s comme `BoutonDirePrix`. */
+  const ecouterSherpa = useCallback(async () => {
+    try {
+      setErreur(''); setTranscript(''); setEnEcoute(true);
+      const flux = await navigator.mediaDevices.getUserMedia(CONTRAINTES_MICRO_DICTEE);
+      const handle = await startLiveDictation(flux, (texte, estFinal) => {
+        const propre = (texte || '').trim();
+        if (propre) setTranscript(propre);
+        if (estFinal && propre) {
+          vtrace.ecoute('fin', 'useMarcheVoix.sherpa', { moteur: 'sherpa', texte: propre });
+          arreter();
+          onCommandeRef.current(propre);
+        }
+      });
+      arretSherpaRef.current = () => {
+        if (minuteurSherpa.current !== null) { window.clearTimeout(minuteurSherpa.current); minuteurSherpa.current = null; }
+        try { flux.getTracks().forEach((t) => t.stop()); } catch { /* déjà coupé */ }
+        void handle.stop();
+      };
+      vtrace.ecoute('debut', 'useMarcheVoix.sherpa', { moteur: 'sherpa', lang: 'fr-FR' });
+      // Filet : une écoute qui ne se referme jamais retient le micro.
+      minuteurSherpa.current = window.setTimeout(() => { arreter(); }, 12000);
+    } catch {
+      setErreur("La voix n'est pas disponible ici. Touche les boutons du marché, ou réessaie.");
+      setEnEcoute(false);
+    }
+  }, [arreter]);
 
   const ecouter = useCallback(() => {
     if (demo) {
@@ -108,12 +150,12 @@ export function useMarcheVoix({
     }
     const Constructeur = recoWebDispo() ? constructeurReconnaissance() : null;
     if (!Constructeur) {
-      console.warn('[JULABA][VENTE_VOIX] SpeechRecognition indisponible', {
-        speechRecognition: typeof (window as any).SpeechRecognition,
-        webkitSpeechRecognition: typeof (window as any).webkitSpeechRecognition,
-      });
-      vtrace.erreur('useMarcheVoix', 'SpeechRecognition indisponible');
-      setErreur("La voix n'est pas disponible dans ce navigateur. Essaie Chrome ou Safari, ou tape ta recherche.");
+      // APK HORS LIGNE (ou navigateur sans SpeechRecognition) : Sherpa, le
+      // moteur hors-ligne de l'APK, prend le relais — même dictée, même
+      // commande, sans réseau. Avant : un message d'erreur et plus rien.
+      console.info('[JULABA][VENTE_VOIX] SpeechRecognition indisponible → dictée Sherpa hors ligne');
+      vtrace.info('useMarcheVoix', { repli: 'sherpa', raison: 'SpeechRecognition indisponible' });
+      void ecouterSherpa();
       return;
     }
     try {
@@ -169,30 +211,23 @@ export function useMarcheVoix({
       setErreur('Impossible de démarrer le micro. Réessaie.');
       setEnEcoute(false);
     }
-  }, [demo, exemple]);
+  }, [demo, exemple, ecouterSherpa]);
 
-  /** Voix de Tata : lecture courte en français, silencieuse si aucune voix. */
+  /** Voix de Tata : consigne portée par l'audioManager de l'appli. */
   const parler = useCallback((texte: string, apresLecture?: () => void) => {
     const propre = texte.trim();
-    if (!propre || !('speechSynthesis' in window)) { apresLecture?.(); return; }
+    if (!propre) { apresLecture?.(); return; }
+    // APK : `window.speechSynthesis` est MUET dans la WebView Android — la
+    // consigne ne s'entendait pas, et son `onend` rendait la main aussitôt :
+    // le micro s'ouvrait AVANT la consigne, qui n'existait pour personne.
+    // On passe donc par l'audioManager de l'appli : synthèse NATIVE Sherpa sur
+    // l'APK (WAV rejoué par le lecteur de clips), clips Tata enregistrés le
+    // cas échéant, puis Piper et la voix du navigateur sur le web. Sa promesse
+    // ne rend la main qu'à la FIN RÉELLE de la parole — c'est elle qui ouvre le
+    // micro dans `apresLecture`, jamais un délai deviné.
     try {
-      const synthese = window.speechSynthesis;
-      synthese.cancel();
-      // Certains navigateurs suspendent la file audio après une navigation ou
-      // tant qu'aucun geste utilisateur n'a déverrouillé la synthèse vocale.
-      // `resume()` est sans effet secondaire si la synthèse est déjà active.
-      synthese.resume();
-      const proposition = new SpeechSynthesisUtterance(propre);
-      proposition.lang = 'fr-FR';
-      proposition.rate = 1.02;
-      proposition.pitch = 1.04;
-      proposition.onend = () => apresLecture?.();
-      proposition.onerror = () => apresLecture?.();
-      const voix = voixFrancaise();
-      if (voix) proposition.voice = voix;
-      synthese.speak(proposition);
+      void audioManager.speak(propre, { priority: 'user' }).finally(() => apresLecture?.());
     } catch {
-      // La reconnaissance reste utilisable même si la synthèse est bloquée.
       apresLecture?.();
     }
   }, []);

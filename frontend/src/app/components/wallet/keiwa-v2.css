@@ -769,3 +769,55 @@
 .kw2-screen--home .kw2-mouvement > div span { font-size: 12px; }
 .kw2-screen--home .kw2-montant { font-size: 14px; }
 .kw2-screen--home .kw2-bas { position: fixed; z-index: 30; left: 50%; bottom: 0; width: 100%; max-width: 390px; transform: translateX(-50%); background: #fff; border-top: 1px solid var(--line); padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+
+/* ── LE SCANNER QUI SCANNE VRAIMENT (retour terrain 12/12/2026) ──────────
+   La caméra vit DANS le cadre de la maquette : la vidéo remplit la zone,
+   le cadre et la ligne restent le langage familier. Le canvas de décodage
+   ne s'affiche jamais. */
+
+.kw2-scanner--vivant .kw2-scanner-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kw2-scanner-canvas-cache {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kw2-scanner-fichier-cache {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kw2-scanner-erreur {
+  max-width: 82%;
+  text-align: center;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+/* ── LE VERROU DE CAISSE (retour terrain 12/12/2026) ─────────────────────
+   Devant toute dépense tant que la journée n'est pas ouverte : un écran
+   complet, dans le langage du portefeuille. */
+
+.kw2-ecran-verrou {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}

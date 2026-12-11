@@ -1,5 +1,5 @@
 /**
- * Garde-fou de source — UNE SEULE SURFACE (VOIX-01, lot A).
+ * Garde-fou de source — UNE SEULE SURFACE (VOIX-01, lot A ; maquette 12/12/2026).
  * Lancer : npm run test:caisse-surface   (tsx, sans DOM)
  *
  * CE QU'ON FERME. Sur téléphone portrait — le support du pilote — le panier
@@ -9,15 +9,17 @@
  * cachait l'argent. Le mot d'ordre posé le 20/09/2026 est : « une seule
  * surface, un seul panier, un seul paiement ».
  *
+ * LA MAQUETTE « VENDRE » DU 12/12/2026. La vue demandée garde la règle et en
+ * change la lettre : le panier vit en UNE carte sur la surface (toutes
+ * tailles), et l'encaissement vit dans LA FEUILLE DE PAIEMENT que « Encaisser
+ * · total » ouvre — total, montant reçu, coupures, monnaie et validation y
+ * sont TOUJOURS visibles ensemble, jamais cachés derrière un second geste.
+ *
  * CE QUE CE TEST PROUVE, et pourquoi il lit le SOURCE. Aucun runner de
  * composant ne tourne sur cette caisse, et la régression serait silencieuse :
- * réintroduire une feuille ou une barre flottante ne casse rien, ça ne fait
- * que RECACHER l'argent. C'est exactement le genre de retour en arrière qu'une
- * revue humaine laisse passer.
- *
- * Ce test ne dit rien de la voix : le lot A est purement structurel (aucune
- * intention vocale, aucun moteur STT, aucune écriture d'argent touchée). Le
- * micro permanent est le lot B et aura son propre garde-fou.
+ * réintroduire une feuille pour le PANIER ou dupliquer la logique de paiement
+ * ne casse rien, ça ne fait que RECACHER l'argent. C'est exactement le genre
+ * de retour en arrière qu'une revue humaine laisse passer.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -45,27 +47,32 @@ ok(!/\bshowCart\b/.test(code),
 ok(!/\bbottomAction\s*=/.test(code),
   "aucune barre flottante `bottomAction` : elle n'était qu'une poignée pour ouvrir la feuille");
 
-console.log("\n[2] Panier ET encaissement sur la surface, sur téléphone");
-// La section mobile doit exister ET contenir les DEUX rendus : les lignes
-// seules ne suffisent pas — c'est le PIED qui porte le total, la monnaie et
-// « Payer en espèces ». Un panier consultable dont l'encaissement resterait
-// caché serait exactement le défaut qu'on ferme.
-const sectionMobile = code.match(/<section className="lg:hidden"[\s\S]*?<\/section>/);
-ok(sectionMobile !== null,
-  "une <section className=\"lg:hidden\"> porte le panier sur téléphone");
-ok(sectionMobile !== null && /renderCartLines\(\)/.test(sectionMobile[0]),
-  "elle rend les LIGNES du panier");
-ok(sectionMobile !== null && /renderCartFooter\(\)/.test(sectionMobile[0]),
-  "elle rend le PIED : total, montant reçu, monnaie, « Payer en espèces »");
-
-console.log("\n[3] Une seule logique, deux dispositions");
-// Deux appels chacun : le panneau permanent (grand écran) et la section
-// téléphone. Trois appels signifieraient qu'un troisième endroit a été
-// dupliqué — c'est-à-dire une logique d'argent à maintenir en double.
+console.log("\n[2] Le panier sur la surface, l'encaissement dans LA feuille de paiement");
+// La maquette 12/12/2026 : une seule carte « Panier actuel » (toutes tailles)
+// rend les LIGNES ; « Encaisser · total » ouvre la feuille qui porte TOUT le
+// paiement — reçu, billets, monnaie, validation. Un panier consultable dont
+// l'encaissement resterait caché serait exactement le défaut qu'on ferme.
 const lignes = (code.match(/renderCartLines\(\)/g) || []).length;
 const pieds = (code.match(/renderCartFooter\(\)/g) || []).length;
-ok(lignes === 2, `renderCartLines() rendu exactement 2 fois (obtenu ${lignes} : panneau grand écran + section téléphone)`);
-ok(pieds === 2, `renderCartFooter() rendu exactement 2 fois (obtenu ${pieds})`);
+const sectionPanier = code.match(/<section aria-label="Panier actuel"[\s\S]*?<\/section>/);
+ok(sectionPanier !== null,
+  "une <section aria-label=\"Panier actuel\"> porte le panier sur la surface");
+ok(sectionPanier !== null && /renderCartLines\(\)/.test(sectionPanier[0]),
+  "elle rend les LIGNES du panier");
+ok(sectionPanier !== null && /Encaisser/.test(sectionPanier[0]) && /ouvrirEncaissement/.test(sectionPanier[0]),
+  "son bouton « Encaisser » ouvre la feuille de paiement");
+const feuillePaiement = code.match(/showEncaissement/);
+ok(feuillePaiement !== null && pieds === 1,
+ "la feuille de paiement (showEncaissement) rend le PIED exactement une fois : total, montant reçu, monnaie, « Payer en espèces »");
+
+console.log("\n[3] Une seule logique, un seul endroit par rendu");
+// Un appel chacun (maquette 12/12/2026) : la carte du panier pour les lignes,
+// la feuille de paiement pour le pied. Deux appels d'un même rendu
+// signifieraient qu'un deuxième endroit a été dupliqué — c'est-à-dire une
+// logique d'argent à maintenir en double. (`lignes` et `pieds` sont comptés
+// en [2], où la feuille les vérifie déjà.)
+ok(lignes === 1, `renderCartLines() rendu exactement 1 fois (obtenu ${lignes} : la carte « Panier actuel »)`);
+ok(pieds === 1, `renderCartFooter() rendu exactement 1 fois (obtenu ${pieds} : la feuille de paiement)`);
 
 console.log("\n[4] L'unité est sur la ligne de panier");
 // « 3 » ne veut rien dire : trois tas, trois kilos, trois pièces ? L'unité
@@ -86,10 +93,8 @@ ok(/@media\s*\(max-width:\s*1023px\)[\s\S]{0,200}pos-grille-apercu/.test(css),
 console.log("\n[6] Le total reste visible sans deuxième parcours");
 ok(/className="caisse-panier-raccourci"/.test(code),
   "un résumé panier compact apparaît dès le premier article");
-ok(/id="caisse-paiement-mobile"/.test(code),
-  "le panier complet possède une destination explicite sur la même page");
-ok(/getElementById\('caisse-paiement-mobile'\)\?\.scrollIntoView/.test(code),
-  "« Encaisser » fait seulement défiler vers le paiement existant");
+ok(/ouvrirEncaissement/.test(code) && !/scrollIntoView/.test(code),
+  "« Encaisser » ouvre la feuille de paiement (aucun défilement à deviner)");
 // ATTENTION À CE QUE CETTE LIGNE PROUVE (lot A8). Elle lit la DÉCLARATION
 // `position: sticky` dans la feuille de style, pas le comportement à l'écran.
 // Or la déclaration est INERTE aujourd'hui : le conteneur parent du raccourci

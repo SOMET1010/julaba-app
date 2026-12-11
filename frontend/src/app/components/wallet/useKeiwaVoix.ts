@@ -18,6 +18,11 @@
  * sans parole reçue, l'écran dit quoi faire au lieu de rester silencieux.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import * as vtrace from '../../utils/voiceTrace';
+import { recoWebDispo } from '../../voice-offline/webReco';
+import * as audioManager from '../../services/audioManager';
+import { startLiveDictation } from '../../voice-offline/offlineStt';
+import { CONTRAINTES_MICRO_DICTEE } from '../../services/contraintesMicro';
 
 export interface OptionsUseKeiwaVoix {
   /** Simulation pour l'aperçu : aucun micro, aucune API. */
@@ -52,16 +57,6 @@ function constructeurReconnaissance(): ConstructeurReconnaissance | null {
   return (fenetre.SpeechRecognition ?? fenetre.webkitSpeechRecognition) as ConstructeurReconnaissance | null;
 }
 
-/** Choisit une voix française si le navigateur en a une. */
-function voixFrancaise(): SpeechSynthesisVoice | null {
-  try {
-    const voix = window.speechSynthesis.getVoices();
-    return voix.find((v) => v.lang?.toLowerCase().startsWith('fr')) ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export function useKeiwaVoix({
   demo = false,
   exemple = '',
@@ -74,6 +69,10 @@ export function useKeiwaVoix({
   const [erreur, setErreur] = useState('');
   const reconnaissance = useRef<Reconnaissance | null>(null);
   const minuteur = useRef<number | null>(null);
+  // Le repli Sherpa (APK hors ligne) rend un handle { stop } et non une
+  // instance SpeechRecognition : il vit à côté, coupé par le même `arreter`.
+  const arretSherpaRef = useRef<(() => void) | null>(null);
+  const minuteurSherpa = useRef<number | null>(null);
   const onCommandeRef = useRef(onCommande);
   onCommandeRef.current = onCommande;
 
@@ -88,8 +87,41 @@ export function useKeiwaVoix({
     viderMinuteur();
     try { reconnaissance.current?.abort(); } catch { /* déjà arrêtée */ }
     reconnaissance.current = null;
+    // LE REPLI SHERPA se coupe par le même geste que la reconnaissance Web.
+    try { arretSherpaRef.current?.(); } catch { /* déjà arrêtée */ }
+    arretSherpaRef.current = null;
     setEnEcoute(false);
   }, [viderMinuteur]);
+
+  /** Dictée Sherpa hors-ligne (APK) quand la reconnaissance Web manque.
+   * Même contrat que la reconnaissance Web : transcript en direct, commande
+   * sur la première phrase finale, filet de 12 s. */
+  const ecouterSherpa = useCallback(async () => {
+    try {
+      setErreur(''); setTranscript(''); setEnEcoute(true);
+      const flux = await navigator.mediaDevices.getUserMedia(CONTRAINTES_MICRO_DICTEE);
+      const handle = await startLiveDictation(flux, (texte, estFinal) => {
+        const propre = (texte || '').trim();
+        if (propre) setTranscript(propre);
+        if (estFinal && propre) {
+          vtrace.ecoute('fin', 'useKeiwaVoix.sherpa', { moteur: 'sherpa', texte: propre });
+          arreter();
+          onCommandeRef.current(propre);
+        }
+      });
+      arretSherpaRef.current = () => {
+        if (minuteurSherpa.current !== null) { window.clearTimeout(minuteurSherpa.current); minuteurSherpa.current = null; }
+        try { flux.getTracks().forEach((t) => t.stop()); } catch { /* déjà coupé */ }
+        void handle.stop();
+      };
+      vtrace.ecoute('debut', 'useKeiwaVoix.sherpa', { moteur: 'sherpa', lang: 'fr-FR' });
+      // Filet : une écoute qui ne se referme jamais retient le micro.
+      minuteurSherpa.current = window.setTimeout(() => { arreter(); }, 12000);
+    } catch {
+      setErreur("La voix n'est pas disponible ici. Touche les boutons du portefeuille, ou réessaie.");
+      setEnEcoute(false);
+    }
+  }, [arreter]);
 
   const ecouter = useCallback(() => {
     if (demo) {
@@ -105,9 +137,14 @@ export function useKeiwaVoix({
       }, 1600);
       return;
     }
-    const Constructeur = constructeurReconnaissance();
+    const Constructeur = recoWebDispo() ? constructeurReconnaissance() : null;
     if (!Constructeur) {
-      setErreur("La voix n'est pas disponible dans ce navigateur. Essaie Chrome ou Safari, ou touche les boutons du portefeuille.");
+      // APK HORS LIGNE (ou navigateur sans SpeechRecognition) : Sherpa, le
+      // moteur hors-ligne de l'APK, prend le relais. Avant : un message
+      // d'erreur et plus rien.
+      console.info('[JULABA][KEIWA_VOIX] SpeechRecognition indisponible → dictée Sherpa hors ligne');
+      vtrace.info('useKeiwaVoix', { repli: 'sherpa', raison: 'SpeechRecognition indisponible' });
+      void ecouterSherpa();
       return;
     }
     try {
@@ -148,22 +185,20 @@ export function useKeiwaVoix({
       setErreur('Impossible de démarrer le micro. Réessaie.');
       setEnEcoute(false);
     }
-  }, [demo, exemple]);
+  }, [demo, exemple, ecouterSherpa]);
 
-  /** Voix de Tantie : lecture courte en français, silencieuse si aucune voix. */
+  /** Voix de Tantie : consigne portée par l'audioManager de l'appli.
+   *
+   * APK : `window.speechSynthesis` est MUET dans la WebView Android — la
+   * consigne ne s'entendait pas (et le micro, ouvert par le « Écouter » de
+   * l'accueil Keiwa, s'ouvrait AVANT elle). On passe par l'audioManager :
+   * synthèse NATIVE Sherpa sur l'APK, clips Tantie le cas échéant, puis Piper
+   * et la voix du navigateur sur le web. */
   const parler = useCallback((texte: string) => {
     const propre = texte.trim();
-    if (!propre || !('speechSynthesis' in window)) return;
+    if (!propre) return;
     try {
-      const synthese = window.speechSynthesis;
-      synthese.cancel();
-      const proposition = new SpeechSynthesisUtterance(propre);
-      proposition.lang = 'fr-FR';
-      proposition.rate = 1.02;
-      proposition.pitch = 1.04;
-      const voix = voixFrancaise();
-      if (voix) proposition.voice = voix;
-      synthese.speak(proposition);
+      void audioManager.speak(propre, { priority: 'user' });
     } catch {
       /* voix indisponible : silence, jamais un plantage */
     }

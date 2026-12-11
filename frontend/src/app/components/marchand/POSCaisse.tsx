@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
-import { Search, Plus, Minus, Trash2, X, Check, Package, FileText, Banknote, ChevronRight, Leaf, Zap, Volume2, CloudOff, Smartphone } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, X, Check, Package, FileText, Banknote, ChevronRight, Leaf, Zap, Volume2, CloudOff, Smartphone, Lock } from 'lucide-react';
 import { useCaisse, type StatutEnregistrement } from '../../contexts/CaisseContext';
 import { SyncEchecsBanner } from './SyncEchecsBanner';
 import { useApp } from '../../contexts/AppContext';
@@ -9,6 +9,8 @@ import { useNavigate, useLocation } from 'react-router';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { CreditModal } from './CreditModal';
 import { SubPageLayout } from '../layout/SubPageLayout';
+import { OuvertureCaisseVoix } from './OuvertureCaisseVoix';
+import { OpenDayModal } from './MarchandModals';
 import { promoActive, prixEffectif, remisePct } from '../../utils/promo.utils';
 import { partagerRecu } from '../../utils/recu.utils';
 import { quantiteAvecUnite, uniteSeule } from '../../utils/unite.utils';
@@ -67,8 +69,8 @@ function POSCaisseInner() {
   // convention déjà en place dans JULABA (voir RoleDashboard, LoginPassword…),
   // donc lisible, testable, et vide quand on arrive autrement.
   const produitPreselectionne = ((location.state as { produitPreselectionne?: ProduitPreselectionne } | null)?.produitPreselectionne) ?? null;
-  const { products, cart, addToCart, removeFromCart, updateCartItemQuantity, updateCartItemPrice, clearCart, getTotalCart, enregistrerVente, refreshProducts, transactions, etatCatalogue, addProduct } = useCaisse();
-  const { speak, reloadTransactions, user, isOnline } = useApp();
+  const { products, cart, addToCart, removeFromCart, updateCartItemQuantity, updateCartItemPrice, clearCart, getTotalCart, enregistrerVente, refreshProducts, transactions, etatCatalogue, addProduct, getVentesJour } = useCaisse();
+  const { speak, reloadTransactions, user, isOnline, currentSession, openDay, closeDay } = useApp();
   const marchandNom = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || (user as any)?.nom || 'Ma boutique';
   // La caisse SUIT le sous-profil (docs/SOUS_PROFILS_MARCHAND.md) : en négoce
   // (demi-grossiste, grossiste), le prix unitaire se discute à chaque vente et
@@ -92,6 +94,25 @@ function POSCaisseInner() {
   const direMessage = (id: string, vars?: Record<string, string | number>) => { if (guidageVocal()) speakMessage(id, vars); };
 
   const [search, setSearch] = useState('');
+  // ── LA MAQUETTE « VENDRE » — TROIS ONGLETS, UNE SURFACE (12/12/2026) ────
+  // La vue vente demandée : « Vendre / Historique / Journée » en pastilles, la
+  // vente sur la surface, l'encaissement en feuille modale, la journée du
+  // marchand à un geste. Même logique, mêmes machines — seule la disposition
+  // change.
+  const [onglet, setOnglet] = useState<'vendre' | 'historique' | 'journee'>('vendre');
+  // L'ENCAISSEMENT VIT EN FEUILLE MODALE (maquette) : « Encaisser · total »
+  // ouvre la feuille du bas qui porte reçu, billets, monnaie et validation —
+  // exactement le contenu de `renderCartFooter()`, inchangé.
+  const [showEncaissement, setShowEncaissement] = useState(false);
+  // LE VERROU DE CAISSE (retour terrain 12/12/2026) : vendre exige une
+  // journée OUVERTE. Le flux d'ouverture vocal de l'accueil est monté ICI :
+  // « Ouvrir ma caisse » depuis la caisse même.
+  const [showOuverture, setShowOuverture] = useState(false);
+  const [showOpenDayManuel, setShowOpenDayManuel] = useState(false);
+  const caisseVerrouillee = !currentSession?.opened;
+  // LE COMPTAGE DE CLÔTURE (onglet Journée) : montant compté → écart →
+  // Clôturer (closeDay, la même machine que l'accueil).
+  const [comptageJour, setComptageJour] = useState('');
   // Aperçu produits sur téléphone (lot A) : la grille est repliée à quelques
   // vignettes tant que la marchande ne demande pas à voir plus. Le panier et
   // l'encaissement sont SOUS la grille — sans ce repli ils seraient à
@@ -222,6 +243,14 @@ function POSCaisseInner() {
   // Ajout au panier VOCALISÉ : une non-lectrice entend ce qu'elle vient d'ajouter
   // et peut vérifier son panier avant d'encaisser.
   const ajouterAuPanier = (p: any) => {
+    // LE VERROU D'ABORD (retour terrain 12/12/2026) : vendre commence au
+    // premier produit — tant que la journée n'est pas ouverte, le geste ouvre
+    // la porte du matin, pas le panier.
+    if (caisseVerrouillee) {
+      direMessage('TATA_AJOUTE_PRODUITS_D_ABORD');
+      setShowOuverture(true);
+      return;
+    }
     // CE QU'ELLE ENTEND : la ligne AVEC son unité, et le TOTAL du panier
     // (lot D). « Tomate ajouté » ne disait ni combien, ni à quel prix, ni où
     // en est le panier — et le total ne se disait que si on touchait le
@@ -451,6 +480,16 @@ function POSCaisseInner() {
 
   const total = getTotalCart();
   const nbItems = cart.reduce((s, i) => s + i.quantite, 0);
+  // ── HISTORIQUE DU JOUR (onglet maquette) — les ventes D'AUJOURD'HUI, la
+  // même source que « Mes ventes », lue ici sans changer d'écran. ────────
+  const ventesJour = useMemo(() => getVentesJour().filter((v) => v.type === 'vente'), [getVentesJour, transactions]);
+  const ventesJourTotal = useMemo(() => ventesJour.reduce((somme, v) => somme + (Number(v.montant) || 0), 0), [ventesJour]);
+  const ventesJourEnAttente = useMemo(() => ventesJour.filter((v) => v.synced === false).length, [ventesJour]);
+  // ── JOURNÉE (onglet maquette) — le résumé de caisse et sa clôture. ───────
+  const fondDeCaisseJour = Number(currentSession?.fondInitial || 0);
+  const comptage = parseInt(comptageJour.replace(/[^\d]/g, ''), 10) || 0;
+  const caisseTheoriqueJour = fondDeCaisseJour + ventesJourTotal;
+  const ecartJour = comptage > 0 ? comptage - caisseTheoriqueJour : 0;
 
   // Espèces : montant reçu composé EN BILLETS (le geste réel du marché — elle
   // touche les coupures reçues au lieu de déchiffrer « 12 500 », inclusion §2.2)
@@ -681,6 +720,10 @@ function POSCaisseInner() {
     const { etat, effet } = reduire(etatEncaissementRef.current, intention, etatFinancier);
     etatEncaissementRef.current = etat;
     if (effet.type === 'rien') return;
+    // LA RELECTURE SE VOIT (maquette, encaissement en feuille) : « encaisse »
+    // ouvre la feuille qui porte le reçu, les billets et la monnaie — le
+    // compte que Tata relit est celui qui est écrit dedans.
+    if (etat.phase !== 'repos') setShowEncaissement(true);
     // La réponse à une PHRASE se dit toujours — `speak`, pas `dire`. `dire`
     // tait les confirmations automatiques en mode lecture, parce que l'écran
     // les affiche déjà ; ici la relecture EST la garantie : une marchande qui
@@ -705,6 +748,23 @@ function POSCaisseInner() {
   const traiterIntentionRef = useRef(traiterIntentionEncaissement);
   traiterIntentionRef.current = traiterIntentionEncaissement;
   const onIntentionEncaissement = useCallback((intention: IntentionEncaissement) => traiterIntentionRef.current(intention), []);
+
+  // ── « ENCAISSER » (maquette) — ouvre la feuille modale du paiement. ─────────
+  // Le verrou d'abord : encaisser sans journée ouverte, c'est compter de
+  // l'argent sans point de départ — la porte du matin s'ouvre à la place.
+  const ouvrirEncaissement = () => {
+    if (nbItems === 0) { direMessage('TATA_AJOUTE_PRODUITS_D_ABORD'); return; }
+    if (caisseVerrouillee) { setShowOuverture(true); return; }
+    setShowEncaissement(true);
+  };
+
+  // ── CLÔTURER LA JOURNÉE (onglet Journée) — la même machine que l'accueil. ───
+  const clôturerJournee = async () => {
+    if (comptage <= 0) return;
+    await closeDay(comptage);
+    setComptageJour('');
+    toast.success('Journée clôturée. Bon repos.');
+  };
   // LE PANIER OU LE REÇU BOUGE → LA CONFIRMATION TOMBE. Un article ajouté
   // pendant que la cliente cherche sa monnaie, un billet touché, « Vider »,
   // le bouton « Payer » lui-même (qui vide le panier) : tout passe par ici, et
@@ -1216,15 +1276,70 @@ function POSCaisseInner() {
       }
     >
 
+      {/* LA MAQUETTE « VENDRE » — LES TROIS PASTILLES (12/12/2026).
+          « Vendre / Historique / Journée » : la navigation de la vue vente
+          demandée. La pastille active porte le vert d'action, les autres
+          restent lisibles et au doigt (cible 44 px). */}
+      <div role="tablist" aria-label="Navigation caisse" style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'var(--caisse-esp-1)', padding:'var(--caisse-esp-1)', borderRadius:'var(--caisse-rayon-4)', background:'var(--caisse-sable)', border:'1px solid var(--commerce-line)', marginBottom:'var(--caisse-esp-4)' }}>
+        {([['vendre', 'Vendre'], ['historique', 'Historique'], ['journee', 'Journée']] as const).map(([id, libelle]) => (
+          <button key={id} type="button" role="tab" aria-selected={onglet === id}
+            onClick={() => setOnglet(id)}
+            style={{ minHeight:44, borderRadius:'var(--caisse-rayon-3)', border:'none', cursor:'pointer', fontFamily:'inherit',
+              padding:'var(--caisse-esp-1) var(--caisse-esp-2)',
+              font:'var(--caisse-font-bouton)', fontSize:16, lineHeight:'20px',
+              background: onglet === id ? 'var(--caisse-vert)' : 'transparent',
+              color: onglet === id ? 'white' : 'var(--caisse-gris-texte)' }}>
+            {libelle}
+          </button>
+        ))}
+      </div>
+
       {/* CONTENU — UNE SEULE SURFACE (lot A — VOIX-01).
           Grand écran : grille produits + panier permanent à DROITE.
           Téléphone portrait : grille produits (repliée en aperçu) + panier et
           encaissement SOUS la grille, sur la même page. Dans les deux cas,
           produits, panier, total et « Payer en espèces » vivent sur la même
           route : plus aucune feuille à ouvrir, plus aucun écran à changer. */}
+      {onglet === 'vendre' && (
       <div className="lg:flex lg:items-start lg:gap-4">
       <div className="lg:flex-1 lg:min-w-0" style={{ flex:1, overflowY:'auto', padding:'14px 0 0' }}>
         <SyncEchecsBanner />
+
+        {/* LE VERROU DE CAISSE (retour terrain 12/12/2026) — vendre exige une
+            journée OUVERTE. La carte porte le cadenas, le pourquoi, et LA
+            porte : le flux vocal d'ouverture de l'accueil, monté ici. Tant
+            qu'elle est là, aucun produit n'entre au panier et rien ne
+            s'encaisse — la même protection que Keiwa sur les dépenses. */}
+        {caisseVerrouillee && !showOuverture && (
+          <div role="alertdialog" aria-label="Ouvre d'abord ta caisse"
+            style={{ display:'flex', flexDirection:'column', alignItems:'center', textAlign:'center', gap:'var(--caisse-esp-2)', padding:'var(--caisse-esp-5) var(--caisse-esp-4)', marginBottom:'var(--caisse-esp-4)', background:'var(--caisse-ivoire)', border:'2px solid var(--caisse-vert)', borderRadius:'var(--caisse-rayon-5)' }}>
+            <span aria-hidden="true" style={{ width:56, height:56, borderRadius:'50%', background:'var(--caisse-sable)', color:'var(--caisse-vert-fonce)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <Lock size={28} />
+            </span>
+            <div style={{ font:'var(--caisse-font-h2)', color:'var(--encre)' }}>Ouvre d'abord ta caisse</div>
+            <p style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)', margin:0, maxWidth:340 }}>
+              Dis-moi combien il y a dans ta caisse aujourd'hui — après, tu vends.
+              C'est ce qui protège ton argent du jour.
+            </p>
+            <button type="button" onClick={() => setShowOuverture(true)}
+              style={{ minHeight:52, padding:'0 var(--caisse-esp-5)', borderRadius:'var(--caisse-rayon-4)', border:'none', background:'var(--caisse-vert)', color:'white', font:'var(--caisse-font-bouton)', cursor:'pointer', fontFamily:'inherit' }}>
+              Ouvrir ma caisse
+            </button>
+          </div>
+        )}
+        {showOuverture && (
+          <OuvertureCaisseVoix
+            dire={(t) => speak(t)}
+            onFondDeclare={async (montant) => {
+              await openDay(montant);
+              speakMessage('MARCHAND_007', { montant });
+              setShowOuverture(false);
+            }}
+            onManuel={() => { setShowOuverture(false); setShowOpenDayManuel(true); }}
+            onFermer={() => setShowOuverture(false)}
+          />
+        )}
+        <OpenDayModal isOpen={showOpenDayManuel} onClose={() => setShowOpenDayManuel(false)} />
 
         {/* LE MICRO — présent AUX TROIS MOMENTS de la vente (lot B).
             Il est rendu ici sans aucune condition : ni sur l'état du panier,
@@ -1266,9 +1381,10 @@ function POSCaisseInner() {
               <span>Panier · {nbItems}</span>
               <strong>{formatF(total)} F</strong>
             </div>
-            <button type="button" onClick={() => {
-              document.getElementById('caisse-paiement-mobile')?.scrollIntoView({ behavior:'smooth', block:'start' });
-            }}>
+            {/* LA MAQUETTE : « Encaisser » OUVRE LA FEUILLE DE PAIEMENT. Le
+                contenu est exactement celui de l'ancien panneau — reçu,
+                billets, monnaie, validation — porté par la même logique. */}
+            <button type="button" onClick={ouvrirEncaissement}>
               <Banknote size={ICONE} aria-hidden="true" />
               <span>Encaisser</span>
               <ChevronRight size={ICONE} aria-hidden="true" />
@@ -1290,33 +1406,33 @@ function POSCaisseInner() {
             La hauteur passe à 44 px (13 px de marge haute et basse) : c'est la
             même règle de cible tactile que pour les billets — un doigt, pas un
             curseur. */}
-        {/* ── PRODUITS (lot F) — l'en-tête de section de la maquette :
-            « Produits » à gauche, « Voir plus › » à droite.
-            « Voir plus » DÉPLIE la grille SUR PLACE, il ne change pas d'écran
-            (lot A). Sur téléphone la grille n'affiche que les premières
-            vignettes : sans ce repli, le panier qui la suit serait à plusieurs
-            écrans de défilement et la surface unique ne serait qu'un mot.
-            Au-dessus de 1024 px le panier est à CÔTÉ, pas dessous : la grille y
-            reste entière et ce bouton n'existe pas (cf. .pos-grille-apercu
-            dans styles/commerce.css). */}
+        {/* ── PRODUITS (maquette) — « Produits » à gauche, « Nouveau produit »
+            à droite ; la recherche PLEINE LARGEUR dessous. « Voir plus › »
+            reste le repli du téléphone (lot A) : il DÉPLIE la grille SUR PLACE,
+            il ne change pas d'écran. */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-2)', marginBottom:'var(--caisse-esp-1)' }}>
           <h2 style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', margin:0 }}>Produits</h2>
-          {filtered.length > 4 && (
-            <div className="lg:hidden">
-              <button type="button" onClick={() => setVoirPlusProduits(v => !v)} aria-expanded={voirPlusProduits}
-                style={{ display:'flex', alignItems:'center', gap:'var(--caisse-esp-1)', minHeight:'var(--caisse-cible-tactile)', padding:'0 var(--caisse-esp-2) 0 var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', border:'1px solid var(--commerce-line)', background:'var(--caisse-ivoire)', color:'var(--encre)', font:'var(--caisse-font-texte)', fontWeight:600, cursor:'pointer', fontFamily:'inherit' }}>
-                {voirPlusProduits ? 'Voir moins' : 'Voir plus'}
-                <ChevronRight size={ICONE} aria-hidden="true" style={{ transform: voirPlusProduits ? 'rotate(90deg)' : 'none' }} />
-              </button>
-            </div>
-          )}
+          <motion.button type="button" whileTap={{ scale:0.97 }} onClick={() => setShowLibre(true)}
+            aria-label="Nouveau produit"
+            style={{ display:'flex', alignItems:'center', gap:'var(--caisse-esp-1)', minHeight:'var(--caisse-cible-tactile)', padding:'0 var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', border:'1px solid var(--commerce-line)', background:'var(--caisse-ivoire)', color:'var(--caisse-vert)', font:'var(--caisse-font-texte)', fontWeight:600, cursor:'pointer', fontFamily:'inherit' }}>
+            <Plus size={ICONE} aria-hidden="true" />
+            Nouveau produit
+          </motion.button>
         </div>
+        {filtered.length > 4 && (
+          <div className="lg:hidden" style={{ marginBottom:'var(--caisse-esp-1)' }}>
+            <button type="button" onClick={() => setVoirPlusProduits(v => !v)} aria-expanded={voirPlusProduits}
+              style={{ display:'flex', alignItems:'center', gap:'var(--caisse-esp-1)', minHeight:'var(--caisse-cible-tactile)', padding:'0 var(--caisse-esp-2) 0 0', border:'none', background:'transparent', color:'var(--caisse-gris-texte)', font:'var(--caisse-font-texte)', fontWeight:600, cursor:'pointer', fontFamily:'inherit' }}>
+              {voirPlusProduits ? 'Voir moins' : 'Voir plus'}
+              <ChevronRight size={ICONE} aria-hidden="true" style={{ transform: voirPlusProduits ? 'rotate(90deg)' : 'none' }} />
+            </button>
+          </div>
+        )}
 
-        {/* Le filtre et « Autre article », sur une seule rangée sous l'en-tête :
-            deux outils, pas deux sections — la maquette n'en montre aucun, ils
-            restent pour celle qui a trente produits ou vend un article qui
-            n'est pas listé. */}
-        <div style={{ display:'flex', gap:'var(--caisse-esp-2)', marginBottom:'var(--caisse-esp-1)' }}>
+        {/* La recherche PLEINE LARGEUR (maquette) : l'étiquette entoure le
+            champ, un doigt sur la loupe donne le focus. Le micro décoratif
+            n'y est jamais revenu (VOIX-01) — le seul micro est celui qui marche. */}
+        <div style={{ marginBottom:'var(--caisse-esp-1)' }}>
         {/* UNE ÉTIQUETTE, PAS UNE BOÎTE — le défaut relevé par Patrick le 18/09.
             Il a tapé « banane » et rien n'est arrivé dans le champ : l'écran a
             continué d'afficher l'oignon. La cause n'était pas le filtre, elle
@@ -1352,21 +1468,6 @@ function POSCaisseInner() {
             <X size={ICONE} />
           </motion.button>}
         </label>
-
-        {/* ── DEUX PORTES, ET ELLES RESTENT SECONDAIRES — recette du 27/09 ──
-            Le testeur voulait retirer « + Autre article ». Arbitrage de
-            Patrick, 29/09 : « le testeur a raison sur l'encombrement, pas sur
-            la fonction […] son étal d'abord, le catalogue ensuite ».
-            Ce bouton n'ouvre pas UN geste mais DEUX, et son nom n'en disait
-            aucun : chercher un produit dans le référentiel maître (198
-            références), ou vendre un montant libre quand rien ne correspond.
-            « Autre article » ne nommait ni l'un ni l'autre.
-            Il reste visuellement en retrait — bordure en tirets, fond ivoire,
-            à côté du filtre — pour ne pas concurrencer ses propres produits. */}
-        <motion.button type="button" whileTap={{ scale:0.98 }} onClick={() => setShowLibre(true)}
-          style={{ minHeight:'var(--caisse-cible-tactile)', padding:'0 var(--caisse-esp-3) 0 var(--caisse-esp-2)', borderRadius:'var(--caisse-rayon-3)', border:'1.5px dashed var(--caisse-vert)', background:'var(--caisse-ivoire)', color:'var(--caisse-vert)', font:'var(--caisse-font-texte)', fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:'var(--caisse-esp-1)', whiteSpace:'nowrap', fontFamily:'inherit', flexShrink:0 }}>
-          <Plus size={ICONE} aria-hidden="true" /> Chercher un autre produit
-        </motion.button>
         </div>
 
         {/* LA GRILLE — les cartes ivoire de la maquette : photo, nom,
@@ -1470,20 +1571,16 @@ function POSCaisseInner() {
           )}
         </div>
 
-        {/* ── PANIER + ENCAISSEMENT SUR LA MÊME SURFACE (lot A — VOIX-01) ──
-            Ce bloc n'existait qu'en `lg:` (le panneau de droite) ; sur
-            téléphone — le support du pilote — le panier et TOUT
-            l'encaissement étaient dans une feuille coulissante. Une marchande
-            qui ne lit pas devait donc deviner qu'un bouton cachait l'argent.
-            Ici, rien ne cache rien : les lignes, le total, le montant reçu,
-            la monnaie et « Payer en espèces » sont sur la page, sous les
-            produits, et se rejoignent en faisant défiler — jamais en ouvrant.
-            Même `renderCartLines()` / `renderCartFooter()` que le panneau de
-            droite : une seule logique, deux dispositions. */}
-        <section className="lg:hidden" id="caisse-paiement-mobile" style={{ marginBottom:'var(--caisse-esp-5)', scrollMarginTop:'var(--caisse-esp-3)' }}>
+        {/* ── « PANIER ACTUEL » — LA CARTE DE LA MAQUETTE (12/12/2026) ────────
+            Une seule carte, toutes tailles d'écran, SOUS la grille : titre et
+            compteur, lignes avec − / + et suppression, barre Total, et le
+            bouton « Encaisser · total » qui ouvre LA FEUILLE DE PAIEMENT
+            (contenu inchangé de l'ancien panneau : reçu, billets, monnaie,
+            validation — `renderCartFooter()`, la même machine). */}
+        <section aria-label="Panier actuel" style={{ marginBottom:'var(--caisse-esp-5)' }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-2)', marginBottom:'var(--caisse-esp-2)' }}>
             <h2 style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', margin:0 }}>
-              Panier actuel{nbItems > 0 && <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}> ({nbItems})</span>}
+              Panier actuel{nbItems > 0 && <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}> ({nbItems === 1 ? '1 article' : `${nbItems} articles`})</span>}
             </h2>
             {nbItems > 0 && (
               <button type="button" onClick={clearCart}
@@ -1498,63 +1595,156 @@ function POSCaisseInner() {
               Touche un produit pour l'ajouter au panier.
             </div>
           ) : (
-            <>
+            <div style={{ background:'var(--caisse-ivoire)', border:'1px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-4)', padding:'var(--caisse-esp-4)', display:'flex', flexDirection:'column', gap:'var(--caisse-esp-3)' }}>
+              {renderCartLines()}
               {renderCartTotal()}
-              <div style={{ background:'var(--caisse-ivoire)', border:'1px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-4)', padding:'0 var(--caisse-esp-4)', marginBottom:'var(--caisse-esp-3)' }}>
-                {renderCartLines()}
-              </div>
-              <div>
-                {renderCartFooter()}
-              </div>
-            </>
+              {/* « ENCAISSER · TOTAL » — le geste unique de la maquette : la
+                  feuille modale du paiement s'ouvre sur lui. */}
+              <motion.button type="button" whileTap={{ scale:0.98 }} onClick={ouvrirEncaissement}
+                aria-label={`Encaisser ${total.toLocaleString('fr-FR')} francs`}
+                style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:'var(--caisse-esp-2)', minHeight:56, border:'none', borderRadius:'var(--caisse-rayon-4)', background:'var(--caisse-vert)', color:'white', font:'var(--caisse-font-bouton)', fontSize:20, cursor:'pointer', fontFamily:'inherit' }}>
+                <Banknote size={ICONE} aria-hidden="true" />
+                Encaisser · {formatF(total)} F
+              </motion.button>
+            </div>
           )}
         </section>
       </div>
-
-      {/* Panier permanent — grand écran uniquement (mockup validé). Même
-          logique/JSX que le panneau coulissant mobile, via renderCartLines()/
-          renderCartFooter() : rien de dupliqué, juste affiché autrement. */}
-      <aside className="hidden lg:flex lg:flex-col" style={{ width:400, flexShrink:0, position:'sticky', top:100, maxHeight:'calc(100vh - 120px)', background:'var(--caisse-ivoire)', border:'1px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-4)', marginTop:'var(--caisse-esp-4)', overflowY:'auto' }}>
-        <div style={{ padding:'var(--caisse-esp-4) var(--caisse-esp-4) var(--caisse-esp-2)', display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-2)', flexShrink:0 }}>
-          <h2 style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', margin:0 }}>
-            Panier actuel {nbItems > 0 && <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}>({nbItems})</span>}
-          </h2>
-          {nbItems > 0 && (
-            <button type="button" onClick={clearCart} style={{ display:'flex', alignItems:'center', gap:'var(--caisse-esp-1)', minHeight:'var(--caisse-cible-tactile)', padding:'0 var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', border:'none', background:'var(--caisse-sable)', color:'var(--encre)', font:'var(--caisse-font-texte)', fontWeight:600, cursor:'pointer', fontFamily:'inherit' }}>
-              <Trash2 size={ICONE} aria-hidden="true" color="var(--caisse-gris-texte)" />
-              Vider
-            </button>
-          )}
-        </div>
-        {nbItems === 0 ? (
-          <div style={{ textAlign:'center', padding:'var(--caisse-esp-7) var(--caisse-esp-4)', color:'var(--caisse-gris-texte)', font:'var(--caisse-font-texte)' }}>
-            Touche un produit pour l'ajouter au panier.
-          </div>
-        ) : (
-          <>
-            {/* Le panneau défile EN ENTIER (overflowY sur l'aside) : avec les
-                billets, le pied est plus haut qu'un écran de portable, et un
-                bloc de lignes en flex:1 était écrasé à zéro — panier invisible. */}
-            <div style={{ flexShrink:0, padding:'0 var(--caisse-esp-4)' }}>
-              {renderCartTotal()}
-              {renderCartLines()}
-            </div>
-            <div style={{ padding:'var(--caisse-esp-4)', flexShrink:0 }}>
-              {renderCartFooter()}
-            </div>
-          </>
-        )}
-      </aside>
       </div>
+      )}
 
-      {/* PLUS DE FEUILLE « PANIER » (lot A — VOIX-01).
-          Elle portait, sur téléphone, le panier ET tout l'encaissement :
-          total, montant reçu, coupures, monnaie, « Payer en espèces ». Tout
-          cela est maintenant SUR la page (voir la section <section
-          className="lg:hidden"> plus haut). Une feuille en position fixe
-          avait de surcroît un défaut mesuré en recette : quand son pied
-          s'allongeait, le bouton qui TERMINE la vente sortait de l'écran et
-          rien ne défilait. Sur la page, ce problème n'existe pas. */}
+      {/* ── ONGLET HISTORIQUE (maquette) — les ventes du jour, sans quitter
+          la caisse. Total du jour, file d'attente de synchro, et la liste :
+          heure, articles, montant, statut. Rien de nouveau sous le soleil —
+          `getVentesJour()`, la même source que « Mes ventes ». */}
+      {onglet === 'historique' && (
+        <section aria-label="Historique des ventes du jour" style={{ display:'flex', flexDirection:'column', gap:'var(--caisse-esp-4)' }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-3)', padding:'var(--caisse-esp-4) var(--caisse-esp-5)', background:'var(--caisse-ivoire)', border:'1px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-4)' }}>
+            <div style={{ display:'flex', flexDirection:'column', gap:'var(--caisse-esp-1)' }}>
+              <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}>Total du jour</span>
+              <span style={{ font:'var(--caisse-font-h1)', color:'var(--caisse-vert-fonce)', fontVariantNumeric:'tabular-nums' }}>{ventesJourTotal.toLocaleString('fr-FR')} F</span>
+            </div>
+            <span style={{ font:'var(--caisse-font-legende)', fontWeight:700, padding:'var(--caisse-esp-1) var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-succes)', color:'var(--caisse-vert-fonce)', whiteSpace:'nowrap' }}>
+              {ventesJourEnAttente === 0 ? 'Tout est envoyé' : `${ventesJourEnAttente} en attente`}
+            </span>
+          </div>
+
+          {ventesJour.length === 0 ? (
+            <div style={{ textAlign:'center', padding:'var(--caisse-esp-7) var(--caisse-esp-4)', color:'var(--caisse-gris-texte)', font:'var(--caisse-font-texte)', background:'var(--caisse-ivoire)', border:'1.5px dashed var(--commerce-line)', borderRadius:'var(--caisse-rayon-4)' }}>
+              Aucune vente pour l'instant. Ta première t'attend sur l'onglet Vendre.
+            </div>
+          ) : (
+            <div style={{ display:'flex', flexDirection:'column', gap:'var(--caisse-esp-3)' }}>
+              {ventesJour.map((vente) => {
+                const articles = Array.isArray(vente.produits)
+                  ? (vente.produits as Array<{ nom?: string; quantite?: number }>).map((l) => `${l.quantite ?? 1} ${l.nom ?? 'article'}`).join(' · ')
+                  : '';
+                const heure = new Date(vente.date).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+                return (
+                  <article key={vente.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-3)', padding:'var(--caisse-esp-3) var(--caisse-esp-4)', background:'var(--caisse-ivoire)', border:'1px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-4)' }}>
+                    <div style={{ display:'flex', flexDirection:'column', gap:'var(--caisse-esp-1)', minWidth:0 }}>
+                      <span style={{ font:'var(--caisse-font-texte)', fontWeight:700, color:'var(--encre)', fontVariantNumeric:'tabular-nums' }}>{heure} · {vente.id?.slice(0, 8) || '—'}</span>
+                      <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{articles || vente.notes || 'Vente'}</span>
+                    </div>
+                    <span style={{ font:'var(--caisse-font-h2)', color:'var(--caisse-vert-fonce)', fontVariantNumeric:'tabular-nums', flexShrink:0 }}>
+                      {(Number(vente.montant) || 0).toLocaleString('fr-FR')} F
+                    </span>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ── ONGLET JOURNÉE (maquette) — le résumé de caisse et sa clôture.
+          Fond de caisse, ventes du jour, montant compté, écart, et le geste
+          final : « Clôturer la journée » (closeDay — la machine de l'accueil). */}
+      {onglet === 'journee' && (
+        <section aria-label="Résumé de caisse" style={{ display:'flex', flexDirection:'column', gap:'var(--caisse-esp-4)', padding:'var(--caisse-esp-4) var(--caisse-esp-5)', background:'var(--caisse-ivoire)', border:'1px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-5)', maxWidth:560 }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-3)' }}>
+            <h2 style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', margin:0 }}>Résumé de caisse</h2>
+            <span style={{ font:'var(--caisse-font-legende)', fontWeight:700, padding:'var(--caisse-esp-1) var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-succes)', color:'var(--caisse-vert-fonce)' }}>
+              {currentSession?.opened ? `Ouverte · ${new Date(currentSession.openedAt || Date.now()).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })}` : 'Fermée'}
+            </span>
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))', gap:'var(--caisse-esp-3)' }}>
+            <div style={{ padding:'var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-sable)', display:'flex', flexDirection:'column', gap:'var(--caisse-esp-1)' }}>
+              <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}>Fond de caisse</span>
+              <span style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', fontVariantNumeric:'tabular-nums' }}>{fondDeCaisseJour.toLocaleString('fr-FR')} F</span>
+            </div>
+            <div style={{ padding:'var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-sable)', display:'flex', flexDirection:'column', gap:'var(--caisse-esp-1)' }}>
+              <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}>Ventes du jour</span>
+              <span style={{ font:'var(--caisse-font-h2)', color:'var(--caisse-vert-fonce)', fontVariantNumeric:'tabular-nums' }}>{ventesJourTotal.toLocaleString('fr-FR')} F</span>
+            </div>
+          </div>
+          <label style={{ display:'flex', flexDirection:'column', gap:'var(--caisse-esp-1)' }}>
+            <span style={{ font:'var(--caisse-font-texte)', fontWeight:600, color:'var(--encre)' }}>Montant compté (F CFA)</span>
+            <input
+              value={comptageJour}
+              onChange={(e) => setComptageJour(e.target.value.replace(/[^\d]/g, ''))}
+              inputMode="numeric"
+              placeholder="—"
+              aria-label="Montant compté en fin de journée"
+              style={{ width:'100%', boxSizing:'border-box', minHeight:'var(--caisse-cible-tactile)', padding:'var(--caisse-esp-2) var(--caisse-esp-3)', border:'1.5px solid var(--commerce-line)', borderRadius:'var(--caisse-rayon-3)', font:'var(--caisse-font-h1)', fontSize:26, color:'var(--encre)', fontVariantNumeric:'tabular-nums', outline:'none', fontFamily:'inherit' }}
+            />
+          </label>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-3)', padding:'var(--caisse-esp-2) var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-sable)' }}>
+            <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}>Caisse attendue</span>
+            <span style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', fontVariantNumeric:'tabular-nums' }}>{caisseTheoriqueJour.toLocaleString('fr-FR')} F</span>
+          </div>
+          {comptage > 0 && (
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-3)', padding:'var(--caisse-esp-2) var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-succes)' }} role="status">
+              <span style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)' }}>Écart de clôture</span>
+              <span style={{ font:'var(--caisse-font-h2)', color: ecartJour === 0 ? 'var(--caisse-vert-fonce)' : 'var(--caisse-alerte)', fontVariantNumeric:'tabular-nums' }}>
+                {ecartJour === 0 ? 'Compte juste' : `${ecartJour > 0 ? '+' : ''}${ecartJour.toLocaleString('fr-FR')} F`}
+              </span>
+            </div>
+          )}
+          <motion.button type="button" whileTap={{ scale:0.98 }} onClick={() => { void clôturerJournee(); }} disabled={comptage <= 0}
+            style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:'var(--caisse-esp-2)', minHeight:56, border:'none', borderRadius:'var(--caisse-rayon-4)', background: comptage > 0 ? 'var(--caisse-vert)' : 'var(--caisse-gris-texte)', color:'white', font:'var(--caisse-font-bouton)', cursor: comptage > 0 ? 'pointer' : 'not-allowed', fontFamily:'inherit', opacity: comptage > 0 ? 1 : 0.6 }}>
+            <Lock size={ICONE} aria-hidden="true" />
+            Clôturer la journée
+          </motion.button>
+        </section>
+      )}
+
+      {/* ── LA FEUILLE DE PAIEMENT (maquette) — l'encaissement en bas de
+          l'écran. Son contenu est EXACTEMENT l'ancien panneau permanent :
+          `renderCartFooter()` porte le moyen de paiement, le reçu en billets
+          ou en chiffres, « Compte juste », la relecture financière et le
+          bouton qui valide — la même machine, le même verrou
+          `paiementEnCoursRef`, rien ne change pour la voix. */}
+      <AnimatePresence>
+        {showEncaissement && nbItems > 0 && (
+          <motion.div
+            initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
+            onClick={() => setShowEncaissement(false)}
+            style={{ position:'fixed', inset:0, zIndex:115, background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'flex-end', justifyContent:'center' }}
+            role="dialog" aria-modal="true" aria-label="Paiement espèces"
+          >
+            <motion.div
+              initial={{ y:60 }} animate={{ y:0 }} exit={{ y:60 }}
+              transition={{ type:'spring', damping:30, stiffness:300 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{ width:'100%', maxWidth:560, maxHeight:'92vh', overflowY:'auto', background:'var(--caisse-ivoire)', borderTopLeftRadius:'var(--caisse-rayon-5)', borderTopRightRadius:'var(--caisse-rayon-5)', padding:'var(--caisse-esp-3) var(--caisse-esp-4) calc(var(--caisse-esp-5) + env(safe-area-inset-bottom))' }}
+            >
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-2)', marginBottom:'var(--caisse-esp-2)' }}>
+                <div style={{ font:'var(--caisse-font-h2)', color:'var(--encre)' }}>Paiement espèces</div>
+                <button type="button" onClick={() => setShowEncaissement(false)} aria-label="Fermer le paiement"
+                  style={{ width:44, height:44, display:'inline-flex', alignItems:'center', justifyContent:'center', border:'1px solid var(--trait)', borderRadius:'50%', background:'transparent', color:'var(--encre)', cursor:'pointer', flexShrink:0 }}>
+                  <X size={22} aria-hidden="true" />
+                </button>
+              </div>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-2)', padding:'var(--caisse-esp-2) var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-sable)', marginBottom:'var(--caisse-esp-3)' }}>
+                <span style={{ font:'var(--caisse-font-texte)', color:'var(--encre)' }}>À payer</span>
+                <span style={{ font:'var(--caisse-font-h1)', color:'var(--caisse-vert-fonce)', fontVariantNumeric:'tabular-nums' }}>{total.toLocaleString('fr-FR')} F</span>
+              </div>
+              {renderCartFooter()}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Crédit désactivé en pilote espèces : le modal n'est jamais monté (les
           boutons déclencheurs sont masqués ; ce garde interdit tout accès résiduel). */}
@@ -1958,11 +2148,17 @@ function POSCaisseInner() {
                 voix qui se recouvrent. En faire une région annoncée reste
                 possible et se décide avec Patrick : c'est de la doctrine voix,
                 pas de la correction de dette. Ni Manus ni la base ne l'ont. */}
+            {/* MAQUETTE — LE REÇU : « Vente enregistrée ! » et le badge qui dit
+                OÙ elle vit (serveur ou téléphone, jamais les deux mots pour le
+                même état). */}
             {lastSale.statut === 'confirmee' ? (
-              <div style={{ font:'var(--caisse-font-h2)', color:'var(--caisse-vert)', marginBottom:'var(--caisse-esp-2)' }}>Vente réussie</div>
+              <div style={{ font:'var(--caisse-font-h2)', color:'var(--caisse-vert)', marginBottom:'var(--caisse-esp-2)' }}>Vente enregistrée !</div>
             ) : (
               <div style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', marginBottom:'var(--caisse-esp-2)' }}>Vente gardée sur le téléphone</div>
             )}
+            <span style={{ display:'inline-block', font:'var(--caisse-font-legende)', fontWeight:700, padding:'var(--caisse-esp-1) var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', background:'var(--caisse-succes)', color:'var(--caisse-vert-fonce)', marginBottom:'var(--caisse-esp-3)' }}>
+              {lastSale.statut === 'confirmee' ? 'Synchronisée avec le serveur' : 'En attente d\'envoi — le réseau reviendra'}
+            </span>
             <div style={{ font:'var(--caisse-font-h1)', fontSize:36, color:'var(--encre)', fontVariantNumeric:'tabular-nums' }}>{lastSale.montant.toLocaleString('fr-FR')} F</div>
             <div style={{ font:'var(--caisse-font-texte)', color:'var(--caisse-gris-texte)', marginTop:'var(--caisse-esp-2)' }}>
               {lastSale.moyen}{lastSale.monnaie > 0 ? ` · rendu ${lastSale.monnaie.toLocaleString('fr-FR')} F` : ''}

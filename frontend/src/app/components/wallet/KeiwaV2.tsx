@@ -34,7 +34,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
 import {
   ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronLeft, ChevronRight,
-  Clock3, CreditCard, Delete, Eye, Filter, Flashlight, HelpCircle, Image as ImageGalerie,
+  Clock3, CreditCard, Delete, Eye, Filter, HelpCircle,
   EyeOff, Lock, Mic, Phone, Plus, Receipt, ScanLine, Send, ShieldCheck, Target,
   User, Volume2, Wallet as IconeWallet,
 } from 'lucide-react';
@@ -48,6 +48,8 @@ import {
 } from '../../services/api/wallets-api';
 import tataAccueil from '../../../assets/redesign/tata-accueil.webp';
 import { useKeiwaVoix } from './useKeiwaVoix';
+import { ScannerKeiwa } from './ScannerKeiwa';
+import { VerrouCaisseKeiwa } from './VerrouCaisseKeiwa';
 import { ECRANS_KEIWA, EXEMPLES_VOIX, interpreterCommande, type ActionKeiwa, type EcranKeiwa } from './keiwaVoix';
 import {
   CARTE_DEMO, ENVOI_DEMO, EPARGNE_DEMO, FOURNISSEURS_MOBILE, LIBELLES_TYPE, MOUVEMENTS_DEMO,
@@ -270,10 +272,19 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
     return { choix, montant: String(montantInitial('reception-qr', 10000)) };
   });
   const [carteVerrouillee, setCarteVerrouillee] = useState(false);
-  const [lampe, setLampe] = useState(false);
   const [toast, setToast] = useState<{ texte: string; type: 'ok' | 'info' } | null>(null);
   const toastMinuteur = useRef<number | null>(null);
   const [messageVoix, setMessageVoix] = useState(voixDire ? (ditInitial || EXEMPLES_VOIX[ecranInitial]) : '');
+  // ── LE VERROU DE CAISSE (retour terrain, 12/12/2026) ────────────────────
+  // « On a plus le verrou, remets-le » : dépenser depuis Keiwa (envoyer,
+  // retirer, payer au scanner) exige une journée OUVERTE. Le geste demandé
+  // est MIS EN ATTENTE ici ; `VerrouCaisseKeiwa` porte la porte (ouverture
+  // vocale du fond, comptage à la main) et le rejoue dès qu'elle est ouverte.
+  const [actionVerrou, setActionVerrou] = useState<(() => void) | null>(null);
+  const demarrerDepense = (action: () => void) => {
+    if (demo) { action(); return; }
+    setActionVerrou(() => action);
+  };
 
   // ── Données dérivées (réel : serveur ; démo : maquette) ─────────────────
 
@@ -334,7 +345,44 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
 
   const choisirNav = (choix: 'keiwa' | 'transferts' | 'paiements' | 'moi') => {
     if (choix === 'moi') { retourMoi(); return; }
-    setEcran(choix === 'keiwa' ? 'accueil' : choix === 'transferts' ? 'envoyer' : 'scanner');
+    // Envoyer et payer passent par le verrou de caisse ; revenir à l'accueil, non.
+    if (choix === 'transferts') { demarrerDepense(() => setEcran('envoyer')); return; }
+    if (choix === 'paiements') { demarrerDepense(() => setEcran('scanner')); return; }
+    setEcran('accueil');
+  };
+
+  // ── « ÉCOUTER » : UNE CONSIGNE PARLÉE, PAS UN MICRO (retour terrain 12/12) ─
+  // Le bouton portait une icône haut-parleur et le mot « Écouter », mais son
+  // geste ouvrait le MICRO — la marchande demandait la consigne et se
+  // retrouvait écoutée. La consigne se DIT (l'audioManager porte la voix sur
+  // l'APK) ; le micro reste le geste explicite de la bulle de Tantie.
+  const direConsigneAccueil = () => {
+    arreter();
+    parler([
+      'Bienvenue dans ton Keiwa.',
+      soldeVisible ? `Tu as ${formatFcfa(soldeAffiche)} disponibles.` : 'Ton solde est masqué.',
+      'Tu peux envoyer de l\u2019argent, payer avec ton QR, recharger, ou retirer.',
+    ].join(' '));
+  };
+
+  // ── LE QR LU PAR LE SCANNER PRÉPARE LE PAIEMENT, SANS L'EXÉCUTER ──────
+  // Le QR Keiwa porte { keiwa, nom, tel } en JSON : on préremplit l'envoi et
+  // la marchande VÉRIFIE le nom et le montant avant de partir. Toute autre
+  // valeur (URL, texte) est montrée telle quelle — on n'invente rien.
+  const qrReconnu = (valeur: string) => {
+    setMessageVoix(valeur);
+    try {
+      const data = JSON.parse(valeur) as { keiwa?: boolean; nom?: string; tel?: string };
+      if (data?.keiwa && data?.tel) {
+        const tel = String(data.tel).replace(/\D/g, '').slice(-10);
+        setEnvoi((e) => ({ ...e, telephone: tel, nom: String(data.nom || '').trim() || e.nom, destinataireId: '' }));
+        direToast(`QR de ${String(data.nom || 'ce Keiwa').trim()} lu. Vérifie le montant avant d'envoyer.`);
+        setEcran('envoyer');
+        return;
+      }
+    } catch { /* pas du JSON : URL ou texte — montré tel quel, rien d'inventé */ }
+    const raccourci = valeur.length > 48 ? `${valeur.slice(0, 45)}…` : valeur;
+    direToast(`QR lu : ${raccourci}`, 'info');
   };
 
   // ── Envoi : relecture puis PIN, jamais l'inverse ────────────────────────
@@ -733,7 +781,15 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
 
   const appliquerAction = (action: ActionKeiwa) => {
     switch (action.genre) {
-      case 'ecran': setEcran(action.ecran); break;
+      case 'ecran':
+        // Envoyer, retirer et payer au scanner passent par le VERROU DE CAISSE,
+        // même à la voix — le geste demandé attend que la journée soit ouverte.
+        if (action.ecran === 'envoyer' || action.ecran === 'retirer' || action.ecran === 'scanner') {
+          demarrerDepense(() => setEcran(action.ecran));
+        } else {
+          setEcran(action.ecran);
+        }
+        break;
       case 'solde':
         if (ecran === 'banque') {
           if (demo) { parler(`Tu as mis de côté ${formatFcfa(epargne)}.`); direToast(`Épargne : ${formatFcfa(epargne)}`, 'info'); }
@@ -768,11 +824,9 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
         break;
       case 'partage': void partagerQR(); break;
       case 'enregistrer': enregistrerQR(); break;
-      case 'galerie': direToast('Choisis une image contenant un QR.', 'info'); break;
+      case 'galerie': direToast("Le scanner décode l'image que tu choisis — touche « Ma galerie » sur l'écran du scanner.", 'info'); break;
       case 'lampe': {
-        const allumee = !lampe;
-        setLampe(allumee);
-        direToast(allumee ? 'Lampe allumée.' : 'Lampe éteinte.', 'info');
+        direToast(ecran === 'scanner' ? 'Touche « Lampe » sur l\u2019écran du scanner.' : 'La lampe vit sur l\u2019écran du scanner.', 'info');
         break;
       }
       case 'aide': direToast('Scanne le QR : tu vérifieras le nom et le montant avant de payer.', 'info'); break;
@@ -824,7 +878,9 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
               <div className="kw2-topbar">
                 <button type="button" className="kw2-home-back" onClick={retourMoi}><ChevronLeft /> Moi</button>
                 <div className="kw2-home-tools">
-                  <button type="button" className="kw2-listen" onClick={ecouter}><Volume2 /> Écouter</button>
+                  {/* ÉCOUTER : la consigne PARLÉE de l'accueil (solde, gestes) —
+                      plus jamais le micro déguisé en haut-parleur. */}
+                  <button type="button" className="kw2-listen" onClick={direConsigneAccueil}><Volume2 /> Écouter</button>
                   <button type="button" className="kw2-tante" onClick={() => choisirNav('moi')} aria-label="Profil"><img src={tataAccueil} alt="Profil" /></button>
                 </div>
               </div>
@@ -857,10 +913,10 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
               <span className="kw2-qr-legende">Touchez pour agrandir ou scanner un QR</span>
             </button>
             <div className="kw2-actions">
-              <button type="button" className="kw2-action" onClick={() => setEcran('envoyer')}><Send /><span>Envoyer</span></button>
+              <button type="button" className="kw2-action" onClick={() => demarrerDepense(() => setEcran('envoyer'))}><Send /><span>Envoyer</span></button>
               <button type="button" className="kw2-action" onClick={() => setEcran('qr')}><ScanLine /><span>Paiements</span></button>
               <button type="button" className="kw2-action" onClick={() => setEcran('recharger')}><Plus /><span>Recharger</span></button>
-              <button type="button" className="kw2-action" onClick={() => setEcran('retirer')}><ArrowDownToLine /><span>Retirer</span></button>
+              <button type="button" className="kw2-action" onClick={() => demarrerDepense(() => setEcran('retirer'))}><ArrowDownToLine /><span>Retirer</span></button>
             </div>
             <div className="kw2-section">
               <b>Derniers mouvements</b>
@@ -1219,7 +1275,7 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
             </button>
             <div className="kw2-qr-tabs" role="tablist" aria-label="Actions QR">
               <button type="button" className="kw2-qr-tab kw2-qr-tab--actif" role="tab" aria-selected="true">Mon QR</button>
-              <button type="button" className="kw2-qr-tab" role="tab" aria-selected="false" onClick={() => setEcran('scanner')}>Scanner</button>
+              <button type="button" className="kw2-qr-tab" role="tab" aria-selected="false" onClick={() => demarrerDepense(() => setEcran('scanner'))}>Scanner</button>
             </div>
             <div>
               <div className="kw2-titre">Mon QR Keiwa</div>
@@ -1250,27 +1306,10 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
               <div className="kw2-titre">Scanner un QR</div>
               <p className="kw2-sub">Scanne le code d'un commerçant ou d'une personne.</p>
             </div>
-            <div className={`kw2-scanner${lampe ? ' kw2-scanner--lampe' : ''}`}>
-              <div className="kw2-scanner-cadre" />
-              <i className="kw2-scanner-ligne" aria-hidden="true" />
-              <span>Place le QR dans le cadre</span>
-            </div>
-            <div className="kw2-actions kw2-actions--trois">
-              <button type="button" className="kw2-action" onClick={() => direToast('Choisis une image contenant un QR.', 'info')}>
-                <ImageGalerie /><span>Ma galerie</span>
-              </button>
-              <button
-                type="button"
-                className={`kw2-action${lampe ? ' kw2-action--actif' : ''}`}
-                onClick={() => { setLampe((allumee) => !allumee); direToast(lampe ? 'Lampe éteinte.' : 'Lampe allumée.', 'info'); }}
-              >
-                <Flashlight /><span>Lampe</span>
-              </button>
-              <button type="button" className="kw2-action" onClick={() => direToast('Scanne le QR : tu vérifieras le nom et le montant avant de payer.', 'info')}>
-                <HelpCircle /><span>Aide</span>
-              </button>
-            </div>
-            <div className="kw2-note">Tu vérifieras le nom et le montant avant tout paiement.</div>
+            {/* LE SCANNER QUI SCANNE VRAIMENT — caméra, décodage jsqr local,
+                galerie et lampe réelles (retour terrain 12/12/2026 : « le
+                scanner est une simulation »). */}
+            <ScannerKeiwa demo={demo} onQRReconnu={qrReconnu} direToast={direToast} />
           </div>
         );
 
@@ -1356,6 +1395,16 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
   return (
     <div className={`kw2${demo ? ' kw2--demo' : ''}`}>
       <div className="kw2-corps">{contenu()}</div>
+
+      {/* LE VERROU DE CAISSE — devant toute dépense tant que la journée
+          n'est pas ouverte (retour terrain 12/12/2026). Monté uniquement en
+          mode réel : l'aperçu n'a ni AppContext, ni caisse. */}
+      {actionVerrou && !demo && (
+        <VerrouCaisseKeiwa
+          actionApresOuverture={() => { setActionVerrou(null); actionVerrou(); }}
+          onAbandon={() => setActionVerrou(null)}
+        />
+      )}
 
       {messageVoix && !enEcoute && (
         <motion.div className="kw2-bulle" role="status" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
