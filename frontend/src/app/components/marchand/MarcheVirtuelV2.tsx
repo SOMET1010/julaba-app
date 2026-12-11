@@ -166,7 +166,21 @@ function BoutonMicro({ ecouter, actif, label = 'Parler à la voix' }: {
 }) {
   return (
     <button type="button" className={`mv2-micro${actif ? ' mv2-micro--actif' : ''}`} onClick={ecouter} aria-label={label} title={label}>
-      <ShoppingCart aria-hidden="true" />
+      <Mic aria-hidden="true" />
+    </button>
+  );
+}
+
+function BoutonConsigne({ parler, ecouter, texte }: { parler: (texte: string, apresLecture?: () => void) => void; ecouter: () => void; texte: string }) {
+  const lirePuisEcouter = () => {
+    // Le micro est ouvert par le callback de fin réel de speechSynthesis,
+    // jamais sur un délai arbitraire.
+    parler(texte, ecouter);
+  };
+  return (
+    <button type="button" className="mv2-consigne" onClick={lirePuisEcouter}>
+      <Volume2 aria-hidden="true" />
+      <span>Écouter la consigne</span>
     </button>
   );
 }
@@ -174,7 +188,7 @@ function BoutonMicro({ ecouter, actif, label = 'Parler à la voix' }: {
 function BulleVoix({ texte, fermer }: { texte: string; fermer: () => void }) {
   return (
     <div className="mv2-dit" role="status">
-      <ShoppingCart aria-hidden="true" />
+      <Mic aria-hidden="true" />
       <span>Tu as dit : « {texte} »</span>
       <button type="button" onClick={fermer} aria-label="Fermer la bulle"><X aria-hidden="true" /></button>
     </div>
@@ -182,14 +196,22 @@ function BulleVoix({ texte, fermer }: { texte: string; fermer: () => void }) {
 }
 
 
-function BulleBadge({ panier }: { panier: Record<string, number> }) {
+function BulleBadge({ panier, ouvrir }: {
+  panier: Record<string, number>;
+  ouvrir: () => void;
+}) {
   const count = Object.values(panier).reduce((sum, q) => sum + q, 0);
   if (count === 0) return null;
   return (
-    <div className="mv2-badge mv2-badge--orange" role="status" aria-label={count === 1 ? "1 article au panier" : `${count} articles au panier`}>
+    <button
+      type="button"
+      className="mv2-badge mv2-badge--orange"
+      onClick={ouvrir}
+      aria-label={count === 1 ? "Ouvrir le panier, 1 article" : `Ouvrir le panier, ${count} articles`}
+    >
       <ShoppingCart aria-hidden="true" />
       <span>{count}</span>
-    </div>
+    </button>
   );
 }
 function NavigationInterne({ etape, aller, info }: {
@@ -312,6 +334,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
   const [signalementType, setSignalementType] = useState('fraude');
   const [signalementDescription, setSignalementDescription] = useState('');
   const [messageVoix, setMessageVoix] = useState(demo && voixParam === 'dire' ? transcriptInitial : '');
+  const [microInvite, setMicroInvite] = useState(etapeInitiale === 'decouverte');
   const [traitementEnCours, setTraitementEnCours] = useState(false);
   const [erreurPaiement, setErreurPaiement] = useState('');
   const verrouEnCours = useRef(false);
@@ -418,6 +441,8 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
     setQuantite(panier[cible.id] ?? 1);
     setEtape('produit');
     setMessageVoix('');
+    const consigneProduit = `${cible.nom}. Vendu par ${cible.vendeurNom}, ${cible.vendeurType === 'producteur' ? 'producteur' : 'coopérative'}, au prix de ${formatFcfa(cible.prix)} par ${cible.unite}. Dis maintenant la quantité que tu veux acheter.`;
+    parler(consigneProduit, ecouter);
   };
 
   const ajouterDirect = (cible: ProduitMarche) => {
@@ -868,6 +893,21 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
     onCommande: traiterCommandeVoix,
   });
 
+  // À la fin de l'introduction, Tantie rappelle le geste vocal. Le navigateur
+  // peut bloquer une parole automatique avant un premier geste utilisateur :
+  // dans ce cas, l'invitation écrite et le micro clignotant restent le filet.
+  useEffect(() => {
+    setMicroInvite(etape === 'decouverte' && !enEcoute);
+  }, [enEcoute, etape]);
+
+  useEffect(() => {
+    if (etape !== 'decouverte' || demo) return;
+    const minuteur = window.setTimeout(() => {
+      parler('Tu peux cliquer sur le micro pour me dire ce que tu veux acheter.');
+    }, 700);
+    return () => window.clearTimeout(minuteur);
+  }, [demo, etape, parler]);
+
   const bulleVoix = messageVoix && !enEcoute
     ? <BulleVoix texte={messageVoix} fermer={() => setMessageVoix('')} />
     : null;
@@ -882,7 +922,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               <span className="mv2-brand"><b>J</b> JULABA</span>
               <div className="mv2-top-actions">
                 <img className="mv2-avatar" src={tataAccueil} alt="Tantie" />
-                <BulleBadge panier={panier} />
+                <BulleBadge panier={panier} ouvrir={() => setEtape('panier')} />
               </div>
             </div>
             {bulleVoix}
@@ -898,10 +938,14 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
                 placeholder="Rechercher un produit"
                 aria-label="Rechercher un produit"
               />
-              <button type="button" className="mv2-micro mv2-micro--nu" onClick={ecouter} aria-label="Rechercher à la voix">
-                <ShoppingCart aria-hidden="true" />
-              </button>
-            </label>
+               <button type="button" className={`mv2-micro mv2-micro--nu${microInvite ? ' mv2-micro--invite' : ''}`} onClick={ecouter} aria-label="Rechercher à la voix">
+                 <Mic aria-hidden="true" />
+               </button>
+             </label>
+             <p className={`mv2-voix-invitation${microInvite ? ' mv2-voix-invitation--active' : ''}`} aria-live="polite">
+               <Mic aria-hidden="true" /> Clique sur le micro et dis ce que tu veux acheter.
+             </p>
+             <BoutonConsigne parler={parler} ecouter={ecouter} texte="Tu peux cliquer sur le micro pour me dire ce que tu veux acheter." />
             <div className="mv2-tabs" role="tablist" aria-label="Catégories du marché">
               {ONGLETS.map((o) => (
                 <button
@@ -1001,6 +1045,13 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               </div>
             </div>
             {bulleVoix}
+            <BoutonConsigne
+              parler={parler}
+              ecouter={ecouter}
+              texte={produit
+                ? `${produit.nom}. Vendu par ${produit.vendeurNom}, au prix de ${formatFcfa(produit.prix)} par ${produit.unite}. Choisis ensuite la quantité.`
+                : 'Choisis la quantité que tu veux acheter, puis ajoute le produit au panier.'}
+            />
             <div className="mv2-hero">{produit?.emoji ?? '🌾'}</div>
             <div>
               <div className="mv2-title">{produit?.nom}</div>
@@ -1010,15 +1061,21 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               <strong>{formatFcfa(produit?.prix ?? 0)}</strong>
               <span>/ {produit?.unite ?? 'kg'}</span>
             </div>
-            <div className="mv2-vendeur">
-              <span className="mv2-vendeur-avatar">{produit?.vendeurType === 'producteur' ? '🌾' : '🤝'}</span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <b>{produit?.vendeurNom} · {produit?.vendeurType === 'producteur' ? 'Producteur' : 'Coopérative'}</b>
-                <span>{produit?.localisation} · <span className="mv2-etoiles">{etoiles(produit?.note ?? 0)}</span> {formatNote(produit?.note ?? 0)}</span>
-              </div>
-              <ChevronRight className="mv2-icone" aria-hidden="true" />
-            </div>
-            <div className="mv2-notice">
+             <div className="mv2-vendeur">
+               <span className="mv2-vendeur-avatar">{produit?.vendeurType === 'producteur' ? '🌾' : '🤝'}</span>
+               <div style={{ flex: 1, minWidth: 0 }}>
+                 <small className="mv2-vendeur-label">Vendu par</small>
+                 <b>{produit?.vendeurNom} · {produit?.vendeurType === 'producteur' ? 'Producteur' : 'Coopérative'}</b>
+                 <span>{produit?.localisation} · <span className="mv2-etoiles">{etoiles(produit?.note ?? 0)}</span> {formatNote(produit?.note ?? 0)}</span>
+               </div>
+               <ChevronRight className="mv2-icone" aria-hidden="true" />
+             </div>
+             <div className="mv2-produit-details" aria-label="Informations de l'offre">
+               <div><span>Prix</span><strong>{formatFcfa(produit?.prix ?? 0)} / {produit?.unite ?? 'kg'}</strong></div>
+               <div><span>Stock disponible</span><strong>{produit?.stock ?? 0} {produit?.unite ?? 'unité'}{(produit?.stock ?? 0) > 1 ? 's' : ''}</strong></div>
+               <div><span>Zone</span><strong>{produit?.localisation || 'Côte d’Ivoire'}</strong></div>
+             </div>
+             <div className="mv2-notice">
               <b>i</b>
               <span>{produit?.conditionsVente || 'Retrait possible demain ou livraison au marché d’Adjamé.'}</span>
             </div>
@@ -1052,6 +1109,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               </div>
             </div>
             {bulleVoix}
+            <BoutonConsigne parler={parler} ecouter={ecouter} texte="Vérifie tes articles et dis : choisis la réception, quand tu es prête." />
             <div className="mv2-title">Mon panier</div>
             <div className="mv2-produits">
               {lignesPanier.length === 0 ? (
@@ -1097,6 +1155,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               <BoutonMicro ecouter={ecouter} actif={enEcoute} />
             </div>
             {bulleVoix}
+            <BoutonConsigne parler={parler} ecouter={ecouter} texte="Dis livraison au marché ou je vais retirer pour choisir comment recevoir ta commande." />
             <div className="mv2-title">Comment recevoir ?</div>
             <p className="mv2-sub">Les vendeurs prépareront ta commande après confirmation.</p>
             <button
@@ -1165,6 +1224,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               <BoutonMicro ecouter={ecouter} actif={enEcoute} />
             </div>
             {bulleVoix}
+            <BoutonConsigne parler={parler} ecouter={ecouter} texte="Dis Keiwa, mobile money ou espèces pour choisir comment payer." />
             <div className="mv2-title">Comment veux-tu payer ?</div>
             <div className="mv2-ligne mv2-ligne--total mv2-ligne--isolee">
               <span>Total de la commande</span><strong>{formatFcfa(totalCommande)}</strong>
@@ -1249,6 +1309,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               <BoutonMicro ecouter={ecouter} actif={enEcoute} />
             </div>
             {bulleVoix}
+            <BoutonConsigne parler={parler} ecouter={ecouter} texte="Ton code PIN ne se dit pas. Tape tes quatre chiffres sur le pavé, puis valide." />
             <div className="mv2-succes" aria-hidden="true">✓</div>
             <div className="mv2-title mv2-centre">Confirme la commande</div>
             <p className="mv2-sub mv2-centre">
@@ -1294,6 +1355,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               <BoutonMicro ecouter={ecouter} actif={enEcoute} />
             </div>
             {bulleVoix}
+            <BoutonConsigne parler={parler} ecouter={ecouter} texte="Ta commande est envoyée. Dis suivre ma commande ou continuer mes achats." />
             <div className="mv2-succes" aria-hidden="true">✓</div>
             <div className="mv2-title mv2-centre">Commande envoyée</div>
             <p className="mv2-sub mv2-centre">Les vendeurs vont préparer tes produits.</p>
@@ -1338,6 +1400,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
               </div>
             </div>
             {bulleVoix}
+            <BoutonConsigne parler={parler} ecouter={ecouter} texte="Dis commandes en cours ou commandes terminées pour filtrer ton historique." />
             <div className="mv2-title">Mes commandes</div>
             <div className="mv2-tabs" role="tablist" aria-label="Filtre des commandes">
               <button
@@ -1449,7 +1512,7 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
             <div className="mv2-ecoute-micro">
               <span className="mv2-onde mv2-onde--a" aria-hidden="true" />
               <span className="mv2-onde mv2-onde--b" aria-hidden="true" />
-              <span className="mv2-ecoute-rond"><ShoppingCart aria-hidden="true" /></span>
+              <span className="mv2-ecoute-rond"><Mic aria-hidden="true" /></span>
             </div>
             <p className="mv2-ecoute-transcript">{transcript || 'Je t’écoute…'}</p>
             <p className="mv2-ecoute-aide">Tu peux dire : « {EXEMPLES_VOIX[etape]} »</p>

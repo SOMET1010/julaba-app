@@ -42,6 +42,7 @@ import { toast } from 'sonner';
 import { useLangPref } from '../../hooks/useLangPref';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
 import { useVoiceCore, type VoiceProcessResponse } from '../../hooks/useVoiceCore';
+import { useMarcheVoix } from './useMarcheVoix';
 import { useApp } from '../../contexts/AppContext';
 import { useCaisse } from '../../contexts/CaisseContext';
 import { useRaccourcis } from '../../contexts/RaccourcisContext';
@@ -63,6 +64,7 @@ import { useSpeakMessage } from '../../i18n/voice/speakMessage';
 import { t } from '../../i18n/voice/runtime';
 import type { LigneProvisoire } from '../../services/ligneProvisoire';
 import { resumeQuantite } from '../../services/dialoguesTata';
+import { info as traceVoix, ecoute as traceEcoute } from '../../utils/voiceTrace';
 import { guidageVocal } from '../../utils/accessMode';
 import { vibrerSucces, vibrerTic } from '../../utils/haptique';
 import { SaisieGuidee } from './SaisieGuidee';
@@ -179,10 +181,12 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   const venteLueParLeMoteur = useRef('');
   const direEtRetenir = useCallback((texte: string) => {
     dernierePhraseRef.current = texte;
+    traceVoix('VENTE_CONSIGNE', { etape: 'lecture', texte });
     speak(texte);
   }, [speak]);
   const direEtRetenirMessage = useCallback((id: string, vars?: Record<string, string | number>) => {
     dernierePhraseRef.current = speakMessage(id, vars).texte;
+    traceVoix('VENTE_CONSIGNE', { etape: id, variables: vars || {} });
   }, [speakMessage]);
 
   const objectifCtx = useObjectif();
@@ -247,6 +251,14 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   // directement dans le produit passé à addToCart (le négoce prime → on
   // neutralise la promo catalogue), sans second appel.
   const ajouterLigneAuPanier = (l: LigneProvisoire) => {
+    traceVoix('VENTE_ETAPE', {
+      etape: 'ajout_panier',
+      produit: l.nomAffiche,
+      quantite: l.quantite,
+      unite: l.unite,
+      prixUnitaire: l.prixUnitaire,
+      total: l.total,
+    });
     // REPRISE (§3) — la version CONFIRMÉE est persistée AVANT l'écriture au
     // panier : si l'appareil meurt dans ce créneau, la ligne est reproposée
     // à la réouverture au lieu de disparaître entre le « oui » et le panier.
@@ -316,8 +328,12 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
    * l'effet plus bas) l'appelle aussi, et il ne doit exister qu'UNE façon
    * d'ajouter une vente dictée au panier.
    */
-  const vendreUnifie = (nomParle: string | undefined, quantite: number, montant: number, uniteParlee?: string | null, lectureDictee?: 'unitaire' | 'total' | null) =>
-    vendreVocalUnifie(nomParle, quantite, montant, {
+  const vendreUnifie = (nomParle: string | undefined, quantite: number, montant: number, uniteParlee?: string | null, lectureDictee?: 'unitaire' | 'total' | null) => {
+    traceVoix('VENTE_ETAPE', {
+      etape: 'interpretation', produit: nomParle || null, quantite, unite: uniteParlee || null,
+      prixPresent: montant > 0, lecturePrix: lectureDictee || null,
+    });
+    return vendreVocalUnifie(nomParle, quantite, montant, {
       products,
       // Capture d'abord la ligne : `addToCart` réel ne doit arriver qu'après
       // la confirmation visuelle/vocale de `ConfirmationLigne`.
@@ -338,6 +354,10 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       // Voir FournisseurDemandePrix, plus haut dans ce fichier.
       demanderPrix: demanderPrixAuParent
         ? ({ nom, quantite: qteDite, unite, raison, montant: montantDit }) => {
+          traceVoix('VENTE_ETAPE', {
+            etape: 'demande_prix', nom, quantite: qteDite, unite, raison,
+            prixPresent: typeof montantDit === 'number' && montantDit > 0,
+          });
           setSaisieOuverte(false);
           demanderPrixAuParent({ nom, quantite: qteDite, unite, raison, montant: montantDit });
         }
@@ -349,15 +369,17 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       // CETTE surface s'ouvre et la phrase — celle du catalogue i18n, résolue
       // par vendreVocalUnifie, jamais réécrite ici — s'affiche.
       signalerBlocage: ({ texte }) => {
+        traceVoix('VENTE_BLOCAGE', { etape: 'prix_manquant', texte });
         setSaisieOuverte(true);
         toast.warning(texte);
         dernierePhraseRef.current = texte; // « réécouter » la dit, même différée
       },
     }, uniteParlee, lectureDictee);
+  };
 
   const {
     state, response, pendingResponse, transcript, liveTranscript, error, volume,
-    handleMicClick, reset, confirmAction, cancelAction, isSpeaking, startRecording,
+    handleMicClick, reset, confirmAction, cancelAction, isSpeaking, startRecording, sendText,
   } = useVoiceCore({
     // VOX-01 — 60 s était la cause directe du paragraphe de six lignes que
     // Patrick a vu à l'écran : le micro accumulait une minute de tout ce qui
@@ -461,6 +483,15 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       } as Partial<VoiceProcessResponse>;
     },
     onAction: async (data) => {
+      traceVoix('VENTE_TRANSCRIPTION', {
+        etat: state,
+        texte: data.transcript || '',
+        intention: data.intent || null,
+        action: data.action?.type || null,
+        produit: data.action?.produit || null,
+        quantite: data.action?.quantite || null,
+        prixPresent: typeof data.action?.montant === 'number' && data.action.montant > 0,
+      });
       // L'ENCAISSEMENT N'EST PAS À MOI. Transmis à la caisse, et on s'arrête :
       // pas de vente, pas de rafraîchissement, rien. Tout ce qui suit dans ce
       // gestionnaire remplit le panier ; une phrase d'encaissement n'y
@@ -558,9 +589,11 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
         }
       } else if (action?.type === 'demander_vente') {
         // Tata vient de poser « Que veux-tu vendre ? » (le moteur l'a dite) :
-        // rien à écrire, aucun panier à toucher. Sans cette branche, la
-        // demande retomberait dans le rafraîchissement final, sans dommage
-        // mais sans raison.
+        // rien à écrire, aucun panier à toucher. On la redit explicitement :
+        // selon le navigateur, la réponse du moteur peut être reçue sans
+        // synthèse, alors que cette transition doit toujours inviter la
+        // marchande à dicter le produit et la quantité.
+        direEtRetenirMessage('TATA_QUE_VENDRE');
       } else if (action?.type === 'utiliser_raccourci') {
         const r = matchRaccourci ? matchRaccourci(action.declencheur || data.transcript || '') : null;
         if (r?.action?.type === 'vendre') {
@@ -619,6 +652,24 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     onNavigate: (path) => { navigate(path); },
   });
 
+  // Le navigateur suit le même chemin vocal que le Marché virtuel. Le moteur
+  // historique reste disponible pour Sherpa/Capacitor et les navigateurs sans
+  // SpeechRecognition.
+  const navigateurReconnaissance = typeof window !== 'undefined'
+    && Boolean((window as unknown as Record<string, unknown>).SpeechRecognition
+      || (window as unknown as Record<string, unknown>).webkitSpeechRecognition);
+  const {
+    enEcoute: marcheEnEcoute,
+    transcript: marcheTranscript,
+    ecouter: ecouterMarche,
+    arreter: arreterMarche,
+  } = useMarcheVoix({
+    onCommande: (texte) => {
+      traceVoix('VENTE_TRANSCRIPTION', { source: 'useMarcheVoix', texte });
+      void sendText(texte);
+    },
+  });
+
   // Retour terrain : la marchande ne comprenait ni qu'il fallait appuyer, ni
   // pourquoi parler. Un mot dit à voix haute vaut mieux que la même
   // explication écrite en haut de l'écran — qu'elle ne lit pas.
@@ -630,7 +681,11 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   ), [produitPreselectionne]);
   const introLigne = useCallback(() => t(...introMessage()), [introMessage]);
   const direIntro = useCallback(() => {
-    if (guidageVocal()) speakMessage(...introMessage());
+    if (guidageVocal()) {
+      const [id, vars] = introMessage();
+      traceVoix('VENTE_CONSIGNE', { etape: 'ouverture', id, variables: vars });
+      speakMessage(id, vars);
+    }
   }, [introMessage, speakMessage]);
 
   useEffect(() => {
@@ -934,7 +989,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     setPropositionProduit(null);
   };
 
-  const isRecording = state === 'listening';
+  const isRecording = navigateurReconnaissance ? marcheEnEcoute : state === 'listening';
   /** VOX-01 — ce que la bulle a le droit d'afficher. La règle est pure
    *  (services/ecouteCaisse) et garantit que la phrase entendue ne ressort
    *  jamais ici. Calculée AVANT le rendu, et non dans une fonction anonyme
@@ -949,7 +1004,10 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   // qui n'est pas une vente (les quatre commandes d'encaissement, une
   // dépense) a déjà sa réponse ailleurs, et le bandeau se retire au lieu de
   // démentir le moteur.
-  const vueEcoute = afficheEcoute({ ecoute: isRecording, transcription: transcript || '', compris, saisieOuverte, intentionComprise: !!(analyse || venteCatalogue) });
+  // La caisse doit montrer la dictée en direct comme le marché. `transcript`
+  // n'est rempli qu'après la conclusion ; pendant l'écoute, la seule source
+  // visible est `liveTranscript` (intermédiaire navigateur).
+  const vueEcoute = afficheEcoute({ ecoute: isRecording, transcription: navigateurReconnaissance ? marcheTranscript : (liveTranscript || transcript || ''), compris, saisieOuverte, intentionComprise: !!(analyse || venteCatalogue) });
   const isLoading = state === 'processing' || state === 'thinking';
   /**
    * VOX-02 — L'APPUI SUR LE MICRO RÉPOND DANS LES SEPT ÉTATS.
@@ -962,11 +1020,41 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
    * une règle exhaustive que le compilateur tient.
    */
   const toucherLeMicro = () => {
-    if (gesteDuMicro(state as EtatVoix) === 'reprendre') {
+    const actionMicro = gesteDuMicro(state as EtatVoix);
+    traceVoix('VENTE_MICRO_ACTION', { etat: state, action: actionMicro });
+    if (navigateurReconnaissance && marcheEnEcoute) {
+      traceEcoute('fin', 'MicroVenteCaisse', { raison: 'appui_utilisateur' });
+      arreterMarche();
+      return;
+    }
+    if (actionMicro === 'reprendre') {
       // Une question attend, et elle appuie pour PARLER : on abandonne la
       // question et on rouvre l'oreille dans le même geste.
       cancelAction();
-      void startRecording();
+      traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'reprise' });
+      if (navigateurReconnaissance) ecouterMarche();
+      else void startRecording();
+      return;
+    }
+    // Au repos, le premier geste doit d'abord faire entendre la consigne. Si
+    // l'écoute démarre dans le même événement, le verrou anti-écho coupe la
+    // synthèse ou transcrit la question de Tantie. `AppContext.speak` rend une
+    // promesse : on ouvre le micro uniquement après la fin réelle de la phrase.
+    if (state === 'idle' && guidageVocal()) {
+      const parole = speak(introLigne()) as unknown as void | Promise<void>;
+      if (parole && typeof (parole as Promise<void>).then === 'function') {
+        void (parole as Promise<void>).then(() => {
+          traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'consigne_terminee' });
+          if (navigateurReconnaissance) ecouterMarche();
+          else void startRecording();
+        });
+      } else {
+        window.setTimeout(() => {
+          traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'consigne_terminee_repli' });
+          if (navigateurReconnaissance) ecouterMarche();
+          else void startRecording();
+        }, 1200);
+      }
       return;
     }
     handleMicClick();

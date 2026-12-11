@@ -186,7 +186,9 @@ function DrawerMenu({ isOpen, onClose, solde, showSolde, onToggleSolde, onOpenRe
 function ModalQR({ isOpen, onClose, userId, userName }: {
   isOpen: boolean; onClose: () => void; userId: string; userName: string;
 }) {
-  const [mode, setMode] = useState<'scanner' | 'qr'>('scanner');
+  // Le QR est le point d'entrée de cette modale : l'utilisateur veut d'abord
+  // le montrer. Le scanner reste disponible dans le second onglet.
+  const [mode, setMode] = useState<'scanner' | 'qr'>('qr');
   const [timeLeft, setTimeLeft] = useState(60);
   const [qrToken, setQrToken] = useState(`JULABA-${userId.slice(0, 8).toUpperCase()}`);
   const [fullscreen, setFullscreen] = useState(false);
@@ -253,6 +255,10 @@ function ModalQR({ isOpen, onClose, userId, userName }: {
   const timerPct = (timeLeft / 60) * 100;
   const timerColor = timeLeft > 20 ? '#4ade80' : timeLeft > 10 ? '#fbbf24' : '#f87171';
   const qrUrl = `https://julaba-app.dev-dtdi.ansut.ci/pay/${userId}?token=${qrToken}`;
+
+  useEffect(() => {
+    if (isOpen) setMode('qr');
+  }, [isOpen]);
 
   return createPortal(
     <AnimatePresence>
@@ -383,14 +389,14 @@ function ModalQR({ isOpen, onClose, userId, userName }: {
 
           {/* Toggle */}
           <div style={{ position: 'absolute', bottom: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 10, background: mode === 'qr' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.4)', border: `1px solid ${mode === 'qr' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.15)'}`, borderRadius: 32, padding: 5, display: 'flex', gap: 2, backdropFilter: 'blur(16px)', whiteSpace: 'nowrap' }}>
-            {(['scanner', 'qr'] as const).map(m => (
+             {(['qr', 'scanner'] as const).map(m => (
               <motion.button
                 key={m}
                 onClick={() => setMode(m)}
                 style={{ padding: '10px 20px', borderRadius: 26, border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer', background: mode === m ? 'white' : 'transparent', color: mode === m ? C : 'rgba(255,255,255,0.75)', boxShadow: mode === m ? '0 2px 12px rgba(0,0,0,0.15)' : 'none' }}
                 whileTap={{ scale: 0.95 }}
               >
-                {m === 'scanner' ? 'Scanner' : 'Mon QR'}
+                 {m === 'qr' ? 'Mon QR' : 'Scanner'}
               </motion.button>
             ))}
           </div>
@@ -822,15 +828,20 @@ export function WalletPage() {
         {/* QR code */}
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'center', opacity: showQR ? 0 : 1, transition: 'opacity 0.2s' }}>
           <motion.div
-            onClick={() => setShowQR(true)}
-            style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.28)', borderRadius: 22, padding: 14, cursor: 'pointer', width: '62%' }}
-            whileTap={{ scale: 0.97 }}
-          >
-            <div style={{ background: 'white', borderRadius: 12, padding: 10, display: 'flex', justifyContent: 'center' }}>
-              <QRCode value={`https://julaba-app.dev-dtdi.ansut.ci/pay/${userId}`} size={120} fgColor={C} bgColor="white" level="M" />
-            </div>
-            <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)', textAlign: 'center', marginTop: 8 }}>Toucher pour payer</p>
-          </motion.div>
+             onClick={() => setShowQR(true)}
+             role="button"
+             tabIndex={0}
+             aria-label="Ouvrir mon QR code et le scanner"
+             onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowQR(true); } }}
+             style={{ background: 'rgba(255,255,255,0.16)', border: '1.5px solid rgba(255,255,255,0.34)', borderRadius: 24, padding: '16px 18px 13px', cursor: 'pointer', width: 'min(100%, 300px)', boxShadow: '0 12px 30px rgba(0,0,0,0.13)', textAlign: 'center' }}
+             whileTap={{ scale: 0.97 }}
+           >
+             <p style={{ color: 'white', fontSize: 12, fontWeight: 800, marginBottom: 9 }}>Mon QR Keiwa</p>
+             <div style={{ background: 'white', borderRadius: 16, padding: 14, display: 'flex', justifyContent: 'center', width: 'fit-content', margin: '0 auto' }}>
+               <QRCode value={`https://julaba-app.dev-dtdi.ansut.ci/pay/${userId}`} size={120} fgColor={C} bgColor="white" level="M" />
+             </div>
+             <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.88)', textAlign: 'center', marginTop: 9 }}>Touchez pour agrandir ou scanner un QR</p>
+           </motion.div>
         </div>
 
         {/* BOUTONS RECHARGER / RETIRER */}

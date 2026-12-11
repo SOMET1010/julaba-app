@@ -115,6 +115,12 @@
 
 .mv2-micro--nu { width: 32px; height: 32px; border: 0; background: var(--surface); color: var(--orange); box-shadow: none; }
 .mv2-micro--nu svg { width: 16px; height: 16px; }
+.mv2-micro--invite { animation: mv2-micro-invite 1.25s ease-in-out infinite; }
+
+@keyframes mv2-micro-invite {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(183, 71, 37, .34); }
+  50% { transform: scale(1.12); box-shadow: 0 0 0 8px rgba(183, 71, 37, .12); }
+}
 
 .mv2-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
@@ -207,6 +213,12 @@
 .mv2-search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 11px; color: var(--ink); outline: none; }
 .mv2-search input::placeholder { color: var(--muted); }
 .mv2-icone { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.mv2-voix-invitation { display: flex; align-items: center; gap: 6px; margin: -5px 2px 0; color: var(--muted); font-size: 10px; line-height: 1.35; }
+.mv2-voix-invitation svg { width: 13px; height: 13px; flex: none; color: var(--orange); }
+.mv2-voix-invitation--active { color: var(--orange-dark); font-weight: 800; }
+.mv2-consigne { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; min-height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--orange-dark); font-size: 10px; font-weight: 850; cursor: pointer; }
+.mv2-consigne svg { width: 14px; height: 14px; }
+.mv2-consigne:active { transform: scale(.97); }
 
 .mv2-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .mv2-tabs::-webkit-scrollbar { display: none; }
@@ -373,8 +385,14 @@
 }
 .mv2-vendeur b { display: block; font-size: 12px; font-weight: 850; }
 .mv2-vendeur span { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+.mv2-vendeur-label { margin: 0 0 3px !important; color: var(--orange-dark) !important; font-size: 9px !important; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; }
 .mv2-vendeur .mv2-etoiles { display: inline; }
 .mv2-etoiles { color: #d28a24; font-size: 11px; letter-spacing: -.02em; }
+
+.mv2-produit-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.mv2-produit-details div { min-width: 0; }
+.mv2-produit-details span { display: block; color: var(--muted); font-size: 9px; line-height: 1.2; }
+.mv2-produit-details strong { display: block; margin-top: 4px; color: var(--ink); font-size: 10px; line-height: 1.2; overflow-wrap: anywhere; }
 
 .mv2-notice {
   display: flex;

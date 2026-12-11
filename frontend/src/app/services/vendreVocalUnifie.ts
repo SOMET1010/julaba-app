@@ -209,40 +209,34 @@ export function vendreVocalUnifie(
   // Le nom est vérifié contre le stock du marchand avant de résoudre le prix
   // ou de préparer une confirmation. Un produit connu du référentiel général
   // mais absent de son étal devient une ligne libre (stock non suivi), avec
-  // l'unité prononcée — jamais un zéro ni « unité » en dur. On signale le
-  // blocage après avoir créé la ligne, pour que la marchande sache pourquoi
-  // rien n'a été enregistré comme « vente comprise ».
+  // l'unité prononcée. Sans prix explicite, aucune ligne ne doit entrer au
+  // panier : on demande d'abord le prix à l'écran prévu pour cela.
   if (!produitCat) {
     const nom = (nomParle || '').trim() || 'ce produit';
     const uniteParlee = uniteEntendue(uniteDictee);
     const uniteEnregistre = uniteParlee ?? 'unité';
+    const prixDit = Number.isFinite(montant) && montant > 0;
+    if (!prixDit) {
+      if (deps.demanderPrix) {
+        deps.demanderPrix({ nom, quantite: qte, unite: uniteParlee, raison: 'prix_manquant' });
+        return;
+      }
+      const texte = `Le produit ${nom} n'existe pas dans ton stock.`;
+      deps.signalerBlocage?.({ texte, raison: 'prix_manquant', nom, quantite: qte });
+      if (deps.guidageVocalActif()) deps.speak(texte);
+      return;
+    }
     // Ligne libre : id unique, stock non suivi (null), unité prononcée ou défaut
     deps.addToCart(
       { id: 'libre-' + deps.creerIdLigne(), nom, prix: montant, categorie: 'Autre', stock: null, unite: uniteEnregistre },
-      quantite > 0 ? quantite : 1,
+      qte,
       montant,
       'vocal',
     );
-    // Feedback : écrit + oral — la marcheuse entend ce qui a été enregistré
+    // Feedback : écrit + oral — la marchande entend ce qui a été enregistré.
     if (deps.guidageVocalActif() && uniteParlee) {
-      const uniteSing = uniteParlee;
-      const uniteOrales = uniteSing.endsWith('s') ? uniteSing : uniteSing + (quantite > 1 ? 's' : '');
-      deps.speak(`${quantite} ${uniteOrales} de ${nom}`);
-    }
-    // Bloquer la vente comprise : ce n'est pas une ligne catalogue, on demande le prix
-    deps.signalerBlocage?.({
-      texte: `Le produit ${nom} n'existe pas dans ton stock.`,
-      raison: 'prix_manquant',
-      nom,
-      quantite: quantite > 0 ? quantite : 1,
-    });
-    // Tata dit ce qui a été enregistré — quantité + unité + produit — pour qu'elle entende le même sens que ce qui est écrit
-    // On ne parle l'unité que si elle a été prononcée (uniteParlee est défini).
-    // L'accord oral ajoute 's' quand la quantité est supérieure à 1, pendant que
-    // la ligne stocke l'unité canonicale (singulier).
-    if (deps.guidageVocalActif() && uniteParlee) {
-      const uniteOrales = uniteParlee + (quantite > 1 ? 's' : '');
-      deps.speak(`${quantite} ${uniteOrales} de ${nom}`);
+      const uniteOrale = uniteParlee + (qte > 1 ? 's' : '');
+      deps.speak(`${qte} ${uniteOrale} de ${nom}`);
     }
     return;
   }

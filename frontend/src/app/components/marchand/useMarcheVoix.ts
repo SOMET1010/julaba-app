@@ -150,21 +150,28 @@ export function useMarcheVoix({
   }, [demo, exemple]);
 
   /** Voix de Tata : lecture courte en français, silencieuse si aucune voix. */
-  const parler = useCallback((texte: string) => {
+  const parler = useCallback((texte: string, apresLecture?: () => void) => {
     const propre = texte.trim();
-    if (!propre || !('speechSynthesis' in window)) return;
+    if (!propre || !('speechSynthesis' in window)) { apresLecture?.(); return; }
     try {
       const synthese = window.speechSynthesis;
       synthese.cancel();
+      // Certains navigateurs suspendent la file audio après une navigation ou
+      // tant qu'aucun geste utilisateur n'a déverrouillé la synthèse vocale.
+      // `resume()` est sans effet secondaire si la synthèse est déjà active.
+      synthese.resume();
       const proposition = new SpeechSynthesisUtterance(propre);
       proposition.lang = 'fr-FR';
       proposition.rate = 1.02;
       proposition.pitch = 1.04;
+      proposition.onend = () => apresLecture?.();
+      proposition.onerror = () => apresLecture?.();
       const voix = voixFrancaise();
       if (voix) proposition.voice = voix;
       synthese.speak(proposition);
     } catch {
-      /* voix indisponible : silence, jamais un plantage */
+      // La reconnaissance reste utilisable même si la synthèse est bloquée.
+      apresLecture?.();
     }
   }, []);
 
