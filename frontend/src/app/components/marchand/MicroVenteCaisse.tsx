@@ -43,7 +43,6 @@ import { useLangPref } from '../../hooks/useLangPref';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
 import { useVoiceCore, type VoiceProcessResponse } from '../../hooks/useVoiceCore';
 import { useMarcheVoix } from './useMarcheVoix';
-import { recoWebDispo } from '../../voice-offline/webReco';
 import { useApp } from '../../contexts/AppContext';
 import { useCaisse } from '../../contexts/CaisseContext';
 import { useRaccourcis } from '../../contexts/RaccourcisContext';
@@ -664,10 +663,9 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     onNavigate: (path) => { navigate(path); },
   });
 
-  // Le navigateur suit le même chemin vocal que le Marché virtuel. Le moteur
-  // historique reste disponible pour Sherpa/Capacitor et les navigateurs sans
-  // SpeechRecognition.
-  const navigateurReconnaissance = recoWebDispo();
+  // UNE SEULE PORTE D'ENTRÉE, COMME LE MARCHÉ : useMarcheVoix choisit lui-même
+  // SpeechRecognition ou Sherpa selon la plateforme. Ne pas tester recoWebDispo
+  // ici : cela contournerait précisément le repli Sherpa de ce hook sur APK.
   const {
     enEcoute: marcheEnEcoute,
     transcript: marcheTranscript,
@@ -1030,7 +1028,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     setPropositionProduit(null);
   };
 
-  const isRecording = navigateurReconnaissance ? marcheEnEcoute : state === 'listening';
+  const isRecording = marcheEnEcoute;
   /** VOX-01 — ce que la bulle a le droit d'afficher. La règle est pure
    *  (services/ecouteCaisse) et garantit que la phrase entendue ne ressort
    *  jamais ici. Calculée AVANT le rendu, et non dans une fonction anonyme
@@ -1048,7 +1046,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   // La caisse doit montrer la dictée en direct comme le marché. `transcript`
   // n'est rempli qu'après la conclusion ; pendant l'écoute, la seule source
   // visible est `liveTranscript` (intermédiaire navigateur).
-  const vueEcoute = afficheEcoute({ ecoute: isRecording, transcription: navigateurReconnaissance ? marcheTranscript : (liveTranscript || transcript || ''), compris, saisieOuverte, intentionComprise: !!(analyse || venteCatalogue) });
+  const vueEcoute = afficheEcoute({ ecoute: isRecording, transcription: marcheTranscript, compris, saisieOuverte, intentionComprise: !!(analyse || venteCatalogue) });
   const isLoading = state === 'processing' || state === 'thinking';
   /**
    * VOX-02 — L'APPUI SUR LE MICRO RÉPOND DANS LES SEPT ÉTATS.
@@ -1063,7 +1061,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   const toucherLeMicro = () => {
     const actionMicro = gesteDuMicro(state as EtatVoix);
     traceVoix('VENTE_MICRO_ACTION', { etat: state, action: actionMicro });
-    if (navigateurReconnaissance && marcheEnEcoute) {
+    if (marcheEnEcoute) {
       traceEcoute('fin', 'MicroVenteCaisse', { raison: 'appui_utilisateur' });
       arreterMarche();
       return;
@@ -1073,8 +1071,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       // question et on rouvre l'oreille dans le même geste.
       cancelAction();
       traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'reprise' });
-      if (navigateurReconnaissance) ecouterMarche();
-      else void startRecording();
+      ecouterMarche();
       return;
     }
     // Au repos, le premier geste doit d'abord faire entendre la consigne. Si
@@ -1086,14 +1083,12 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       if (parole && typeof (parole as Promise<void>).then === 'function') {
         void (parole as Promise<void>).then(() => {
           traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'consigne_terminee' });
-          if (navigateurReconnaissance) ecouterMarche();
-          else void startRecording();
+          ecouterMarche();
         });
       } else {
         window.setTimeout(() => {
           traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'consigne_terminee_repli' });
-          if (navigateurReconnaissance) ecouterMarche();
-          else void startRecording();
+          ecouterMarche();
         }, 1200);
       }
       return;
@@ -1107,7 +1102,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
     // seule stack, une seule expérience de la voix : celle du marché, qui
     // marche. Les autres gestes (interrompre, refermer l'écoute du moteur)
     // restent au moteur.
-    if (navigateurReconnaissance && actionMicro === 'ecouter') {
+    if (actionMicro === 'ecouter') {
       // Tantie parle : l'appui la coupe d'abord, sinon la dictée transcrit
       // sa propre voix (même verrou anti-écho que startRecording).
       if (state === 'speaking' || isSpeaking) stopSpeaking();
@@ -1115,13 +1110,9 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       ecouterMarche();
       return;
     }
-    if (!navigateurReconnaissance && (state === 'idle' || state === 'error')) {
-      console.warn('[JULABA][VENTE_VOIX] API SpeechRecognition absente, repli useVoiceCore', {
-        speechRecognition: typeof (window as any).SpeechRecognition,
-        webkitSpeechRecognition: typeof (window as any).webkitSpeechRecognition,
-        capacitor: typeof (window as any).Capacitor,
-      });
-    }
+    // Le hook du marché choisit SpeechRecognition OU Sherpa. Le moteur
+    // historique ne doit plus reprendre la main pour une nouvelle dictée.
+    if (actionMicro === 'ecouter') { ecouterMarche(); return; }
     handleMicClick();
   };
 
@@ -1402,8 +1393,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
               onConfirmer={ajouterLigneAuPanier}
               onPretAConfirmer={() => {
                 traceEcoute('debut', 'MicroVenteCaisse', { raison: 'confirmation_ligne_dite' });
-                if (navigateurReconnaissance) ecouterMarche();
-                else void startRecording();
+                ecouterMarche();
               }}
             />
           ) : <SaisieGuidee
