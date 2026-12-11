@@ -379,7 +379,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
 
   const {
     state, response, pendingResponse, transcript, liveTranscript, error, volume,
-    handleMicClick, reset, confirmAction, cancelAction, isSpeaking, stopSpeaking, startRecording, sendText,
+    handleMicClick, reset, confirmAction, cancelAction, isSpeaking, stopSpeaking, sendText,
   } = useVoiceCore({
     // VOX-01 — 60 s était la cause directe du paragraphe de six lignes que
     // Patrick a vu à l'écran : le micro accumulait une minute de tout ce qui
@@ -1110,9 +1110,8 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       ecouterMarche();
       return;
     }
-    // Le hook du marché choisit SpeechRecognition OU Sherpa. Le moteur
-    // historique ne doit plus reprendre la main pour une nouvelle dictée.
-    if (actionMicro === 'ecouter') { ecouterMarche(); return; }
+    // Les gestes qui ne sont pas une nouvelle écoute (annuler, arrêter une
+    // réponse, etc.) restent traités par le moteur de dialogue.
     handleMicClick();
   };
 
