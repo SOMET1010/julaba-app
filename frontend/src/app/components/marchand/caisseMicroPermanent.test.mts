@@ -213,5 +213,36 @@ ok(remises === 2,
 ok(/try \{ vibrerTic\(\); \} catch/.test(codeMicro),
   "l'appel est protégé : un téléphone sans vibreur n'emporte pas la fermeture du micro");
 
+console.log("\n[7] MÊME STACK DE DICTÉE QUE LE MARCHÉ, SUR TOUS LES CHEMINS (retour terrain 11/12)");
+// LE DÉFAUT QU'ON FERME. « Impossible de vendre avec la voix », pendant que
+// la transcription du marché est parfaite : le micro de la caisse n'empruntait
+// la dictée du navigateur (useMarcheVoix — celle du marché) que sur le seul
+// chemin « consigne puis écoute ». Au repos sans guidage vocal (profil
+// « je lis »), après une erreur, ou pendant que Tantie parlait, l'appui
+// retombait sur le MOTEUR HISTORIQUE — une deuxième stack (écoute continue,
+// filet de silence), et SURTOUT : les refus de la dictée (micro non autorisé,
+// rien entendu, service muet) n'étaient NI dits NI affichés. Un micro qui
+// s'ouvre et se referme sans un mot, c'est « rien n'enregistre ».
+ok(/erreur: erreurMarche,/.test(codeMicro),
+  "l'état `erreur` de la dictée navigateur est déstructuré (il existait, personne ne le lisait)");
+ok(/const \[erreurMicro, setErreurMicro\] = useState\(''\);/.test(codeMicro)
+  && /setErreurMicro\(erreurMarche\);/.test(codeMicro)
+  && /direEtRetenir\(erreurMarche\);/.test(codeMicro),
+  "un échec de la dictée est retenu, AFFICHÉ et DIT (réécoutable) — jamais un silence");
+ok(/\{erreurMicro && !isError && \(/.test(codeMicro),
+  "la carte d'alerte de la dictée existe, même charte que celle du moteur");
+// TOUS LES CHEMINS D'OUVERTURE passent par la dictée du marché dès que le
+// navigateur sait écouter ; le moteur historique reste le repli (Firefox,
+// WebView) et garde interrompre/arrêter.
+ok(/if \(navigateurReconnaissance && actionMicro === 'ecouter'\) \{/.test(codeMicro),
+  "tout geste « écouter » d'un navigateur qui sait écouter passe par la dictée du marché");
+ok(/if \(state === 'speaking' \|\| isSpeaking\) stopSpeaking\(\);/.test(codeMicro),
+  "Tantie est coupée avant d'écouter — la dictée ne transcrit pas sa propre voix");
+const ouverturesMarche = (codeMicro.match(/ecouterMarche\(\);/g) || []).length;
+ok(ouverturesMarche >= 4,
+  `la dictée du marché sert les ouvertures du micro (${ouverturesMarche} appels directs)`);
+ok(/handleMicClick\(\);/.test(codeMicro),
+  "le moteur historique reste le repli des navigateurs sans dictée (handleMicClick)");
+
 console.log(failures === 0 ? "\nTous les tests sont verts ✅\n" : `\n${failures} échec(s) ❌\n`);
 if (failures > 0) process.exit(1);

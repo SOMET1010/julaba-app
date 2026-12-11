@@ -207,37 +207,30 @@ export function vendreVocalUnifie(
   const qte = quantite > 0 ? quantite : 1;
 
   // Le nom est vérifié contre le stock du marchand avant de résoudre le prix
-  // ou de préparer une confirmation. Un produit connu du référentiel général
-  // mais absent de son étal devient une ligne libre (stock non suivi), avec
-  // l'unité prononcée. Sans prix explicite, aucune ligne ne doit entrer au
-  // panier : on demande d'abord le prix à l'écran prévu pour cela.
-  if (!produitCat) {
+  // ou de préparer une confirmation. Un produit inconnu SANS prix dicté
+  // n'entre JAMAIS au panier : le prix est demandé à l'écran prévu pour
+  // cela — et c'est le SEUL cas traité ici.
+  //
+  // POUR TOUT LE RESTE — produit inconnu AVEC prix dicté —, le chemin UNIQUE
+  // ci-dessous s'applique, exactement comme pour un produit apparié :
+  // `resoudrePrixVocal` lit le montant (« à » l'unité, « pour » le lot),
+  // `construireLigneVocale` arrondit l'unitaire sans toucher au total EXACT,
+  // `phraseCompris` relit la ligne avec l'unité prononcée, et la création au
+  // catalogue est proposée après l'ajout. Un retour anticipé ici vendait
+  // « 2 piments pour 1000 » à 1000 F L'UNITÉ (2700 F au lieu de 1700) et
+  // jetait la proposition de création : les gardes d'argent
+  // (test:vendre-unifie, test:vendre-unifie-unite) sont la règle, le
+  // chemin dupliqué était le défaut.
+  const prixDit = Number.isFinite(montant) && montant > 0;
+  if (!produitCat && !prixDit) {
     const nom = (nomParle || '').trim() || 'ce produit';
-    const uniteParlee = uniteEntendue(uniteDictee);
-    const uniteEnregistre = uniteParlee ?? 'unité';
-    const prixDit = Number.isFinite(montant) && montant > 0;
-    if (!prixDit) {
-      if (deps.demanderPrix) {
-        deps.demanderPrix({ nom, quantite: qte, unite: uniteParlee, raison: 'prix_manquant' });
-        return;
-      }
-      const texte = `Le produit ${nom} n'existe pas dans ton stock.`;
-      deps.signalerBlocage?.({ texte, raison: 'prix_manquant', nom, quantite: qte });
-      if (deps.guidageVocalActif()) deps.speak(texte);
+    if (deps.demanderPrix) {
+      deps.demanderPrix({ nom, quantite: qte, unite: uniteEntendue(uniteDictee), raison: 'prix_manquant' });
       return;
     }
-    // Ligne libre : id unique, stock non suivi (null), unité prononcée ou défaut
-    deps.addToCart(
-      { id: 'libre-' + deps.creerIdLigne(), nom, prix: montant, categorie: 'Autre', stock: null, unite: uniteEnregistre },
-      qte,
-      montant,
-      'vocal',
-    );
-    // Feedback : écrit + oral — la marchande entend ce qui a été enregistré.
-    if (deps.guidageVocalActif() && uniteParlee) {
-      const uniteOrale = uniteParlee + (qte > 1 ? 's' : '');
-      deps.speak(`${qte} ${uniteOrale} de ${nom}`);
-    }
+    const texte = `Le produit ${nom} n'existe pas dans ton stock.`;
+    deps.signalerBlocage?.({ texte, raison: 'prix_manquant', nom, quantite: qte });
+    if (deps.guidageVocalActif()) deps.speak(texte);
     return;
   }
 

@@ -379,7 +379,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
 
   const {
     state, response, pendingResponse, transcript, liveTranscript, error, volume,
-    handleMicClick, reset, confirmAction, cancelAction, isSpeaking, startRecording, sendText,
+    handleMicClick, reset, confirmAction, cancelAction, isSpeaking, stopSpeaking, startRecording, sendText,
   } = useVoiceCore({
     // VOX-01 — 60 s était la cause directe du paragraphe de six lignes que
     // Patrick a vu à l'écran : le micro accumulait une minute de tout ce qui
@@ -661,6 +661,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   const {
     enEcoute: marcheEnEcoute,
     transcript: marcheTranscript,
+    erreur: erreurMarche,
     ecouter: ecouterMarche,
     arreter: arreterMarche,
   } = useMarcheVoix({
@@ -669,6 +670,26 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       void sendText(texte);
     },
   });
+
+  /**
+   * LES ÉCHECS DE LA DICTÉE NAVIGATEUR S'ENTENDENT COMME CEUX DU MOTEUR.
+   *
+   * `useMarcheVoix` dit ses propres refus (micro non autorisé, rien entendu,
+   * service muet) dans son état `erreur` — et personne ne le lisait ici : un
+   * micro qui s'ouvre, se referme, sans un mot ni un écran, c'est exactement
+   * « on dirait que rien n'enregistre ». Le marché affiche cette même phrase
+   * au même endroit ; la caisse la dit (direEtRetenir, donc « réécouter » la
+   * garde) ET l'affiche dans la carte d'alerte ci-dessous — une seule
+   * vérité, écrite et dite, jamais un silence.
+   */
+  const [erreurMicro, setErreurMicro] = useState('');
+  useEffect(() => {
+    if (!erreurMarche) { setErreurMicro(''); return; }
+    traceVoix('VENTE_MICRO_ERREUR', { texte: erreurMarche });
+    setErreurMicro(erreurMarche);
+    direEtRetenir(erreurMarche);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule phrase par échec de dictée ; direEtRetenir est stable
+  }, [erreurMarche]);
 
   // Retour terrain : la marchande ne comprenait ni qu'il fallait appuyer, ni
   // pourquoi parler. Un mot dit à voix haute vaut mieux que la même
@@ -1057,6 +1078,23 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       }
       return;
     }
+    // LA MÊME DICTÉE QUE LE MARCHÉ, SUR TOUS LES CHEMINS D'OUVERTURE. Avant ce
+    // retour, seul le chemin « consigne puis écoute » passait par la
+    // reconnaissance du navigateur : au repos sans guidage vocal (profil
+    // « je lis »), après une erreur, ou pendant que Tantie parlait, l'appui
+    // retombait sur le moteur historique — une DEUXIÈME stack de dictée
+    // (écoute continue + filet de silence), avec ses propres silences. Une
+    // seule stack, une seule expérience de la voix : celle du marché, qui
+    // marche. Les autres gestes (interrompre, refermer l'écoute du moteur)
+    // restent au moteur.
+    if (navigateurReconnaissance && actionMicro === 'ecouter') {
+      // Tantie parle : l'appui la coupe d'abord, sinon la dictée transcrit
+      // sa propre voix (même verrou anti-écho que startRecording).
+      if (state === 'speaking' || isSpeaking) stopSpeaking();
+      traceEcoute('debut', 'MicroVenteCaisse', { etat: state, raison: 'dictee_marche' });
+      ecouterMarche();
+      return;
+    }
     handleMicClick();
   };
 
@@ -1251,6 +1289,16 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
       {isError && error && (
         <div role="alert" style={{ marginTop: 'var(--caisse-esp-3)', background: 'white', border: '1px solid var(--caisse-alerte)', borderRadius: 'var(--caisse-rayon-4)', padding: 'var(--caisse-esp-2) var(--caisse-esp-3)' }}>
           <p style={{ font: 'var(--caisse-font-texte)', fontWeight: 600, color: 'var(--caisse-alerte)', margin: 0 }}>{error}</p>
+        </div>
+      )}
+      {/* L'ÉCHEC DE LA DICTÉE NAVIGATEUR, MÊME CARTE QUE CELLE DU MOTEUR — le
+          marché affiche cette phrase au même endroit ; la caisse la dit déjà
+          (direEtRetenir), elle doit aussi s'ÉCRIRE pour celle qui lit. Une
+          seule charte (caisseCharte.test.mts) : que des jetons, aucune couleur
+          en dur. */}
+      {erreurMicro && !isError && (
+        <div role="alert" style={{ marginTop: 'var(--caisse-esp-3)', background: 'white', border: '1px solid var(--caisse-alerte)', borderRadius: 'var(--caisse-rayon-4)', padding: 'var(--caisse-esp-2) var(--caisse-esp-3)' }}>
+          <p style={{ font: 'var(--caisse-font-texte)', fontWeight: 600, color: 'var(--caisse-alerte)', margin: 0 }}>{erreurMicro}</p>
         </div>
       )}
 
