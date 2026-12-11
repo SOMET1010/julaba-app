@@ -66,13 +66,18 @@ console.log('\n[1] HORS NAVIGATEUR — RIEN NE BOUGE, LE PAVÉ RESTE LE FILET');
   ok(demarrerRecoWeb({ conclure: () => {} }) === null, '→ l\'appelant garde son filet (siPasPrete / message)');
 }
 
-console.log('\n[2] WEBVIEW — SpeechRecognition reste prioritaire quand elle est exposée');
+console.log('\n[2] WEBVIEW — Web en ligne, Sherpa hors ligne sur APK');
 {
+  Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, value: true });
   poser({ SpeechRecognition: RecoStub, Capacitor: { getPlatform: () => 'android' } });
   ok(recoWebDispo() === true, 'Capacitor android : SpeechRecognition Web reste disponible');
   ok(demarrerRecoWeb({ conclure: () => {} }) !== null, '→ le même moteur Web sert aussi la WebView');
+  Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, value: false });
+  poser({ SpeechRecognition: RecoStub, Capacitor: { getPlatform: () => 'android' } });
+  ok(recoWebDispo() === false, 'APK android hors ligne : Sherpa prend le relais');
   poser({ SpeechRecognition: RecoStub, Capacitor: { getPlatform: () => 'ios' } });
-  ok(recoWebDispo() === true, 'Capacitor ios : SpeechRecognition Web reste disponible');
+  ok(recoWebDispo() === false, 'APK ios hors ligne : Sherpa prend le relais');
+  Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, value: true });
 }
 
 console.log('\n[3] ÉCOUTE WEB — LE TEXTE EST LIVRÉ UNE FOIS, INTERPRETÉ ENSUITE LOCALEMENT');

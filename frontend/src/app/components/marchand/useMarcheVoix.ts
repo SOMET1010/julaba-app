@@ -18,6 +18,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as vtrace from '../../utils/voiceTrace';
+import { recoWebDispo } from '../../voice-offline/webReco';
 
 export interface OptionsUseMarcheVoix {
   /** Simulation pour l'aperçu : aucun micro, aucune API. */
@@ -105,7 +106,7 @@ export function useMarcheVoix({
       }, 1600);
       return;
     }
-    const Constructeur = constructeurReconnaissance();
+    const Constructeur = recoWebDispo() ? constructeurReconnaissance() : null;
     if (!Constructeur) {
       console.warn('[JULABA][VENTE_VOIX] SpeechRecognition indisponible', {
         speechRecognition: typeof (window as any).SpeechRecognition,

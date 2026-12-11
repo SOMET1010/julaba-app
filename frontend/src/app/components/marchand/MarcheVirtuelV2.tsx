@@ -907,6 +907,15 @@ function MarcheVirtuelBase({ demo = false }: { demo?: boolean }) {
             <div className="mv2-topbar">
               <span className="mv2-brand"><b>J</b> JULABA</span>
               <div className="mv2-top-actions">
+                <button
+                  type="button"
+                  className="mv2-panier-top"
+                  onClick={() => setEtape('panier')}
+                  aria-label={`Ouvrir le panier, ${nbArticles} article${nbArticles > 1 ? 's' : ''}`}
+                >
+                  <ShoppingCart aria-hidden="true" />
+                  {nbArticles > 0 && <span>{nbArticles}</span>}
+                </button>
                 <button type="button" className="mv2-report" onClick={() => setSignalementOuvert(true)} aria-label="Signaler un problème"><Flag aria-hidden="true" /></button>
                 <button type="button" className="mv2-avatar-button" onClick={() => afficherToast('Aperçu : l’écran profil n’est pas inclus.', 'info')} aria-label="Profil commerçante"><img className="mv2-avatar" src={tataAccueil} alt="Profil Tantie" /></button>
               </div>

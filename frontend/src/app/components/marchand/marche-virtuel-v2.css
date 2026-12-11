@@ -86,6 +86,9 @@
 }
 
 .mv2-top-actions { display: flex; align-items: center; gap: 8px; }
+.mv2-panier-top { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--green); cursor: pointer; }
+.mv2-panier-top svg { width: 18px; height: 18px; }
+.mv2-panier-top span { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--orange); color: #fff; font-size: 10px; font-weight: 900; line-height: 17px; text-align: center; }
 
 .mv2-avatar {
   width: 34px;

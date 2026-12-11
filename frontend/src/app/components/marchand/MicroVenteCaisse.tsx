@@ -43,6 +43,7 @@ import { useLangPref } from '../../hooks/useLangPref';
 import { useAudioUnlockFallback } from '../../hooks/useAudioUnlockFallback';
 import { useVoiceCore, type VoiceProcessResponse } from '../../hooks/useVoiceCore';
 import { useMarcheVoix } from './useMarcheVoix';
+import { recoWebDispo } from '../../voice-offline/webReco';
 import { useApp } from '../../contexts/AppContext';
 import { useCaisse } from '../../contexts/CaisseContext';
 import { useRaccourcis } from '../../contexts/RaccourcisContext';
@@ -666,9 +667,7 @@ export function MicroVenteCaisse({ produitPreselectionne = null, onIntentionEnca
   // Le navigateur suit le même chemin vocal que le Marché virtuel. Le moteur
   // historique reste disponible pour Sherpa/Capacitor et les navigateurs sans
   // SpeechRecognition.
-  const navigateurReconnaissance = typeof window !== 'undefined'
-    && Boolean((window as unknown as Record<string, unknown>).SpeechRecognition
-      || (window as unknown as Record<string, unknown>).webkitSpeechRecognition);
+  const navigateurReconnaissance = recoWebDispo();
   const {
     enEcoute: marcheEnEcoute,
     transcript: marcheTranscript,
