@@ -720,7 +720,7 @@ export function MarcheVirtuel() {
             style={{ width:40, height:40, borderRadius:13, background:'rgba(255,255,255,0.18)', border:'1px solid rgba(255,255,255,0.28)', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', position:'relative', flexShrink:0 }}>
             <ShoppingCart className="w-[17px] h-[17px]" style={{ color:'rgba(255,255,255,0.9)' }} />
             {(cartCount ?? 0) > 0 && (
-              <span style={{ position:'absolute', top:-3, right:-3, minWidth:18, height:18, padding:'0 3px', background:'var(--herite-jaune)', borderRadius:'50%', fontSize:9, fontWeight:900, color:'#7a3800', display:'flex', alignItems:'center', justifyContent:'center', border:'1.5px solid rgba(143,68,24,0.9)' }}>
+              <span style={{ position:'absolute', top:-3, right:-3, minWidth:18, height:18, padding:'0 3px', background:'var(--herite-jaune)', borderRadius:'50%', fontSize:9, fontWeight:900, color:'var(--commerce-orange-700)', display:'flex', alignItems:'center', justifyContent:'center', border:'1.5px solid rgba(143,68,24,0.9)' }}>
                 {cartCount}
               </span>
             )}
@@ -729,7 +729,7 @@ export function MarcheVirtuel() {
             style={{ width:40, height:40, borderRadius:13, background:'rgba(255,255,255,0.18)', border:'1px solid rgba(255,255,255,0.28)', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', position:'relative', flexShrink:0 }}>
             <Heart className="w-[17px] h-[17px]" style={{ color:'rgba(255,255,255,0.9)' }} />
             {(favoritesCount ?? 0) > 0 && (
-              <span style={{ position:'absolute', top:-3, right:-3, minWidth:18, height:18, padding:'0 3px', background:'var(--herite-jaune)', borderRadius:'50%', fontSize:9, fontWeight:900, color:'#7a3800', display:'flex', alignItems:'center', justifyContent:'center', border:'1.5px solid rgba(143,68,24,0.9)' }}>
+              <span style={{ position:'absolute', top:-3, right:-3, minWidth:18, height:18, padding:'0 3px', background:'var(--herite-jaune)', borderRadius:'50%', fontSize:9, fontWeight:900, color:'var(--commerce-orange-700)', display:'flex', alignItems:'center', justifyContent:'center', border:'1.5px solid rgba(143,68,24,0.9)' }}>
                 {favoritesCount}
               </span>
             )}
@@ -746,9 +746,9 @@ export function MarcheVirtuel() {
           </div>
         )}
         {profilIncomplet && (
-          <div role="alert" style={{ margin:'0 0 12px', background:'var(--commerce-orange-50)', border:'1.5px solid #F0C48A', borderRadius:16, padding:'12px 16px' }}>
-            <p style={{ margin:0, fontSize:14, fontWeight:800, color:'#8A4B12' }}>Ton profil marchand n'est pas complet</p>
-            <p style={{ margin:'4px 0 0', fontSize:13, color:'#8A5A34' }}>
+          <div role="alert" style={{ margin:'0 0 12px', background:'var(--commerce-orange-50)', border:'1.5px solid var(--commerce-orange-200)', borderRadius:16, padding:'12px 16px' }}>
+            <p style={{ margin:0, fontSize:14, fontWeight:800, color:'var(--commerce-orange-700)' }}>Ton profil marchand n'est pas complet</p>
+            <p style={{ margin:'4px 0 0', fontSize:13, color:'var(--commerce-orange-700)' }}>
               Pour accéder au marché, vois ton identificateur : il précisera si tu es détaillante, demi-grossiste ou grossiste.
             </p>
           </div>
@@ -946,7 +946,7 @@ export function MarcheVirtuel() {
              onClick={() => setShowCart(true)}
            >
              <span><ShoppingCart className="w-4 h-4" /> {cartItems.length} article{cartItems.length > 1 ? 's' : ''}</span>
-             <strong><Montant value={cartTotal} size="sm" color="#fff" masque={montantsMasques} /> <ChevronRight className="w-4 h-4" /></strong>
+             <strong><Montant value={cartTotal} size="sm" color="var(--herite-blanc-pur)" masque={montantsMasques} /> <ChevronRight className="w-4 h-4" /></strong>
            </motion.button>
          )}
       </div>

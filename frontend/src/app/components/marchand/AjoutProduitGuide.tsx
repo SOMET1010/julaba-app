@@ -1,30 +1,43 @@
 /**
- * POSER UN PRODUIT SUR SON ÉTAL — trois questions, STK-03 §2.
+ * POSER UN PRODUIT SUR SON ÉTAL — LA MAQUETTE « NOUVEAU PRODUIT » (12/12/2026).
  *
- *   1. Quel produit tu veux ajouter ? → son nom, dit ou touché
- *   2. Tu le vends comment ?      → son unité
- *   3. À combien ?                → SON prix
+ *   Étape 1 sur 3 — Produit & photo   : la dictée, la photo, le nom, la catégorie
+ *   Étape 2 sur 3 — Prix & unité      : l'unité (voix, grille, mot libre), le prix
+ *   Étape 3 sur 3 — Stock & validation: la quantité prête à vendre, puis l'accusé
  *
- * ET RIEN D'AUTRE. Pas de catégorie, pas de stock, pas de seuil d'alerte, pas
- * de prix d'achat, pas de date de péremption. L'écran d'avant les réclamait
- * tous : une marchande ne décrit pas son produit, elle le vend. Chaque champ
- * en plus est une occasion d'abandonner — et pour une non-lectrice, une
- * occasion de plus de se tromper.
+ * CE QUI CHANGE EST LE DESSIN, PAS LES MACHINES. Chaque machine du parcours
+ * historique vit toujours ici, au même endroit, avec les mêmes gardes :
  *
- * AUCUNE TAXONOMIE. Ni famille, ni sous-famille, ni référence. Le rattachement
- * au référentiel est notre travail, fait ailleurs, sans elle.
+ *   · TROIS QUESTIONS OBLIGATOIRES (STK-03 §2) — nom, unité, prix. Le stock
+ *     reste facultatif (« Je ne sais pas » aussi visible qu'« Enregistrer »).
+ *   · LA DICTÉE REMPLIT PLUSIEURS CHAMPS D'UN COUP (STK-05/STK-25) — « ajoute
+ *     10 piments à 500 » arrive avec son unité et son prix ; rien n'avance
+ *     seul, chaque étape relit ce qu'elle a donné.
+ *   · LE TRI SE FAIT À L'UNITÉ (A1 v2) — une ligne homonyme À CETTE unité
+ *     ouvre le complément d'étal, une autre ouvre une nouvelle ligne.
+ *   · LE REFUS EST UN MOMENT DE PAROLE (STK-24) — les boutons ne sont pas
+ *     `disabled` : ils répondent et disent ce qui manque.
+ *   · LA QUESTION DE CHAQUE ÉTAPE EST DITE (STK-23) et le micro n'écoute
+ *     qu'après la fin réelle de la parole (VOX-05a).
  *
- * UNE SEULE ÉCRITURE : `addProduct` de la caisse — la primitive qui alimente
- * `products`, donc son étal. Une donnée écrite à deux endroits finit par
- * diverger ; il n'y a donc pas d'autre chemin ici.
+ * CE QUE LA MAQUETTE AJOUTE ET QUI S'ÉCRIT VRAIMENT :
+ *   · la photo (`image`) — prise à la caméra du téléphone, réduite avant
+ *     stockage pour ne pas gonfler la caisse hors ligne ;
+ *   · la catégorie (`categorie`) — quatre familles, un doigt, sans taxonomie
+ *     cachée : c'est une étiquette d'étal, pas une arborescence.
  *
- * LES DÉCISIONS VIVENT DANS `services/premierProduit` : quelle question poser,
- * quelles unités proposer, si le produit est prêt. Cet écran ne décide rien,
- * il montre et il parle.
+ * UNE SEULE ÉCRITURE : `addProduct` / `updateProduct` de la caisse. Le
+ * rattachement au référentiel reste notre travail, fait ailleurs.
+ *
+ * ET LE BOUTON « ÉCOUTER » DE L'EN-TÊTE EST UNE VOIX, PAS UN MICRO : il
+ * rejoue la question de l'étape courante, par le rendu du catalogue — le
+ * retour terrain du 12/12 (« il ouvre le micro ») ne se répète pas ici.
  */
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Check } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
+import {
+  ArrowLeft, ArrowRight, Camera, Check, CheckCircle2, Minus, Plus, Volume2,
+} from 'lucide-react';
 import { useApp } from '../../contexts/AppContext';
 import { useCaisse } from '../../contexts/CaisseContext';
 import { guidageVocal } from '../../utils/accessMode';
@@ -50,6 +63,16 @@ const VERT = 'var(--color-green-700)';
 const CIBLE = 44;
 
 const CHIFFRES = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+/** LES QUATRE FAMILLES DE L'ÉTAL — la maquette les fixe. Une étiquette, pas
+ *  une arborescence : elle la pose d'un doigt, ou pas du tout (le champ reste
+ *  facultatif, le produit se pose sans elle). */
+const CATEGORIES = ['Légumes', 'Céréales', 'Fruits', 'Tubercules'] as const;
+
+/** LES PRIX QUE L'OREILLE CONNAÎT DÉJÀ — un doigt pose le chiffre, le clavier
+ *  reste pour le prix qui n'est pas un rond. JAMAIS prérempli (STK-02) : ces
+ *  pastilles ne proposent pas, elles posent SEULEMENT si elle les touche. */
+const PRIX_PRESETS = [200, 500, 1000, 2500] as const;
 
 /**
  * LA QUESTION DU PRIX A SA VRAIE VOIX — clip `vente-06.mp3`.
@@ -102,6 +125,38 @@ const PHRASE_DU_REFUS: Record<RaisonRefus, string> = {
   'prix-absent': 'STOCK_053',
 };
 
+/** L'ÉTAPE MACHINE → L'ÉTAPE MAQUETTE. Le parcours affiche trois écrans ;
+ *  la machine en connaît quatre (l'unité ouvre le prix OU le complément
+ *  d'étal). Les deux sous-étapes de l'argent partagent l'écran « Prix &
+ *  unité » : elle ne voit jamais un numéro d'étape bouger sous ses doigts. */
+const etapeMaquette = (e: EtapeAjout): 1 | 2 | 3 => e === 'nom' ? 1 : e === 'quantite' ? 3 : 2;
+
+/** LA PHOTO NE DOIT PAS GONFLER LA CAISSE. Une photo d'appareil fait 3 à
+ *  8 Mio ; la caisse vit dans le stockage local du téléphone. On la redessine
+ *  dans un canevas de 800 px de large, en JPEG modéré — assez pour l'œil à
+ *  la caisse, 20 à 40 fois plus léger pour le stockage. */
+const reduirePhoto = (fichier: File): Promise<string> => new Promise((resoudre, rejeter) => {
+  const lecture = new FileReader();
+  lecture.onerror = () => rejeter(new Error('photo illisible'));
+  lecture.onload = () => {
+    const source = new Image();
+    source.onerror = () => rejeter(new Error('photo illisible'));
+    source.onload = () => {
+      const largeurMax = 800;
+      const echelle = Math.min(1, largeurMax / source.width);
+      const toile = document.createElement('canvas');
+      toile.width = Math.round(source.width * echelle);
+      toile.height = Math.round(source.height * echelle);
+      const stylo = toile.getContext('2d');
+      if (!stylo) { rejeter(new Error('canevas absent')); return; }
+      stylo.drawImage(source, 0, 0, toile.width, toile.height);
+      resoudre(toile.toDataURL('image/jpeg', 0.72));
+    };
+    source.src = String(lecture.result);
+  };
+  lecture.readAsDataURL(fichier);
+});
+
 export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Props) {
   const { speak } = useApp();
   const { addProduct, updateProduct, refreshProducts, products } = useCaisse();
@@ -113,6 +168,10 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
   const [uniteLibre, setUniteLibre] = useState(false);
   const [valide, setValide] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  /** LA MAQUETTE — la photo et la famille s'écrivent avec le produit. */
+  const [categorie, setCategorie] = useState('');
+  const [photo, setPhoto] = useState('');
+  const refPhoto = useRef<HTMLInputElement>(null);
 
   /** VOX-05a — LE DIRE REND LA PROMESSE de speak. Les micros qui s'ouvrent
    *  tout seul (BoutonDire*) attendent la FIN RÉELLE de la parole avant
@@ -214,6 +273,15 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
     if (refus) direMessage(PHRASE_DU_REFUS[refus]);
   };
 
+  /** LE PAS EN ARRIÈRE DE LA MAQUETTE — « Précédent ». Il ne rejette rien de
+   *  ce qu'elle a donné : chaque champ garde sa valeur, elle change d'avis,
+   *  pas d'histoire. */
+  const precedent = () => {
+    if (etapeVue === 'prix') { setEtapeVue('unite'); return; }
+    if (etapeVue === 'quantite') { setEtapeVue(existant ? 'unite' : 'prix'); return; }
+    if (etapeVue === 'unite') { setExistant(null); setEtapeVue('nom'); }
+  };
+
   /**
    * A1 v2 — LE TRI SE FAIT À L'UNITÉ, PLUS AU NOM. Même accusé de réception
    * (TATA_UNITE_CHOISIE), puis DEUX issues : une ligne homonyme À CETTE
@@ -262,6 +330,19 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existant]);
 
+  /** « ÉCOUTER » DE L'EN-TÊTE — la maquette le demande, le terrain l'a
+   *  imposé : ce bouton REJOUE la question de l'étape, il n'ouvre JAMAIS le
+   *  micro (le retour du 12/12 : cliquer « consigne » ouvrait le micro). Le
+   *  micro reste le geste des blocs dictée — un seul micro par écran
+   *  (caisseUnSeulMicro). */
+  const reecouter = () => {
+    if (existant) { direMessage('STOCK_055', { produit: existant.nom, unite: existant.unite }); return; }
+    if (etapeVue === 'nom') direMessage('STOCK_047');
+    else if (etapeVue === 'unite') direMessage('STOCK_048', { nom });
+    else if (etapeVue === 'prix') direMessage('STOCK_049', { unite }, QUESTION_PRIX_EMBARQUEE);
+    else direMessage('STOCK_054');
+  };
+
   /**
    * A1 — COMPLÉTER, PAS CRÉER. Même chemin que « + Ajouter » du stock
    * (`updateProduct(id, { stock })`). Son PRIX reste le sien : s'il en a dit
@@ -279,7 +360,6 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
       if (prixDit != null && prixDit !== deja.prix) direMessage('STOCK_057', { ...dit, montant: deja.prix });
       else direMessage('STOCK_056', dit);
       setValide(true);
-      setTimeout(() => onPose(), 650);
     } catch {
       direMessage('TATA_VENTE_ECHEC');
       setEnCours(false);
@@ -311,13 +391,16 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
     if (deja) { await completer(deja, aPoser.stock, aPoser.prix); return; }
     setEnCours(true);
     try {
-      await addProduct(aPoser as never);
+      // LA MAQUETTE ÉCRIT TOUT CE QU'ELLE A MONTRÉ : la photo et la famille
+      // voyagent avec le produit — s'ils restent dans l'écran, l'accusé
+      // promettrait une fiche qui n'existe pas.
+      const pose = { ...(aPoser as unknown as Record<string, unknown>), categorie: categorie || undefined, image: photo || undefined };
+      await addProduct(pose as never);
       // Son étal se relit : la tuile doit être là TOUT DE SUITE, sinon elle
       // croit que ça n'a pas marché et recommence.
       await refreshProducts();
       direMessage('TATA_PRODUIT_POSE', { produit: aPoser.nom, montant: aPoser.prix, unite: aPoser.unite });
       setValide(true);
-      setTimeout(() => onPose(), 650);
     } catch {
       // T7 : l'échec s'écrit aussi (même phrase que le catalogue dit).
       toast.error("La vente n'a pas pu être enregistrée. Réessaie.");
@@ -332,53 +415,106 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
     direMessage('TATA_MONTANT_DEVISE', { montant: Number(v) });
   };
 
+  /** LE PASSEUR DE PHOTO — la caméra du téléphone, réduite avant stockage. */
+  const poserPhoto = (fichier: File | undefined) => {
+    if (!fichier) return;
+    reduirePhoto(fichier)
+      .then((dataUrl) => setPhoto(dataUrl))
+      .catch(() => toast.error('Cette photo n’a pas pu être chargée.'));
+  };
+
+  const etape = etapeMaquette(etapeVue);
+  const TITRES: Record<1 | 2 | 3, string> = { 1: 'Produit & photo', 2: 'Prix & unité', 3: 'Stock & validation' };
+
+  if (valide) {
+    // ─── L'ACCUSÉ DE LA MAQUETTE — « Produit ajouté au catalogue ! » ──────
+    // Elle reste MAÎTRESSE : c'est son geste (« Vendre ») qui referme. Plus
+    // de minuteur qui la juge trop lente — elle lit lentement, elle relit.
+    return (
+      <div style={{ background: 'var(--commerce-surface)', border: '1.5px solid var(--commerce-gray-100)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
+        <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+          style={{ marginTop: 8 }}>
+          <CheckCircle2 size={72} color={VERT} strokeWidth={2.4} aria-hidden="true" />
+        </motion.div>
+        <div style={{ font: '700 20px/1.3 inherit', color: 'var(--encre)' }}>Produit ajouté au catalogue !</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, background: 'var(--caisse-ivoire)', border: '1.5px solid var(--commerce-gray-100)', borderRadius: 14, padding: '10px 14px', width: '100%' }}>
+          <strong style={{ font: '800 17px/1.3 inherit', color: 'var(--encre)' }}>{nom}</strong>
+          <span style={{ font: '700 15px/1.4 inherit', color: 'var(--encre)' }}>
+            {brouillon.prix != null ? `${brouillon.prix.toLocaleString('fr-FR')} F / ${unite}` : `À l'unité : ${unite}`}
+          </span>
+          <span style={{ font: '600 13px/1.4 inherit', color: 'var(--encre-3)' }}>
+            {categorie ? `${categorie} · ` : ''}Stock : {quantite === '' ? 'inconnu — tu le compléteras' : quantite}
+          </span>
+        </div>
+        <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={onPose}
+          aria-label="Vendre ce produit"
+          style={{ width: '100%', minHeight: CIBLE + 12, borderRadius: 16, border: 'none', background: VERT, color: 'white', fontSize: 18, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          Vendre
+        </motion.button>
+        <button type="button" onClick={onAnnuler}
+          style={{ minHeight: CIBLE, background: 'none', border: 'none', color: 'var(--encre-4)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+          Retourner à l'étal
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div style={{ background: 'var(--commerce-surface)', border: '1.5px solid var(--commerce-gray-100)', borderRadius: 20, padding: 16, display: 'flex', flexDirection: 'column', gap: 14, position: 'relative', overflow: 'hidden' }}>
-      <AnimatePresence>
-        {valide && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.6 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.92)', zIndex: 10 }}
-          >
-            <motion.div
-              initial={{ scale: 0.4, rotate: -20 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-              style={{ width: 92, height: 92, borderRadius: '50%', background: VERT, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 18px 40px rgba(47, 138, 70, 0.25)' }}
-            >
-              <Check size={48} color="white" strokeWidth={3} />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* ─── EN-TÊTE DE LA MAQUETTE — retour, titre, « Écouter » ──────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button type="button" onClick={onAnnuler} aria-label="Quitter l'ajout de produit"
+          style={{ width: CIBLE, height: CIBLE, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1.5px solid var(--commerce-gray-100)', background: 'white', color: 'var(--encre)', cursor: 'pointer' }}>
+          <ArrowLeft size={22} aria-hidden="true" />
+        </button>
+        <h2 style={{ font: '800 20px/1.2 inherit', color: 'var(--encre)', margin: 0, flex: 1 }}>Nouveau produit</h2>
+        {/* UNE VOIX, PAS UN MICRO — rejoue la question de l'étape (reecouter). */}
+        <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={reecouter} aria-label="Écouter la consigne de l'étape"
+          style={{ minHeight: CIBLE, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 14px', borderRadius: 999, border: `2px solid ${ORANGE}`, background: 'white', color: ORANGE, font: '800 14px inherit', cursor: 'pointer', fontFamily: 'inherit' }}>
+          <Volume2 size={18} aria-hidden="true" /> Écouter
+        </motion.button>
+      </div>
 
-      {/* ─── A1. ELLE L'A DÉJÀ : COMBIEN ELLE EN AJOUTE ─────────────── */}
+      {/* ─── OÙ ELLE EN EST — « Étape N sur 3 » + titre de l'étape ────────── */}
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }} aria-hidden="true">
+          {[1, 2, 3].map((n) => (
+            <span key={n} style={{ flex: n === etape ? 1 : '0 0 28px', height: 6, borderRadius: 999, background: n <= etape ? ORANGE : 'var(--commerce-gray-100)', transition: 'flex 0.2s ease' }} />
+          ))}
+        </div>
+        <div style={{ font: '700 12px/1.4 inherit', color: 'var(--encre-4)', letterSpacing: '0.04em' }}>
+          Étape {etape} sur 3
+        </div>
+        <div style={{ font: '800 20px/1.3 inherit', color: 'var(--encre)' }}>{TITRES[etape]}</div>
+      </div>
+
+      {/* ─── A1. ELLE L'A DÉJÀ : COMBIEN ELLE EN AJOUTE ─────────────────────
+          Le tri a trouvé son produit À CETTE unité : le complément d'étal
+          prend l'écran de l'étape 3, avec son Précédent. */}
       {existant && etapeVue === 'quantite' && (
         <ComplementEtal existant={existant} enCours={enCours}
           onValider={(ajout) => { void completer(existant, ajout, brouillon.prix); }}
           onAutre={() => { setExistant(null); setEtapeVue('unite'); }} />
       )}
 
-      {/* ─── 1. SON NOM ─────────────────────────────────────────────── */}
+      {/* ─── ÉTAPE 1 SUR 3 — PRODUIT & PHOTO ─────────────────────────────── */}
       {!existant && etapeVue === 'nom' && (
         <>
-          <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--encre)', margin: 0 }}>
-            {resoudreMessage('STOCK_047').texte}
-          </p>
-          <input autoFocus value={nom} onChange={e => setNom(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); avancer(); } }}
-            aria-label="Quel produit tu veux ajouter ?" placeholder="Son nom"
-            style={{ width: '100%', boxSizing: 'border-box', minHeight: CIBLE, border: '1.5px solid var(--commerce-gray-100)', borderRadius: 12, padding: '12px 14px', fontSize: 18, fontWeight: 700, color: 'var(--encre)', outline: 'none', fontFamily: 'inherit', background: 'white' }} />
+          {/* LE BLOC DICTÉE DE LA MAQUETTE — « Remplir à la voix ». Le micro
+              vit ICI (BoutonDireNom), il n'y en a pas d'autre à l'écran : la
+              consigne est dite AVANT l'écoute (VOX-05a), le champ reste pour
+              qui préfère taper. */}
+          <div style={{ background: 'var(--caisse-ivoire)', border: '1.5px solid var(--commerce-gray-100)', borderRadius: 16, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ font: '800 15px/1.3 inherit', color: 'var(--encre)' }}>Remplir à la voix</div>
+            <div style={{ font: '600 13px/1.4 inherit', color: 'var(--encre-3)' }}>Dis le nom, le prix et le stock.</div>
           {/* DIRE LE NOM — audit 20/10 §5.3. L'étape du nom était la SEULE du
               parcours sans micro : venue par le tactile, ou après une dictée
               manquée, une non-lectrice devait TAPER un nom. Le bloc dictée
               écoute ici, reprend SON orthographe (son étal est passé à la
               lecture), et ce qu'elle a donné en même temps (unité, prix) est
               conservé — jamais jeté (STK-25), jamais suffisant pour avancer
-              seul : c'est toujours elle qui appuie sur « C'est bon ».
+              seul : c'est toujours elle qui appuie sur « Continuer ».
 
               LE MICRO S'OUVRE TOUT SEUL (retour Patrick, 28/10 : « pour chaque
               étape, il passe pas » — elle parlait dans un micro fermé). Même
@@ -393,26 +529,76 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
               au micro via nomActuel : la réfutation et le mot réfuté sortent,
               ce qui reste est son produit), ou corriger mot à mot au clavier
               dans le champ ci-dessus, qui reste éditable. */}
-          <BoutonDireNom
-            ouvrirToutSeul
-            question={resoudreMessage('STOCK_047').texte}
-            messageQuestion={resoudreMessage('STOCK_047')}
-            afficherEcoutePleinEcran
-            onAnnulerEcoute={onAnnuler}
-            sesProduits={(products || []).map(p => ({ nom: p.nom }))}
-            dire={dire}
-            nomActuel={nom}
-            onNom={(lu) => {
-              setNom(lu.brouillon.nom);
-              // Ce qu'elle a donné EN MÊME TEMPS que le nom n'est pas jeté :
-              // « piment au kilo à 500 » remplit les trois champs D'ELLE. Les
-              // étapes suivantes les relisent chacun — rien ne se pose sans
-              // son geste.
-              if (lu.brouillon.unite) setUnite(lu.brouillon.unite);
-              if (lu.brouillon.prix) setPrix(String(lu.brouillon.prix));
-              direMessage('STOCK_059', { produit: lu.brouillon.nom });
-            }}
-          />
+            <BoutonDireNom
+              ouvrirToutSeul
+              question={resoudreMessage('STOCK_047').texte}
+              messageQuestion={resoudreMessage('STOCK_047')}
+              afficherEcoutePleinEcran
+              onAnnulerEcoute={onAnnuler}
+              sesProduits={(products || []).map(p => ({ nom: p.nom }))}
+              dire={dire}
+              nomActuel={nom}
+              onNom={(lu) => {
+                setNom(lu.brouillon.nom);
+                // Ce qu'elle a donné EN MÊME TEMPS que le nom n'est pas jeté :
+                // « piment au kilo à 500 » remplit les trois champs D'ELLE. Les
+                // étapes suivantes les relisent chacun — rien ne se pose sans
+                // son geste.
+                if (lu.brouillon.unite) setUnite(lu.brouillon.unite);
+                if (lu.brouillon.prix) setPrix(String(lu.brouillon.prix));
+                direMessage('STOCK_059', { produit: lu.brouillon.nom });
+              }}
+            />
+          </div>
+
+          {/* LA PHOTO — la maquette la veut, la caisse sait la porter. */}
+          <input ref={refPhoto} type="file" accept="image/*" capture="environment" style={{ display: 'none' }}
+            onChange={(e) => { poserPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+          {photo ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <img src={photo} alt="Photo du produit" style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 14, border: '1.5px solid var(--commerce-gray-100)' }} />
+              <button type="button" onClick={() => refPhoto.current?.click()} aria-label="Changer la photo du produit"
+                style={{ minHeight: CIBLE, borderRadius: 12, border: `2px solid ${ORANGE}`, background: 'white', color: ORANGE, font: '800 14px inherit', cursor: 'pointer', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Camera size={18} aria-hidden="true" /> Changer la photo
+              </button>
+            </div>
+          ) : (
+            <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => refPhoto.current?.click()}
+              aria-label="Prendre une photo du produit"
+              style={{ minHeight: 110, borderRadius: 14, border: '2px dashed var(--commerce-gray-100)', background: 'white', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--caisse-ivoire)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: ORANGE }}>
+                <Camera size={22} aria-hidden="true" />
+              </span>
+              <span style={{ font: '800 15px inherit', color: 'var(--encre)' }}>Photo du produit</span>
+              <span style={{ font: '600 12px inherit', color: 'var(--encre-4)' }}>Aide à reconnaître vite en caisse.</span>
+            </motion.button>
+          )}
+
+          {/* SON NOM — la question affichée est celle qui est dite. */}
+          <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--encre)', margin: 0 }}>
+            {resoudreMessage('STOCK_047').texte}
+          </p>
+          <input autoFocus value={nom} onChange={e => setNom(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); avancer(); } }}
+            aria-label="Quel produit tu veux ajouter ?" placeholder="Son nom"
+            style={{ width: '100%', boxSizing: 'border-box', minHeight: CIBLE, border: '1.5px solid var(--commerce-gray-100)', borderRadius: 12, padding: '12px 14px', fontSize: 18, fontWeight: 700, color: 'var(--encre)', outline: 'none', fontFamily: 'inherit', background: 'white' }} />
+
+          {/* SA FAMILLE — quatre étiquettes d'étal, un doigt. Facultative : le
+              produit se pose sans elle, jamais elle ne bloque le parcours. */}
+          <div>
+            <div style={{ font: '700 13px/1.4 inherit', color: 'var(--encre-3)', marginBottom: 8 }}>Catégorie</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }} role="group" aria-label="Catégorie du produit">
+              {CATEGORIES.map((c) => (
+                <motion.button key={c} type="button" whileTap={{ scale: 0.95 }}
+                  onClick={() => { setCategorie(categorie === c ? '' : c); }}
+                  aria-pressed={categorie === c}
+                  style={{ minHeight: CIBLE, borderRadius: 999, border: `2px solid ${categorie === c ? ORANGE : 'var(--trait)'}`, background: categorie === c ? ORANGE : 'white', color: categorie === c ? 'white' : 'var(--encre)', fontSize: 15, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+                  {c}
+                </motion.button>
+              ))}
+            </div>
+          </div>
+
           {/* LES DEUX GESTES — arbitrage de Patrick, 24/09, option C.
               Le grand bouton pour elle : c'est le geste qu'elle sait faire.
               La touche OK du clavier pour qui va vite. Rien n'avance tout
@@ -422,20 +608,33 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
               pour l'œil et `aria-disabled` pour le lecteur d'écran, mais il
               répond : c'est le seul moyen qu'elle apprenne ce qui bloque. */}
           <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={avancer}
-            aria-disabled={!peutAvancer} aria-label="C'est bon, continue"
+            aria-disabled={!peutAvancer} aria-label="Continuer vers le prix et l'unité"
             style={{ width: '100%', minHeight: CIBLE + 12, borderRadius: 16, border: 'none',
-              background: peutAvancer ? VERT : 'var(--commerce-line)', color: 'white', fontSize: 18, fontWeight: 800,
+              background: peutAvancer ? ORANGE : 'var(--commerce-line)', color: 'white', fontSize: 18, fontWeight: 800,
               cursor: peutAvancer ? 'pointer' : 'not-allowed', fontFamily: 'inherit',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <Check size={24} /> C'est bon
+            Continuer <ArrowRight size={22} aria-hidden="true" />
           </motion.button>
-
         </>
       )}
 
-      {/* ─── 2. SON UNITÉ ───────────────────────────────────────────── */}
-      {etapeVue === 'unite' && (
+      {/* ─── ÉTAPE 2 SUR 3 — PRIX & UNITÉ ──────────────────────────────────
+          LA MAQUETTE RÉUNIT CE QUE LA MACHINE SÉPARE : l'unité d'abord (elle
+          décide du tri), le prix juste dessous dès qu'elle est posée. Le
+          numéro d'étape ne bouge pas entre les deux — c'est le même écran. */}
+      {!existant && (etapeVue === 'unite' || etapeVue === 'prix') && (
         <>
+          {/* SON RÉCAP — elle sait toujours POUR QUI elle pose un prix. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong style={{ font: '800 16px/1.3 inherit', color: 'var(--encre)' }}>{nom}</strong>
+            {categorie && (
+              <span style={{ font: '700 12px inherit', color: ORANGE, background: 'var(--caisse-ivoire)', border: `1.5px solid ${ORANGE}`, borderRadius: 999, padding: '3px 10px' }}>
+                {categorie}
+              </span>
+            )}
+          </div>
+
+          {/* SON UNITÉ — la question affichée est celle qui est dite. */}
           <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--encre)', margin: 0 }}>
             {nom}, tu le vends comment ?
           </p>
@@ -457,7 +656,7 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
                 proposees={unitesProposees(sesUnites)}
                 onUnite={poserUniteEtTrier}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }} role="group" aria-label="Unité de vente">
                 {unitesProposees(sesUnites).map(u => (
                   <motion.button key={u} type="button" whileTap={{ scale: 0.95 }}
                     onClick={() => poserUniteEtTrier(u)}
@@ -479,74 +678,91 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); avancer(); } }}
                 aria-label="Tu le vends comment ?" placeholder="Comment tu le vends"
                 style={{ width: '100%', boxSizing: 'border-box', minHeight: CIBLE, border: '1.5px solid var(--commerce-gray-100)', borderRadius: 12, padding: '12px 14px', fontSize: 18, fontWeight: 700, color: 'var(--encre)', outline: 'none', fontFamily: 'inherit', background: 'white' }} />
-          {/* LES DEUX GESTES — arbitrage de Patrick, 24/09, option C.
-              Le grand bouton pour elle : c'est le geste qu'elle sait faire.
-              La touche OK du clavier pour qui va vite. Rien n'avance tout
-              seul : c'est ce qui effaçait son nom a chaque lettre. */}
-          {/* STK-24 — PAS `disabled` : un bouton désactivé ne reçoit pas le clic,
-              donc le code n'a nulle part où dire ce qui manque. Il reste gris
-              pour l'œil et `aria-disabled` pour le lecteur d'écran, mais il
-              répond : c'est le seul moyen qu'elle apprenne ce qui bloque. */}
-          <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={avancer}
-            aria-disabled={!peutAvancer} aria-label="C'est bon, continue"
-            style={{ width: '100%', minHeight: CIBLE + 12, borderRadius: 16, border: 'none',
-              background: peutAvancer ? VERT : 'var(--commerce-line)', color: 'white', fontSize: 18, fontWeight: 800,
-              cursor: peutAvancer ? 'pointer' : 'not-allowed', fontFamily: 'inherit',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <Check size={24} /> C'est bon
-          </motion.button>
             </>
           )}
+
+          {/* SON PRIX — visible dès que l'unité est posée (machine : l'unité
+              décide du tri, le prix suit). TANT QUE l'unité n'est pas posée,
+              la section prix reste en retrait : une question à la fois. */}
+          {etapeVue === 'prix' && (
+            <>
+              <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--encre)', margin: 0 }}>
+                Le {unite}, à combien ?
+              </p>
+              {/* JAMAIS PRÉREMPLI. C'est STK-02 : un prix qu'elle n'a pas donné
+                  n'existe pas, et il ne se devine pas à partir d'un catalogue. */}
+              <div aria-live="polite" style={{ minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white', border: `2px solid ${prix ? VERT : 'var(--commerce-gray-100)'}`, borderRadius: 14, fontSize: 26, fontWeight: 800, color: 'var(--encre)' }}>
+                {prix ? `${Number(prix).toLocaleString('fr-FR')} F` : '—'}
+              </div>
+              {/* LES PRIX RONDS DE LA MAQUETTE — un doigt pose le chiffre, la
+                  voix et le clavier restent pour les autres prix. */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }} role="group" aria-label="Prix déjà connus">
+                {PRIX_PRESETS.map((p) => (
+                  <motion.button key={p} type="button" whileTap={{ scale: 0.95 }}
+                    onClick={() => { setPrix(String(p)); direMessage('TATA_MONTANT_DEVISE', { montant: p }); }}
+                    aria-label={`Prix à ${p} francs`}
+                    style={{ minHeight: CIBLE, borderRadius: 999, border: prix === String(p) ? `2px solid ${VERT}` : '2px solid var(--trait)', background: prix === String(p) ? 'var(--caisse-ivoire)' : 'white', fontSize: 15, fontWeight: 800, color: 'var(--encre)', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    {p.toLocaleString('fr-FR')} F
+                  </motion.button>
+                ))}
+              </div>
+              {/* VOX-03 — LE GESTE PAR DÉFAUT EST CELUI QU'ELLE SAIT FAIRE.
+                  Ici vivait une icône `aria-hidden` sous « ou dis-le à Tantie » :
+                  une image qui promettait la voix sans la donner. Le micro s'ouvre
+                  maintenant tout seul, Tantie pose la question, et le clavier reste
+                  juste dessous pour qui préfère taper. */}
+              <BoutonDirePrix
+                ouvrirToutSeul
+                question={QUESTION_PRIX_EMBARQUEE}
+                dire={dire}
+                onMontant={(m) => setPrix(String(m))}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                {CHIFFRES.map(d => (
+                  <button key={d} type="button" onClick={() => taperChiffre(d)}
+                    style={{ minHeight: CIBLE + 8, borderRadius: 12, border: '1.5px solid var(--trait)', background: 'white', fontSize: 20, fontWeight: 800, color: 'var(--encre)', cursor: 'pointer', fontFamily: 'inherit' }}>{d}</button>
+                ))}
+                <button type="button" onClick={() => setPrix(prix.slice(0, -1))} aria-label="Effacer un chiffre"
+                  style={{ minHeight: CIBLE + 8, borderRadius: 12, border: '1.5px solid var(--trait)', background: 'white', fontSize: 20, fontWeight: 800, color: ORANGE, cursor: 'pointer', fontFamily: 'inherit' }}>⌫</button>
+                <button type="button" onClick={() => taperChiffre('0')}
+                  style={{ minHeight: CIBLE + 8, borderRadius: 12, border: '1.5px solid var(--trait)', background: 'white', fontSize: 20, fontWeight: 800, color: 'var(--encre)', cursor: 'pointer', fontFamily: 'inherit' }}>0</button>
+                {/* STK-04 — LE ✓ NE POSE PLUS, IL AVANCE. Le produit est déjà
+                    complet ici ; l'étape suivante ne conditionne rien, elle
+                    PROPOSE la quantité — et elle se saute d'un geste. */}
+                <button type="button" onClick={() => { if (aCreer) setEtapeVue('quantite'); else avancer(); }} disabled={enCours}
+                  aria-disabled={!aCreer} aria-label="C'est bon"
+                  style={{ minHeight: CIBLE + 8, borderRadius: 12, border: 'none', background: aCreer ? VERT : 'var(--commerce-line)', color: 'white', fontSize: 20, fontWeight: 800, cursor: aCreer ? 'pointer' : 'not-allowed', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Check size={22} aria-hidden="true" />
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* LA NAVIGATION DE LA MAQUETTE — « Précédent » ne jette rien. */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={precedent}
+              aria-label="Revenir à l'étape précédente"
+              style={{ minHeight: CIBLE + 8, borderRadius: 16, border: '2px solid var(--trait)', background: 'white', color: 'var(--encre)', fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <ArrowLeft size={20} aria-hidden="true" /> Précédent
+            </motion.button>
+            {/* STK-24 — il répond même incomplet : c'est lui qui dit ce qui
+                manque (STOCK_050…053). */}
+            <motion.button type="button" whileTap={{ scale: 0.97 }}
+              onClick={() => { if (etapeVue === 'prix') { if (aCreer) setEtapeVue('quantite'); else avancer(); } else avancer(); }}
+              aria-disabled={etapeVue === 'unite' && !peutAvancer}
+              aria-label="Continuer vers le stock"
+              style={{ minHeight: CIBLE + 8, borderRadius: 16, border: 'none',
+                background: (etapeVue === 'prix' ? Boolean(aCreer) : peutAvancer) ? ORANGE : 'var(--commerce-line)',
+                color: 'white', fontSize: 16, fontWeight: 800,
+                cursor: (etapeVue === 'prix' ? Boolean(aCreer) : peutAvancer) ? 'pointer' : 'not-allowed', fontFamily: 'inherit',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              Continuer <ArrowRight size={20} aria-hidden="true" />
+            </motion.button>
+          </div>
         </>
       )}
 
-      {/* ─── 3. SON PRIX ────────────────────────────────────────────── */}
-      {!existant && etapeVue === 'prix' && (
-        <>
-          <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--encre)', margin: 0 }}>
-            Le {unite}, à combien ?
-          </p>
-          {/* JAMAIS PRÉREMPLI. C'est STK-02 : un prix qu'elle n'a pas donné
-              n'existe pas, et il ne se devine pas à partir d'un catalogue. */}
-          <div aria-live="polite" style={{ minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white', border: `2px solid ${prix ? VERT : 'var(--commerce-gray-100)'}`, borderRadius: 14, fontSize: 26, fontWeight: 800, color: 'var(--encre)' }}>
-            {prix ? `${Number(prix).toLocaleString('fr-FR')} F` : '—'}
-          </div>
-          {/* VOX-03 — LE GESTE PAR DÉFAUT EST CELUI QU'ELLE SAIT FAIRE.
-              Ici vivait une icône `aria-hidden` sous « ou dis-le à Tantie » :
-              une image qui promettait la voix sans la donner. Le micro s'ouvre
-              maintenant tout seul, Tantie pose la question, et le clavier reste
-              juste dessous pour qui préfère taper. */}
-          <BoutonDirePrix
-            ouvrirToutSeul
-            question={QUESTION_PRIX_EMBARQUEE}
-            dire={dire}
-            onMontant={(m) => setPrix(String(m))}
-          />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-            {CHIFFRES.map(d => (
-              <button key={d} type="button" onClick={() => taperChiffre(d)}
-                style={{ minHeight: CIBLE + 8, borderRadius: 12, border: '1.5px solid var(--trait)', background: 'white', fontSize: 20, fontWeight: 800, color: 'var(--encre)', cursor: 'pointer', fontFamily: 'inherit' }}>{d}</button>
-            ))}
-            <button type="button" onClick={() => setPrix(prix.slice(0, -1))} aria-label="Effacer un chiffre"
-              style={{ minHeight: CIBLE + 8, borderRadius: 12, border: '1.5px solid var(--trait)', background: 'white', fontSize: 20, fontWeight: 800, color: ORANGE, cursor: 'pointer', fontFamily: 'inherit' }}>⌫</button>
-            <button type="button" onClick={() => taperChiffre('0')}
-              style={{ minHeight: CIBLE + 8, borderRadius: 12, border: '1.5px solid var(--trait)', background: 'white', fontSize: 20, fontWeight: 800, color: 'var(--encre)', cursor: 'pointer', fontFamily: 'inherit' }}>0</button>
-            {/* Gris tant qu'elle n'a pas donné son prix — mais il RÉPOND, et dit
-                ce qui manque (STK-24). `enCours` reste un vrai verrou : sur
-                l'argent, un double-clic poserait deux fois le même produit. */}
-            {/* STK-04 — LE ✓ NE POSE PLUS, IL AVANCE. Le produit est déjà
-                complet ici ; l'étape suivante ne conditionne rien, elle
-                PROPOSE la quantité — et elle se saute d'un geste. */}
-            <button type="button" onClick={() => { if (aCreer) setEtapeVue('quantite'); else avancer(); }} disabled={enCours}
-              aria-disabled={!aCreer} aria-label="C'est bon"
-              style={{ minHeight: CIBLE + 8, borderRadius: 12, border: 'none', background: aCreer ? VERT : 'var(--commerce-line)', color: 'white', fontSize: 20, fontWeight: 800, cursor: aCreer ? 'pointer' : 'not-allowed', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Check size={22} />
-            </button>
-          </div>
-        </>
-      )}
-
-      {/* ── STK-04 — TU EN AS COMBIEN ? ────────────────────────────────────
+      {/* ── STK-04 — TU EN AS COMBIEN ? (ÉTAPE 3 SUR 3 — STOCK) ────────────
           Arbitrage de Patrick, 29/09 : « quatrième question facultative […]
           si elle passe, on conserve un stock inconnu, et il faut alors
           empêcher toute alerte rupture ».
@@ -564,8 +780,29 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
           <p style={{ fontSize: 18, fontWeight: 800, color: 'var(--encre)', margin: 0 }}>
             Tu en as combien ?
           </p>
-          <div aria-live="polite" style={{ minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white', border: `2px solid ${quantite ? VERT : 'var(--commerce-gray-100)'}`, borderRadius: 14, fontSize: 26, fontWeight: 800, color: 'var(--encre)' }}>
-            {quantite ? `${Number(quantite).toLocaleString('fr-FR')} ${unite}` : '—'}
+          {/* LA CARTE STOCK DE LA MAQUETTE — « Stock initial / Quantité prête
+              à vendre », avec son pas à pas. Le − ne descend jamais sous
+              zéro, le ＋ ne commence jamais à rien. */}
+          <div style={{ background: 'var(--caisse-ivoire)', border: '1.5px solid var(--commerce-gray-100)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ font: '800 15px/1.3 inherit', color: 'var(--encre)' }}>Stock initial</div>
+            <div style={{ font: '600 12px/1.4 inherit', color: 'var(--encre-3)' }}>Quantité prête à vendre</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+              <motion.button type="button" whileTap={{ scale: 0.92 }}
+                onClick={() => { const n = Number(quantite === '' ? 0 : quantite); if (n > 0) { setQuantite(String(n - 1)); } }}
+                aria-label="Enlever une unité au stock"
+                style={{ width: CIBLE + 4, height: CIBLE + 4, borderRadius: '50%', border: '2px solid var(--trait)', background: 'white', color: 'var(--encre)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Minus size={22} aria-hidden="true" />
+              </motion.button>
+              <div aria-live="polite" style={{ minWidth: 120, textAlign: 'center', font: '800 26px/1.2 inherit', color: quantite ? 'var(--encre)' : 'var(--encre-4)' }}>
+                {quantite === '' ? '—' : `${Number(quantite).toLocaleString('fr-FR')} ${unite}`}
+              </div>
+              <motion.button type="button" whileTap={{ scale: 0.92 }}
+                onClick={() => { const n = Number(quantite === '' ? 0 : quantite); setQuantite(String(n + 1)); }}
+                aria-label="Ajouter une unité au stock"
+                style={{ width: CIBLE + 4, height: CIBLE + 4, borderRadius: '50%', border: '2px solid var(--trait)', background: 'white', color: 'var(--encre)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Plus size={22} aria-hidden="true" />
+              </motion.button>
+            </div>
           </div>
           {/* VOIX-06 — LA QUESTION ÉCOUTE. « Tu en as combien ? Si tu ne sais
               pas, passe. » était DITE (STK-04) et n'écoutait pas : pavé et
@@ -574,8 +811,8 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
               zéro est une réponse) et son « passe » déclenche EXACTEMENT le
               geste du bouton « Je ne sais pas » : stock INCONNU, jamais un
               zéro inventé. Le nombre posé est relit (STOCK_072). Le pavé et
-              le bouton restent ; le ✓ vert reste le geste qui enregistre —
-              rien n'avance seul (décision du 24/09). */}
+              le bouton restent ; le geste final reste le sien — rien
+              n'avance seul (décision du 24/09). */}
           <BoutonDireQuantite
             ouvrirToutSeul
             question="Tu en as combien ?"
@@ -590,6 +827,20 @@ export function AjoutProduitGuide({ sesUnites, depart, onPose, onAnnuler }: Prop
             style={{ minHeight: CIBLE + 8, borderRadius: 14, border: `2px solid ${ORANGE}`, background: 'white', color: ORANGE, fontSize: 17, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
             Je ne sais pas
           </button>
+
+          {/* LA NAVIGATION DE LA MAQUETTE — « Précédent » et « Enregistrer ». */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={precedent}
+              aria-label="Revenir au prix"
+              style={{ minHeight: CIBLE + 8, borderRadius: 16, border: '2px solid var(--trait)', background: 'white', color: 'var(--encre)', fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <ArrowLeft size={20} aria-hidden="true" /> Précédent
+            </motion.button>
+            <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={() => { void poser(); }} disabled={enCours}
+              aria-label="Enregistrer le produit"
+              style={{ minHeight: CIBLE + 8, borderRadius: 16, border: 'none', background: ORANGE, color: 'white', fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Check size={20} aria-hidden="true" /> Enregistrer
+            </motion.button>
+          </div>
         </>
       )}
 

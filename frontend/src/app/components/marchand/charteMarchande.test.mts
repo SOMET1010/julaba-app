@@ -55,7 +55,7 @@ const COULEUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g;
  */
 const PLAFONDS: Record<string, number> = {
   'GestionStock.tsx': 2,
-  'MarcheVirtuel.tsx': 5,
+  'MarcheVirtuel.tsx': 0,
   'MarchandModals.tsx': 3,
   'MarchandDepenses.tsx': 16,
   'CreditModal.tsx': 4,

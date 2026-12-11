@@ -35,7 +35,7 @@ import { useNavigate } from 'react-router';
 import {
   ArrowDownToLine, ArrowLeftRight, ArrowUpRight, Check, ChevronLeft, ChevronRight,
   Clock3, CreditCard, Delete, Eye, Filter, HelpCircle,
-  EyeOff, Lock, Mic, Phone, Plus, Receipt, ScanLine, Send, ShieldCheck, Target,
+  EyeOff, List, Lock, Mic, Phone, Plus, Receipt, ScanLine, Send, ShieldCheck, Target,
   User, Volume2, Wallet as IconeWallet,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
@@ -912,11 +912,16 @@ function KeiwaV2Base({ demo = false }: { demo?: boolean }) {
               <span className="kw2-tel">+225 {telephoneAffiche}</span>
               <span className="kw2-qr-legende">Touchez pour agrandir ou scanner un QR</span>
             </button>
+            {/* LES QUATRE GESTES DE LA MAQUETTE (01 · Accueil KEIWA) :
+                Envoyer, Recharger, Retirer, « Voir tout » — le quatrième ouvre
+                le relevé, pas un écran caché. Les paiements par QR restent à
+                leur place de la barre : un geste par tuile, pas deux écrans
+                derrière la même porte. */}
             <div className="kw2-actions">
               <button type="button" className="kw2-action" onClick={() => demarrerDepense(() => setEcran('envoyer'))}><Send /><span>Envoyer</span></button>
-              <button type="button" className="kw2-action" onClick={() => setEcran('qr')}><ScanLine /><span>Paiements</span></button>
               <button type="button" className="kw2-action" onClick={() => setEcran('recharger')}><Plus /><span>Recharger</span></button>
               <button type="button" className="kw2-action" onClick={() => demarrerDepense(() => setEcran('retirer'))}><ArrowDownToLine /><span>Retirer</span></button>
+              <button type="button" className="kw2-action" onClick={() => setEcran('mouvements')}><List /><span>Voir tout</span></button>
             </div>
             <div className="kw2-section">
               <b>Derniers mouvements</b>

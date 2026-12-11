@@ -1409,10 +1409,18 @@ function POSCaisseInner() {
         {/* ── PRODUITS (maquette) — « Produits » à gauche, « Nouveau produit »
             à droite ; la recherche PLEINE LARGEUR dessous. « Voir plus › »
             reste le repli du téléphone (lot A) : il DÉPLIE la grille SUR PLACE,
-            il ne change pas d'écran. */}
+            il ne change pas d'écran.
+
+            « NOUVEAU PRODUIT » OUVRE LE PARCOURS GUIDÉ — pas la feuille de
+            l'article libre. Retour terrain du 12/12 : le bouton ouvrait
+            « Chercher un autre produit », elle cherchait ce qu'elle voulait
+            CRÉER. La création reste UNIQUE (accueilCableVoix) : la route du
+            stock avec son paramètre d'ouverture, le même écran que le vocal
+            « ajoute un produit » — et le produit arrive ensuite tout seul
+            dans cette grille, via refreshProducts de la caisse. */}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:'var(--caisse-esp-2)', marginBottom:'var(--caisse-esp-1)' }}>
           <h2 style={{ font:'var(--caisse-font-h2)', color:'var(--encre)', margin:0 }}>Produits</h2>
-          <motion.button type="button" whileTap={{ scale:0.97 }} onClick={() => setShowLibre(true)}
+          <motion.button type="button" whileTap={{ scale:0.97 }} onClick={() => navigate('/marchand/stock?ajout=1')}
             aria-label="Nouveau produit"
             style={{ display:'flex', alignItems:'center', gap:'var(--caisse-esp-1)', minHeight:'var(--caisse-cible-tactile)', padding:'0 var(--caisse-esp-3)', borderRadius:'var(--caisse-rayon-3)', border:'1px solid var(--commerce-line)', background:'var(--caisse-ivoire)', color:'var(--caisse-vert)', font:'var(--caisse-font-texte)', fontWeight:600, cursor:'pointer', fontFamily:'inherit' }}>
             <Plus size={ICONE} aria-hidden="true" />
